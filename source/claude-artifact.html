@@ -416,6 +416,14 @@ button.mini{padding:3px 8px;font-size:13px}
   .lobbybar button{padding:4px 10px;font-size:13px}
   .panel{padding:12px}
   .mobonly{display:block}
+  .rstrip.mobonly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:8px}
+  .rs{font:inherit;color:inherit;text-align:left;background:var(--paper);border:2px solid var(--line);border-top:4px solid var(--amber);padding:5px 6px;cursor:pointer;display:block;min-width:0}
+  .rs.B{border-top-color:var(--sky)}
+  .rsh{display:flex;justify-content:space-between;gap:4px;font-size:13px;font-weight:900}.rsh>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rsh b{color:var(--amber)}.rs.B .rsh b{color:var(--sky)}
+  .rsc{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+  .rsc i{font-style:normal;font-family:var(--mono);font-size:10.5px;line-height:1.5;padding:0 3px;border:1px solid var(--rule);color:var(--dim);background:var(--panel)}
+  .rsc i.on{background:var(--amber);border-color:var(--amber);color:#fff}.rs.B .rsc i.on{background:var(--sky);border-color:var(--sky)}
   .budgets{font-size:13px;font-weight:700}
   .card{padding:10px 12px}
   .stats{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
@@ -1133,6 +1141,16 @@ function bidControls(L,i){
       </div>
       <p class="hint">${mustBid()?TR('補位籤：你還缺這個位置，至少要出 $1。','Fill-in lot: you still need this position, so bid at least $1.'):L.high==null?TR('第一口價至少 $1。兩隊都跳過的話，這位球員流標，不再出現。','Opening bid is at least $1. If both teams skip, the player goes unsold and won\'t come back.'):TR('放棄的話，對手以 $'+L.price+' 得標。','If you pass, your opponent gets him for $'+L.price+'.')}</p>`;
 }
+// phones: both rosters at a glance above the player card, left and right: budget, the nine fielding spots
+// (filled or not) and how many pitchers / bench each has. Tap one to jump to that team's full list.
+function rosterStrip(){
+  return `<div class="rstrip mobonly">${[0,1].map(j=>{const t=S.teams[j];
+    const n=k=>t.roster.filter(r=>r.slot===k||r.slot2===k).length;
+    const chips=SLOTS.map(sl=>{const c=n(sl.k),mn=slotMin(sl);
+      if(FIELDPOS.includes(sl.k)||sl.k==='DH')return `<i class="${c?'on':''}">${sl.k}</i>`;
+      if(!slotMax(sl))return '';return `<i class="w ${c>=mn?'on':''}">${sl.k} ${c}/${mn}</i>`}).join('');
+    return `<button type="button" class="rs ${j?'B':''}" data-rs="${j}"><span class="rsh"><span>${esc(t.name)}</span><b class="mono">$${t.budget}</b></span><span class="rsc">${chips}</span></button>`}).join('')}</div>`;
+}
 function renderDraft(){
   const L=S.lot,duo=isDuo();
   let lotHtml='',side=['',''];
@@ -1151,7 +1169,7 @@ function renderDraft(){
         </div>`});
       lotHtml=lotCard(L.p);
     }else{
-      lotHtml=`${lotCard(L.p)}
+      lotHtml=`${rosterStrip()}${lotCard(L.p)}
      <div class="panel bidbox">
       <div class="mobonly budgets">${[0,1].map(j=>`<span class="${j?'tb':'ta'}">${esc(S.teams[j].name)} $${S.teams[j].budget}</span>`).join(' · ')}</div>
       <div class="price"><span class="eyebrow">${TR('目前價格','Current price')}</span><span class="big mono">$${L.price}</span><span>${hb}</span></div>
@@ -1166,6 +1184,7 @@ function renderDraft(){
   $('#app').innerHTML=`${header()}
    ${grid}
    <section class="panel"><div class="eyebrow">${TR('競標紀錄','Auction log')}</div><div class="log" style="margin-top:8px">${S.log.map(l=>`<div>${l}</div>`).join('')||`<div>${TR('第一位球員即將揭曉。','The first player is about to be revealed.')}</div>`}</div></section>`;
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const c=document.querySelectorAll('.draft>.teamcard')[+b.dataset.rs];if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});
   if(L&&$('#bidbtn')){
     const go=()=>{bid(parseInt($('#bidv').value));sync()};
     $('#bidbtn').onclick=go;$('#bidv').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -2237,7 +2256,7 @@ function play(){
   // on the game board at normal speed a hit holds 0.7 s and every other play 0.5 s, so its exit velocity and launch
   // angle can be read before the next one replaces them (the plays in between keep the usual pace)
   const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?700:500):S.speed;
-  timer=setTimeout(play,wait+(isPhone()?200:0));   // phones play each line 0.2 s slower
+  timer=setTimeout(play,wait+(isPhone()?200:100));   // every line 0.1 s longer on a computer, 0.2 s on a phone
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
@@ -2642,7 +2661,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='8179536471';
+const BUILD='06205f51af';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
