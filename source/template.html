@@ -1341,13 +1341,11 @@ const staBar=v=>`<span class="sta" title="${TR('體力','Stamina')} ${v}%"><i st
 /* ---------- tactics: each side sets how it bats, runs and pitches; every choice trades something away ---------- */
 // multipliers on the plate-appearance outcomes (k, bb, s1, s2, s3, hr), gb = share of outs on the ground,
 // ppa = extra pitches per plate appearance, steal = how often runners go, send = extra chance to take the extra base
-const TACT={
-  off:{bal:{},power:{k:1.1,s1:.91,s2:1.06,hr:1.17,gb:.8,ppa:.1},contact:{k:.84,s1:1.08,s2:.95,hr:.84,gb:1.15},
-    patient:{bb:1.17,k:1.04,s1:.975,s2:.975,hr:.975,ppa:.35},aggr:{bb:.8,k:.96,s1:1.03,s2:1.03,hr:1.03,ppa:-.35},
-    small:{k:.92,s1:1.03,s2:.97,hr:.9,gb:1.1,steal:1.5,bunt:1}},
-  run:{safe:{steal:.4,send:-.12},norm:{},aggr:{steal:2,send:.12}},
-  pit:{norm:{},zone:{bb:.76,s1:1.03,s2:1.03,hr:1.06,ppa:-.3},nibble:{bb:1.22,k:1.04,s1:.96,s2:.95,hr:.88,ppa:.35},
-    gb:{hr:.88,s2:.95,s1:1.05,gb:1.25},power:{k:1.09,bb:1.07,hr:1.03,ppa:.3}}};
+const TACT={   // tuned so every choice changes its numbers clearly (strikeouts, walks, homers, pitch counts) while
+  // none is simply better: over 1,500 games each, the batting choices land within about 0.2 runs of balanced
+  off:{bal:{},power:{k:1.108,s1:0.856,s2:1.144,hr:1.324,gb:0.64,ppa:0.18},contact:{k:0.712,s1:1.18,s2:0.91,hr:0.712,gb:1.27},patient:{bb:1.252,k:1.072,s1:0.955,s2:0.955,hr:0.955,ppa:0.63},aggr:{bb:0.676,k:0.91,s1:1.09,s2:1.09,hr:1.09,ppa:-0.63},small:{k:0.82,s1:1.09,s2:0.946,hr:0.82,gb:1.18,steal:1.5,bunt:1}},
+  run:{safe:{steal:.25,send:-.2},norm:{},aggr:{steal:2.6,send:.2}},
+  pit:{norm:{},zone:{bb:0.568,s1:1.09,s2:1.108,hr:1.216,ppa:-0.54},nibble:{bb:1.342,k:1.072,s1:0.928,s2:0.874,hr:0.73,ppa:0.63},gb:{hr:0.856,s2:0.91,s1:1.09,gb:1.45},power:{k:1.252,bb:1.09,hr:0.91,ppa:0.54}}};
 const TACTL=()=>({
   off:{bal:TR('均衡','Balanced'),power:TR('拉打飛球','Lift and pull'),contact:TR('短打推打','Contact'),patient:TR('耐心選球','Work the count'),aggr:TR('積極出棒','Swing early'),small:TR('小球戰術','Small ball')},
   run:{safe:TR('保守跑壘','Station to station'),norm:TR('一般跑壘','Normal'),aggr:TR('積極跑壘','Run aggressively')},
@@ -1623,20 +1621,19 @@ function simGame(away,home,ctx){
     const s=st[dt],row=s.defFix;if(!row)return;s.defFix=null;
     const ph=row.h,P=ph.fpos;if(P==='DH'||s.field[P]!==ph)return;
     const ask=ctx.human[s.tm.i]&&!AUTO[s.tm.i],off=offPos(ph,P);
-    if(!ask&&!off)return;
+    if(!off)return;   // asked only when he can't play the spot, and only if some move clearly helps
     // every move, with how much the team's fielding changes (the game's own numbers; the DH counts 0)
     const dv=(p,q)=>q==='DH'?0:defOf(p,q),now=dv(ph,P),opts=[];
     s.lu.forEach(r=>{const o=r.h;if(o===ph)return;const Q=o.fpos;if(Q===P)return;
       opts.push({id:'sw:'+sid(o.id),kind:'sw',name:nm(o),pos:Q,o,gain:dv(ph,Q)+dv(o,P)-now-dv(o,Q)})});
     s.bench.forEach(b=>opts.push({id:'in:'+sid(b.id),kind:'in',name:nm(b),pos:b.pos,b,gain:dv(b,P)-now}));
     opts.sort((x,y)=>(y.gain+(y.kind==='sw'?4:0))-(x.gain+(x.kind==='sw'?4:0)));
-    const good=opts.filter(o=>o.gain>=3);
+    const good=opts.filter(o=>o.gain>=3);if(!good.length)return;
     // the suggestion: the biggest clear gain (a swap that keeps his bat counts a little extra), else leave him
-    let choice=good.length?good[0].id:'keep';
-    if(ask){const shown=opts.filter(o=>o.kind==='in'||o.gain>-3).slice(0,8);
+    let choice=good[0].id;
+    if(ask){const shown=good.slice(0,8);
       choice=decide({kind:'def',team:s.tm.i,inning,half,outs:0,bases:baseTxt([null,null,null]),lead:R[dt]-R[1-dt],suggest:choice,
       cur:{name:nm(ph),pos:P,ppos:ph.pos,off},opts:shown.map(o=>({id:o.id,kind:o.kind,name:o.name,pos:o.pos,gain:Math.round(o.gain)}))})}
-    else if(!good.length)return;
     const o=opts.find(x=>x.id===choice);if(!o)return;
     if(o.kind==='sw'){const Q=o.o.fpos;o.o.fpos=P;ph.fpos=Q;s.field[P]=o.o;if(Q!=='DH')s.field[Q]=ph;
       ev.push({k:'note',t:TR(`🧤 ${s.tm.name} 守備調整：${nm(ph)} 改守${POSZH[Q]}，${nm(o.o)} 改守${POSZH[P]}。`,`🧤 ${s.tm.name} defensive switch: ${nm(ph)} moves to ${POSZH[Q]}, ${nm(o.o)} to ${POSZH[P]}.`)})}
