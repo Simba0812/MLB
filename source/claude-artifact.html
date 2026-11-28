@@ -2183,9 +2183,9 @@ function boardPaint(e){
   $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
   // a hit's exit velocity and launch angle stay up until the next plate appearance (or the inning ends)
   // only hits put numbers up: the launch angle for any hit, the exit velocity where the call gives one (extra-base hits)
-  // they stay up for 1.5 s, unless the next hit replaces them sooner
+  // they stay up for 1 s, unless the next hit replaces them sooner
   const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');
-  if(e&&e.bip&&bdHit(e)){const mine=BD.ev={v:ev?ev[1]:null,la:e.bip.la};clearTimeout(BD.evT);BD.evT=setTimeout(()=>{if(BD&&BD.ev===mine){BD.ev=null;bdEvPaint()}},1500)}
+  if(e&&e.bip&&bdHit(e)){const mine=BD.ev={v:ev?ev[1]:null,la:e.bip.la};clearTimeout(BD.evT);BD.evT=setTimeout(()=>{if(BD&&BD.ev===mine){BD.ev=null;bdEvPaint()}},1000)}
   bdEvPaint();
   // the pitcher on the mound: the defending team's
   const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
@@ -2630,7 +2630,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='62e26b3682';
+const BUILD='f2c3a42b69';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
