@@ -322,7 +322,9 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
 .board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:2px;height:330px}.board.off{display:none}
-#decide:empty{display:none}.bdpbp{margin-top:-8px}
+#decide:empty{display:none}
+/* waiting for the other side to decide: one slim line instead of a full box */
+.decide.waitbox{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:6px 12px}.waitbox p{margin:0;font-size:14px}.waitbox .hint{font-size:12px}.bdpbp{margin-top:-8px}
 .board>section{overflow:hidden}.bdfd svg{height:100%}.bdpbp{max-height:max(240px,calc(100vh - 520px))}
 @media (min-width:1300px){.bdpc .gr{grid-template-columns:repeat(4,1fr)}}
 .board>section{background:var(--panel);border:2.5px solid var(--line);padding:6px 8px;min-width:0}
@@ -2282,7 +2284,7 @@ function showDecision(){
   const halfTxt=TR(`${q.inning} 局${q.half?'下':'上'} · ${q.outs} 出局 · ${q.bases} · 比分 ${G.res.away.name} ${q.score[0]} : ${q.score[1]} ${G.res.home.name}`,`${q.half?'Bottom':'Top'} ${ord(q.inning)} · ${q.outs} out${q.outs===1?'':'s'} · ${q.bases} · ${G.res.away.name} ${q.score[0]} : ${q.score[1]} ${G.res.home.name}`);
   if(S.ai&&q.team===S.ai.seat&&!NET.on) return submitDecision(q.suggest);
   if(!isMine(q.team)||(NET.on&&NET.seat==null)){
-    box.innerHTML=`<section class="panel decide"><div class="eyebrow">${halfTxt}</div><p style="margin-top:6px">${TR(`等待 ${tname(q.team)} 調度中…`,`Waiting for ${tname(q.team)} to decide…`)}</p><p class="hint" id="deccd"></p></section>`;
+    box.innerHTML=`<section class="panel decide waitbox"><div class="eyebrow">${halfTxt}</div><p>${TR(`等待 ${tname(q.team)} 調度中…`,`Waiting for ${tname(q.team)} to decide…`)}</p><p class="hint" id="deccd"></p></section>`;
     // the other player let the game manage their team: their answer is the suggestion, which this phone
     // computes too, so take it now instead of waiting a round trip for their phone to send it
     if(NET.on&&NET.seat!=null&&((NET.doc.setup||{})[q.team]||{}).auto)return submitDecision(q.suggest);
