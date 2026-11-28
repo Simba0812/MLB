@@ -327,7 +327,7 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdst .gstat{margin:0;gap:4px 14px}.bdst .gp{gap:5px}.bdst .sta{width:46px}
 .bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
-.board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,560px) minmax(0,1fr);gap:8px;margin-top:2px;height:330px}.board.off{display:none}
+.board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:2px;height:330px}.board.off{display:none}
 .board>section{overflow:hidden}.bdfd svg{height:100%}.bdpbp{max-height:max(240px,calc(100vh - 520px))}
 @media (min-width:1300px){.bdpc .gr{grid-template-columns:repeat(4,1fr)}}
 .board>section{background:var(--panel);border:2.5px solid var(--line);padding:6px 8px;min-width:0}
@@ -2065,13 +2065,13 @@ function boardShell(G,res,title,w,auto){
   <div id="decide"></div>
   <div class="pbp bdpbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
   <div id="after"></div>`;
-  BD={geo,res,bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[]})))};
+  BD={geo,res,next:[0,0],bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[]})))};
   $('#bdcol').onclick=()=>{const on=$('#board').classList.toggle('off');lsSet('mlbBdCol',on?'1':'0');$('#bdcol').textContent=`${on?'▼':'▲'} ${TR('球場','Field')}`};
   $('#bdlub').onclick=()=>{const on=$('#board').classList.toggle('luon');lsSet('mlbBdLu',on?'1':'0');$('#bdlub').textContent=`${on?'▾':'▸'} ${TR('打線','Lineup')}`;$('#bdlub').setAttribute('aria-expanded',on)};
   boardPaint();gameShellWire(G);
 }
 // the outfield of a park, drawn to scale: home plate at the bottom, center field straight up
-const BD_H={x:150,y:255},BD_S=.5,bdP=(a,d)=>{const r=a*Math.PI/180;return[BD_H.x+d*BD_S*Math.sin(r),BD_H.y-d*BD_S*Math.cos(r)]};
+const BD_H={x:150,y:255},BD_S=.56,bdP=(a,d)=>{const r=a*Math.PI/180;return[BD_H.x+d*BD_S*Math.sin(r),BD_H.y-d*BD_S*Math.cos(r)]};
 const bdPts=geo=>{const d=geo[1];return [[-45,d[0]],[-22.5,d[1]],[0,d[2]],[22.5,d[3]],[45,d[4]],...(geo[2]||[])].sort((a,b)=>a[0]-b[0])};
 function bdFence(geo,a){const ps=bdPts(geo);a=clamp(a,-45,45);for(let i=1;i<ps.length;i++)if(a<=ps[i][0]){const [a0,d0]=ps[i-1],[a1,d1]=ps[i];return d0+(d1-d0)*(a-a0)/(a1-a0)}return ps[ps.length-1][1]}
 function fieldSvg(geo,color){
@@ -2079,9 +2079,9 @@ function fieldSvg(geo,color){
   let wall='';if(geo[3]){const seg=[];for(let a=geo[3][0];a<=geo[3][1]+.01;a+=2.5)seg.push(bdP(a,bdFence(geo,a)));wall=`<polyline points="${L(seg)}" fill="none" stroke="#c42f26" stroke-width="6" stroke-linecap="round"/>`}
   const g1=bdP(-45,155),g2=bdP(45,155),lab=(a,v,dd)=>{const [x,y]=bdP(a,v+dd);return `<text x="${x.toFixed(0)}" y="${(y+4).toFixed(0)}">${v}</text>`};
   // the city name sits in the middle of the outfield grass, well inside the wall
-  const wm=geo[0]?`<text x="150" y="${(bdP(0,250)[1]+6).toFixed(0)}" text-anchor="middle" font-size="${geo[0].length>11?13:geo[0].length>8?15:18}" font-weight="900" letter-spacing="${geo[0].length>11?2:4}" fill="${color||'#1d3557'}" fill-opacity=".42">${esc(geo[0])}</text>`:'';
-  // the foul-line distances beside each corner, outside the wall; the center one above it
-  const corner=(a,v)=>{const [x,y]=bdP(a,v);return `<text x="${(a<0?x-4:x+4).toFixed(0)}" y="${(y+4).toFixed(0)}" text-anchor="${a<0?'end':'start'}">${v}</text>`};
+  const wm=geo[0]?`<text x="150" y="${(bdP(0,262)[1]+6).toFixed(0)}" text-anchor="middle" font-size="${geo[0].length>11?13:geo[0].length>8?15:18}" font-weight="900" letter-spacing="${geo[0].length>11?2:4}" fill="${color||'#1d3557'}" fill-opacity=".42">${esc(geo[0])}</text>`:'';
+  // the foul-line distances just inside the foul lines near each corner; the center one above the wall
+  const corner=(a,v)=>{const [x,y]=bdP(a*.89,v-58);return `<text x="${x.toFixed(0)}" y="${(y+4).toFixed(0)}">${v}</text>`};
   return `<polygon points="${BD_H.x},${BD_H.y} ${L(fence)}" fill="#256b42" fill-opacity=".18" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="round"/>${wall}
    <path d="M${g1[0].toFixed(1)},${g1[1].toFixed(1)} A${(155*BD_S).toFixed(1)} ${(155*BD_S).toFixed(1)} 0 0 1 ${g2[0].toFixed(1)},${g2[1].toFixed(1)}" fill="none" stroke="#1d3557" stroke-opacity=".4" stroke-dasharray="4 4"/>
    <polygon points="${L([[BD_H.x,BD_H.y],bdP(45,90),bdP(0,127.3),bdP(-45,90)])}" fill="#c9a26b" fill-opacity=".35" stroke="#1d3557" stroke-opacity=".7" stroke-width="1.5"/>
@@ -2097,7 +2097,7 @@ function boardEvent(e){
   if(e.k==='half'){BD.bt=e.half;BD.inn=e.inn;BD.half=e.half;BD.o=0;BD.bs=[0,0,0];BD.last=null;const tr=$('#bdtr');if(tr)tr.innerHTML='';boardPaint();return}
   if(e.k==='end'){BD.R=e.R.slice();return}
   if(!e.r)return;
-  const bt=1-e.dt,row=BD.rows[bt][e.bo-1];
+  const bt=1-e.dt,row=BD.rows[bt][e.bo-1];BD.next[bt]=e.bo%9;BD.done=e.bo-1;
   if(row){if(row.id!==e.bat){const p=bdPl(e.bat);row.id=e.bat;row.n=p?nm(p):row.n;row.ph=true}row.res.push(e.r)}
   const ps=e.ps&&e.ps[e.dt],pid=ps&&ps[3];
   if(pid){const c=BD.pit[pid]||(BD.pit[pid]={o:0,h:0,r:0,k:0});c.o+=Math.max(0,(e.o||0)-BD.o);if(['1B','2B','3B','HR'].includes(e.r))c.h++;if(e.r==='K')c.k++;
@@ -2128,12 +2128,16 @@ function boardPaint(e){
   $('#bdinn').textContent=TR(`${BD.inn} 局${BD.half?'下':'上'}`,`${BD.half?'Bot':'Top'} ${BD.inn}`);
   document.querySelectorAll('.bdst .outs i').forEach((x,k)=>x.className=BD.o>k?'on':'');
   document.querySelectorAll('.bdst .bases i').forEach((x,k)=>x.className=BD.bs[k]?'on':'');
-  const cur=e&&e.dt===1-bt?e.bo-1:-1,rows=BD.rows[bt];
+  // the batter due up next is lit; the one who just batted gets the pop on his new result
+  const cur=BD.next[bt],fl=e&&e.dt===1-bt?e.bo-1:-1,rows=BD.rows[bt];
   $('#bdluh').textContent=TR(`${tmName} 打線 · 今日`,`${tmName} lineup · today`);
   const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','SAC'].includes(x)).length,0);
   $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
-  $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
-  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');$('#bdev').innerHTML=ev?`${TR('初速','Exit velo')}<b>${ev[1]}</b>`:'';
+  $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
+  // the exit velocity stays up a while (8 s, or until the next one), not just until the next play
+  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(ev)BD.ev={v:ev[1],at:Date.now()};
+  if(BD.ev&&Date.now()-BD.ev.at>8000&&!(S.speed>=1400&&Date.now()-BD.ev.at<12000))BD.ev=null;
+  $('#bdev').innerHTML=BD.ev?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b>`:'';
   // the pitcher on the mound: the defending team's
   const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
   const p=bdPl(ps[3])||{},c=BD.pit[ps[3]]||{o:0,h:0,r:0,k:0};
@@ -2567,7 +2571,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='29780e3256';
+const BUILD='5c4827a4ec';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
