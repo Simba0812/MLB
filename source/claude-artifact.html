@@ -1605,8 +1605,33 @@ function simGame(away,home,ctx){
     s.bench=bench.filter(p=>p!==ph);
     const nh={...ph,fpos:h.fpos},nr={h:nh,ab:0,r:0,hits:0,hr:0,rbi:0,bb:0,k:0,ph:true};
     box[bt].bat.splice(box[bt].bat.indexOf(row)+1,0,nr);s.lu[slot]=nr;
-    if(h.fpos!=='DH') s.field[h.fpos]=nh;
+    if(h.fpos!=='DH'){s.field[h.fpos]=nh;if(offPos(nh,h.fpos))s.defFix=nr}
     ev.push({k:'note',t:TR(`🔁 ${s.tm.name} 代打：${nm(ph)} 代替 ${nm(h)} 上場打擊${h.fpos!=='DH'&&ph.pos!==h.fpos?`，之後守${POSZH[h.fpos]}（非本守位）`:''}。`,`🔁 ${s.tm.name} pinch-hitter: ${nm(ph)} bats for ${nm(h)}${h.fpos!=='DH'&&ph.pos!==h.fpos?` and stays in as ${POSZH[h.fpos]} (out of position)`:''}.`)});
+  }
+
+  // a pinch-hitter who stayed in at a position he can't play: before his team next takes the field the manager
+  // may move him (a swap where both men can play their new spots) or send in a bench player who can play it.
+  // Only asked when there is such a move; the suggestion keeps his bat if a swap works, else brings in the glove.
+  function manageDefense(dt,inning,half){
+    const s=st[dt],row=s.defFix;if(!row)return;s.defFix=null;
+    const ph=row.h,P=ph.fpos;if(P==='DH'||!offPos(ph,P)||s.field[P]!==ph)return;
+    // any move that makes the team's fielding clearly better: a swap with another starter (or the DH), or a bench
+    // player at that spot. Fielding value as the game counts it (defOf; the DH counts 0).
+    const dv=(p,q)=>q==='DH'?0:defOf(p,q),now=dv(ph,P),opts=[];
+    s.lu.forEach(r=>{const o=r.h;if(o===ph)return;const Q=o.fpos;if(Q===P)return;
+      const gain=dv(ph,Q)+dv(o,P)-now-dv(o,Q);if(gain>=3)opts.push({id:'sw:'+sid(o.id),kind:'sw',name:nm(o),pos:Q,o,gain})});
+    s.bench.forEach(b=>{const gain=dv(b,P)-now;if(gain>=3)opts.push({id:'in:'+sid(b.id),kind:'in',name:nm(b),pos:b.pos,b,gain})});
+    if(!opts.length)return;
+    opts.sort((x,y)=>(y.gain+(y.kind==='sw'?4:0))-(x.gain+(x.kind==='sw'?4:0)));
+    let choice=opts[0].id;   // the biggest gain; a swap that keeps his bat counts a little extra
+    if(ctx.human[s.tm.i])choice=decide({kind:'def',team:s.tm.i,inning,half,outs:0,bases:baseTxt([null,null,null]),lead:R[dt]-R[1-dt],suggest:choice,
+      cur:{name:nm(ph),pos:P,ppos:ph.pos},opts:opts.map(o=>({id:o.id,kind:o.kind,name:o.name,pos:o.pos,gain:Math.round(o.gain)}))});
+    const o=opts.find(x=>x.id===choice);if(!o)return;
+    if(o.kind==='sw'){const Q=o.o.fpos;o.o.fpos=P;ph.fpos=Q;s.field[P]=o.o;if(Q!=='DH')s.field[Q]=ph;
+      ev.push({k:'note',t:TR(`🧤 ${s.tm.name} 守備調整：${nm(ph)} 改守${POSZH[Q]}，${nm(o.o)} 改守${POSZH[P]}。`,`🧤 ${s.tm.name} defensive switch: ${nm(ph)} moves to ${POSZH[Q]}, ${nm(o.o)} to ${POSZH[P]}.`)})}
+    else{const b=o.b,nb={...b,fpos:P},nr={h:nb,ab:0,r:0,hits:0,hr:0,rbi:0,bb:0,k:0,ph:true};
+      s.bench=s.bench.filter(x=>x!==b);box[dt].bat.splice(box[dt].bat.indexOf(row)+1,0,nr);s.lu[s.lu.indexOf(row)]=nr;s.field[P]=nb;
+      ev.push({k:'note',t:TR(`🧤 ${s.tm.name} 守備替補：${nm(b)} 上場守${POSZH[P]}，代替 ${nm(ph)}。`,`🧤 ${s.tm.name} defensive replacement: ${nm(b)} takes over at ${POSZH[P]} for ${nm(ph)}.`)})}
   }
 
   let inning=1, done=false, last=null;
@@ -1617,6 +1642,7 @@ function simGame(away,home,ctx){
       if(inning>=9 && half===1 && R[1]>R[0]){ line[1].push('X'); done=true; break;}
       ev.push({k:'half',t:TR(`${inning} 局${half?'下':'上'}　${st[bt].tm.name} 進攻`,`${half?'Bottom':'Top'} of the ${ord(inning)}: ${st[bt].tm.name} batting`),tac:[{...st[0].tac},{...st[1].tac}],inn:inning,half});
       let outs=0, runs=0; const bases=[null,null,null];
+      manageDefense(dt,inning,half);
       managePitcher(dt,inning,R[dt]-R[bt],false,bases,0,half);
       if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
       const score=(runner,rbiTo)=>{runs++;R[bt]++;const b=box[bt].bat.find(x=>x.h===runner);if(b)b.r++;if(rbiTo)rbiTo.rbi++;
@@ -2207,6 +2233,12 @@ function showDecision(){
      <p class="hint">${TR('建議：','Suggested: ')}${TACTL().off[sg.off]} · ${TACTL().run[sg.run]} · ${TACTL().pit[sg.pit]}</p>
      ${tacticsPicker(G.tsel.t,'tq',q.team)}
      <div class="row" style="margin-top:10px"><button class="solid" id="tqgo">${TR('確定','Confirm')}</button><button class="ghost" data-choose="${esc(sug)}">${TR('採用建議','Take the suggestion')}</button><button class="ghost" data-choose="${esc(q.cur)}">${TR('維持不變','Keep as is')}</button></div>`;
+  }else if(q.kind==='def'){
+    const c=q.cur;
+    body=`<h2>${esc(S.teams[q.team].name)}${TR('：要調整守備嗎？',': change the defense?')}</h2>
+     <p class="hint" style="margin-top:4px">${TR(`${q.inning} 局${q.half?'下':'上'}開始前`,`Before the ${q.half?'bottom':'top'} of the ${ord(q.inning)}`)} · ${TR(`代打的 ${esc(c.name)}（本守位 ${c.ppos}）現在守${POSZH[c.pos]}，不是他會守的位置，守備會很吃虧。`,`Pinch-hitter ${esc(c.name)} (a ${c.ppos}) is playing ${POSZH[c.pos]}, a position he can't play; that costs a lot in the field.`)}</p>
+     <div class="optlist"><button class="opt" data-choose="keep">${TR(`維持不變，讓 ${esc(c.name)} 守${POSZH[c.pos]}`,`Leave ${esc(c.name)} at ${POSZH[c.pos]}`)} ${tag('keep')}</button>
+     ${q.opts.map(o=>`<button class="opt" data-choose="${esc(o.id)}">${o.kind==='sw'?TR(`和 ${esc(o.name)}（${o.pos}）互換守位`,`Swap with ${esc(o.name)} (${o.pos})`):TR(`換上板凳 ${esc(o.name)}（${o.pos}）守${POSZH[c.pos]}`,`Bring in ${esc(o.name)} (${o.pos}) at ${POSZH[c.pos]}`)} ${tag(o.id)}<span class="hint">${o.kind==='sw'?TR(`${esc(c.name)} 改守${o.pos==='DH'?'指定打擊':o.pos}`,`${esc(c.name)} moves to ${o.pos}`):TR(`${esc(c.name)} 退場，打序由他接替`,`${esc(c.name)} leaves the game; he takes his spot in the order`)} · ${TR('守備改善','fielding')} +${o.gain}</span></button>`).join('')}</div>`;
   }else if(q.kind==='pitch'){
     const c=q.cur;
     body=`<h2>${esc(S.teams[q.team].name)}${TR('：要換投嗎？',': change pitchers?')}</h2>
@@ -2561,7 +2593,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='5c4827a4ec';
+const BUILD='7448d4dde9';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
