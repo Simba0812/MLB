@@ -430,6 +430,7 @@ button.mini{padding:3px 8px;font-size:13px}
   .rsc{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
   .rsc i{font-style:normal;font-family:var(--mono);font-size:10.5px;line-height:1.5;padding:0 3px;border:1px solid var(--rule);color:var(--dim);background:var(--panel)}
   .rsc i.on{background:var(--amber);border-color:var(--amber);color:#fff}.rs.B .rsc i.on{background:var(--sky);border-color:var(--sky)}
+  .rsc i.hl{box-shadow:0 0 0 2px var(--red);border-color:var(--red);font-weight:900;color:var(--chalk)}.rsc i.hl.on{color:#fff}
   .budgets{font-size:13px;font-weight:700}
   .card{padding:10px 12px}
   .stats{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
@@ -1152,12 +1153,15 @@ function bidControls(L,i){
 }
 // phones: both rosters at a glance above the player card, left and right: budget, the nine fielding spots
 // (filled or not) and how many pitchers / bench each has. Tap one to jump to that team's full list.
-function rosterStrip(){
+// The spots the player on the block can fill are outlined, so it shows at once who needs him more.
+function rosterStrip(p){
+  const hl=!p?[]:p.twp?['DH','SP']:[p.pos,...(p.alt||[])];
   return `<div class="rstrip mobonly">${[0,1].map(j=>{const t=S.teams[j];
     const n=k=>t.roster.filter(r=>r.slot===k||r.slot2===k).length;
     const chips=SLOTS.map(sl=>{const c=n(sl.k),mn=slotMin(sl);
-      if(FIELDPOS.includes(sl.k)||sl.k==='DH')return `<i class="${c?'on':''}">${sl.k}</i>`;
-      if(!slotMax(sl))return '';return `<i class="w ${c>=mn?'on':''}">${sl.k} ${c}/${mn}</i>`}).join('');
+      const h=hl.includes(sl.k)?' hl':'';
+      if(FIELDPOS.includes(sl.k)||sl.k==='DH')return `<i class="${c?'on':''}${h}">${sl.k}</i>`;
+      if(!slotMax(sl))return '';return `<i class="w ${c>=mn?'on':''}${h}">${sl.k} ${c}/${mn}</i>`}).join('');
     return `<button type="button" class="rs ${j?'B':''}" data-rs="${j}"><span class="rsh"><span>${esc(t.name)}</span><b class="mono">$${t.budget}</b></span><span class="rsc">${chips}</span></button>`}).join('')}</div>`;
 }
 function renderDraft(){
@@ -1178,7 +1182,7 @@ function renderDraft(){
         </div>`});
       lotHtml=lotCard(L.p);
     }else{
-      lotHtml=`${rosterStrip()}${lotCard(L.p)}
+      lotHtml=`${rosterStrip(L.p)}${lotCard(L.p)}
      <div class="panel bidbox">
       <div class="mobonly budgets">${[0,1].map(j=>`<span class="${j?'tb':'ta'}">${esc(S.teams[j].name)} $${S.teams[j].budget}</span>`).join(' · ')}</div>
       <div class="price"><span class="eyebrow">${TR('目前價格','Current price')}</span><span class="big mono">$${L.price}</span><span>${hb}</span></div>
@@ -2670,7 +2674,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='06205f51af';
+const BUILD='531c267da3';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
