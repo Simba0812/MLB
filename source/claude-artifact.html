@@ -2219,9 +2219,9 @@ function play(){
   }
   emit();
   const e=G.res.ev[G.pos-1];if(BD&&$('#board'))boardFly(e);
-  // on the game board at normal speed a hit holds 0.8 s and every other play 0.5 s, so its exit velocity and launch
+  // on the game board at normal speed a hit holds 0.65 s and every other play 0.5 s, so its exit velocity and launch
   // angle can be read before the next one replaces them (the plays in between keep the usual pace)
-  const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?800:500):S.speed;
+  const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?650:500):S.speed;
   timer=setTimeout(play,wait);
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
@@ -2626,7 +2626,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='28fc725172';
+const BUILD='30c61b3db7';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
