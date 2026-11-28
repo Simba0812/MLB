@@ -1241,12 +1241,12 @@ function defOf(p,pos){
   if(p.pos===pos) return p.def||0;
   if(p.alt&&p.alt.includes(pos)){if(p.defAt&&p.defAt[pos]!=null)return p.defAt[pos];
     if(pos==='C'||p.pos==='C'||p.pos==='DH')return -2;const d=p.def||0;return d>0?d*.7:d}
-  if(pos==='C')return -20;
+  if(pos==='C')return -30;
   const up=POS_DIFF[pos]-(p.pos==='DH'?-1:p.pos==='C'?1:POS_DIFF[p.pos]),base=Math.min(p.def||0,0);
-  return up<=0?base-6:base-6-4*up;
+  return up<=0?base-8:base-8-5*up;
 }
 // a fielder out of position also boots more balls and makes more errors than his number alone says
-const OFF_K=2.5;
+const OFF_K=4;
 function buildTeam(i,lu){
   const t=S.teams[i],line=lineupFor(i,lu),byId=new Map(teamHitters(i).map(r=>[sid(r.p.id),r.p]));
   const order=line.map(x=>({...byId.get(sid(x.id)),fpos:x.pos}));
@@ -2357,7 +2357,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='7bad969a51';
+const BUILD='643cfe05dc';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
