@@ -1237,7 +1237,8 @@ function defOf(p,pos){
   return up<=0?base-8:base-8-5*up;
 }
 // a fielder out of position also boots more balls and makes more errors than his number alone says
-const OFF_K=4;
+const OFF_K=4,OFF_ARM=.2,OFF_WILD=.5;   // extra-base chance on his throws; share of his errors that are wild throws
+const OFF_PH=.08;   // how much worse a pinch-hitter who can't play the spot he takes over counts, in hitting terms
 function buildTeam(i,lu){
   const t=S.teams[i],line=lineupFor(i,lu),byId=new Map(teamHitters(i).map(r=>[sid(r.p.id),r.p]));
   const order=line.map(x=>({...byId.get(sid(x.id)),fpos:x.pos}));
@@ -1490,10 +1491,13 @@ function simGame(away,home,ctx){
   function managePH(bt,inning,diff,bases,outs,half){
     const s=st[bt],slot=s.bi,row=s.lu[slot],h=row.h,bench=s.bench;
     if(!bench.length||inning<6||Math.abs(diff)>3||!(bases[1]||bases[2])) return;
-    const best=bench.slice().sort((a,b)=>hitBlend(b)-hitBlend(a))[0];
+    // a pinch-hitter takes the batter's spot in the field too: one who has never played there gives back in the
+    // field more than a better bat gains in one trip to the plate, so he counts that much worse here
+    const val=b=>hitBlend(b)-(h.fpos!=='DH'&&offPos(b,h.fpos)?OFF_PH:0);
+    const best=bench.slice().sort((a,b)=>val(b)-val(a))[0];
     // a pinch-hitter is suggested from the 7th on in a game within two runs (from the 6th, within three, when
     // the bench bat is clearly better), with a runner in scoring position
-    let choice=(inning>=7&&Math.abs(diff)<=2&&hitBlend(best)>hitBlend(h)+.025)||(hitBlend(best)>hitBlend(h)+.06)?sid(best.id):'keep';
+    let choice=(inning>=7&&Math.abs(diff)<=2&&val(best)>hitBlend(h)+.025)||(val(best)>hitBlend(h)+.06)?sid(best.id):'keep';
     if(ctx.human[s.tm.i]){
       // asked only when a pinch-hitter is the suggestion (the "keep him in" prompts were most of them)
       if(choice==='keep') return;
@@ -1584,8 +1588,10 @@ function simGame(away,home,ctx){
             if(bases[0]){bases[1]=bases[0];bases[0]=null}
           }else{
           if(bases[2]){score(bases[2],bb);bases[2]=null}
-          if(bases[1]){if(rnd()<.58+.12*spd+(outs===2?.2:0)+send){if(send>0&&rnd()<.08){outs++;s.cur.outs++;pb.outs++;cut=true}else score(bases[1],bb)}else bases[2]=bases[1];bases[1]=null}
-          if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5)bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
+          // an outfielder out of position throws late: runners take the extra base more often
+          const arm=DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0;
+          if(bases[1]){if(rnd()<.58+.12*spd+(outs===2?.2:0)+send+arm){if(send>0&&rnd()<.08){outs++;s.cur.outs++;pb.outs++;cut=true}else score(bases[1],bb)}else bases[2]=bases[1];bases[1]=null}
+          if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5+arm)bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
           }
           bases[0]=h;
           if(flip==='boot') say(TR(`😬 ${B} 的球飛向${fielder(dt,fpos)}，判斷失誤沒接到，形成一壘安打。`,`😬 ${B}'s ball heads toward ${fielder(dt,fpos)}, who misjudges it; it drops for a single.`),'err');
@@ -1613,7 +1619,11 @@ function simGame(away,home,ctx){
           const who=fielder(dt,fpos), rob=flip==='rob';
           if(otype==='g'){
             const d=defAt(dt,fpos);
-            const k2=offK(dt,fpos);if(!rob&&rnd()<clamp(.012-d*.0004*k2,.004,k2>1?.06:.025)){E[dt]++;[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err');}
+            const k2=offK(dt,fpos);if(!rob&&rnd()<clamp(.012-d*.0004*k2,.004,k2>1?.06:.025)){E[dt]++;
+              // only a fielder out of position draws this extra number, so everyone else's games play as before
+              if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;
+                say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，不熟這個位置的 ${who} 傳一壘暴傳！打者跑上二壘${R[bt]>before?'，跑者回來得分':''}。`,`❗ ${B} grounds to the ${POSZH[fpos]}; ${who}, out of position, throws it away! The batter takes second${R[bt]>before?' and runs score':''}.`),'err')}
+              else{[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err')}}
             else if(bases[0]&&outs<2&&rnd()<.5-.08*spd+(defAt(dt,'SS')+defAt(dt,'2B'))*.003){outs+=2;s.cur.outs+=2;pb.outs+=2;
               // the runner from first and the batter are out; runners forced by them still had to run
               if(outs<3){const f2=!!bases[1],f3=f2&&!!bases[2];
@@ -1639,7 +1649,7 @@ function simGame(away,home,ctx){
               say((rob?TR(`${who} 美技！撲住 ${B} 的強勁滾地球，傳一壘出局。`,`${who} makes a diving stop on ${B}'s hard grounder and throws him out!`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''));}
           } else if(otype==='f'||otype==='l'){
             const liner=otype==='l'; outs++;s.cur.outs++;pb.outs++;
-            if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd)){score(bases[2],bb);bases[2]=null;bb.ab--;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
+            if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
             else say(rob?TR(`${who} 美技！一路狂奔接殺 ${B} 的強勁平飛球。`,`${who} races over and robs ${B} with a running catch!`):liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])));
             if(outs<3&&bases[1]&&!bases[2]&&!liner&&rnd()<.3){bases[2]=bases[1];bases[1]=null}
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
@@ -2348,7 +2358,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='643cfe05dc';
+const BUILD='dff7af0576';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
