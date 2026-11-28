@@ -1450,6 +1450,26 @@ function hitSpot0(res,otype,fpos,ifHit,dirIx,hrDist,seed){
   if(otype==='p')return {k:'f',a,d:130};
   return {k:'f',a,d:of?305+j*4:150};
 }
+// where extra-base hits go in this park. The park's own factors still decide how many there are; the walls only
+// tilt which way they go: home runs lean toward short fences and away from tall walls, doubles toward a tall wall.
+// No direction gets more than about 1.5x its usual share, and each pick uses one random number exactly as the
+// plain pick did, so scores and box scores are the same as before.
+function parkGeo(park){for(const lg of ['MLB','CPBL']){const i=PARKSETS[lg].findIndex(x=>x.n===park.n);if(i>=0&&PARK_GEO[lg][i])return PARK_GEO[lg][i]}return null}
+const HR_ANG=[-32,-17,0,17,32],S2_ANG=[-36,36,-18,18];
+const WALL_AVG={};
+function inTall(geo,a){return !!(geo&&geo[3]&&a>=geo[3][0]&&a<=geo[3][1])}
+function wallLean(park){
+  const geo=parkGeo(park);if(!geo)return {hr:[1,1,1,1,1],s2:[1,1,1,1],geo:null};
+  // each direction is measured against the league's average fence there (lines are short in every park, so
+  // comparing a park only to itself would send every homer down the lines)
+  const lg=PARKSETS.CPBL.includes(park)||PARK_GEO.CPBL.includes(geo)?'CPBL':'MLB';
+  const avg=WALL_AVG[lg]||(WALL_AVG[lg]=HR_ANG.map(a=>PARK_GEO[lg].reduce((t,g)=>t+bdFence(g,a)+(inTall(g,a)?10:0),0)/PARK_GEO[lg].length));
+  const eff=HR_ANG.map((a,i)=>bdFence(geo,a)+(inTall(geo,a)?10:0)-avg[i]),m=0;
+  const lean=ws=>{const n=ws.length;let w=ws.map(x=>x/(ws.reduce((a,b)=>a+b,0)/n));
+    for(let k=0;k<6;k++){w=w.map(x=>clamp(x,1/1.5,1.5));const t=w.reduce((a,b)=>a+b,0)/n;w=w.map(x=>x/t)}return w};
+  return {hr:lean(eff.map(d=>Math.exp(-(d-m)/28))),s2:lean(S2_ANG.map(a=>inTall(geo,a)?1.5:1)),geo};
+}
+function wpickIx(ws){const t=ws.reduce((a,b)=>a+b,0);let x=rnd()*t;for(let i=0;i<ws.length;i++){if(x<ws[i])return i;x-=ws[i]}return ws.length-1}
 const wpick=ws=>{let x=rnd();for(const [k,w] of ws){if(x<w)return k;x-=w}return ws[ws.length-1][0]};
 const DIRZH=biMap({LF:'左外野',CF:'中外野',RF:'右外野'},{LF:'left field',CF:'center field',RF:'right field'});
 const STARTER_MAX=115,RELIEF_MAX=50;   // pitches: a starter, and a pitcher in relief, never go past these
@@ -1471,7 +1491,7 @@ function autoWantsChange(c,inning,lead,mid,early){
 }
 // ctx.dec: decisions already made in this game, in order; ctx.human[team]: does a person manage that team
 function simGame(away,home,ctx){
-  const park=home.park, ev=[], line=[[],[]], R=[0,0], H=[0,0], E=[0,0];
+  const park=home.park, ev=[], line=[[],[]], R=[0,0], H=[0,0], E=[0,0], WL=wallLean(park);
   const box=[away,home].map(tm=>({bat:tm.order.map(h=>({h,ab:0,r:0,hits:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0})),pit:[]}));
   let di=0;const paAt=[],reqUsed=new Set();
   const st=[away,home].map((tm,ti)=>{
@@ -1741,16 +1761,17 @@ function simGame(away,home,ctx){
           if(bases[1]){score(bases[1],bb);bases[1]=null}
           if(bases[0]){if(rnd()<.4+.15*spd+(outs===2?.2:0)+ta(to,'run','send'))score(bases[0],bb);else bases[2]=bases[0];bases[0]=null}
           bases[1]=h;
-          {const w=pick(TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center']));dirIx=TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center']).indexOf(w);const ln=pick(TR(['三壘','一壘'],['third','first'])),v=(98+rnd()*14).toFixed(1);
-          say(pick(TR([`${B} 一棒打到${w}圍牆彈回，二壘安打！`,`${B} 沿著${ln}邊線的強勁滾地球，長打上二壘。`],[`${B} drives one off the ${w} wall: double!`,`${B} smokes a grounder down the ${ln}-base line for a double.`]))+TR(` 擊球初速 ${v} 英里。`,` Exit velocity ${v} mph.`));}}
+          {dirIx=wpickIx(WL.s2);const w=TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center'])[dirIx],tall=inTall(WL.geo,S2_ANG[dirIx]);const ln=pick(TR(['三壘','一壘'],['third','first'])),v=(98+rnd()*14).toFixed(1);
+          say(pick(TR([tall?`${B} 一棒打在${w}高牆上彈回，二壘安打！`:`${B} 一棒打到${w}圍牆彈回，二壘安打！`,`${B} 沿著${ln}邊線的強勁滾地球，長打上二壘。`],[tall?`${B} bangs one off the tall ${w} wall: double!`:`${B} drives one off the ${w} wall: double!`,`${B} smokes a grounder down the ${ln}-base line for a double.`]))+TR(` 擊球初速 ${v} 英里。`,` Exit velocity ${v} mph.`));}}
         else if(res==='s3'){bb.ab++;bb.hits++;bb.d3++;pb.h++;H[bt]++;
           [2,1,0].forEach(j=>{if(bases[j]){score(bases[j],bb);bases[j]=null}});bases[2]=h;
           {const g=pick(TR(['右中外野','左中外野'],['right-center','left-center']));dirIx=TR(['右中外野','左中外野'],['right-center','left-center']).indexOf(g);say(TR(`${B} 打到${g}最深處，一路衝上三壘，三壘安打！`,`${B} hits it to the deepest part of ${g} and races into third: triple!`));}}
         else if(res==='hr'){bb.ab++;bb.hits++;bb.hr++;pb.h++;pb.hr++;H[bt]++;
           const n=1+bases.filter(Boolean).length;[2,1,0].forEach(j=>{if(bases[j]){score(bases[j],bb);bases[j]=null}});score(h,bb);
-          const dist=Math.round(370+rnd()*90), evv=(102+rnd()*15).toFixed(1);
-          const pt=pick(TR(['速球','滑球','曲球','變速球','伸卡球'],['fastball','slider','curveball','changeup','sinker'])),st2=pick(TR(['左外野','左中外野','中外野','右中外野','右外野'],['left-field','left-center','center-field','right-center','right-field']));
-          dirIx=TR(['左外野','左中外野','中外野','右中外野','右外野'],['left-field','left-center','center-field','right-center','right-field']).indexOf(st2);hrDist=dist;
+          const dr=rnd(), evv=(102+rnd()*15).toFixed(1);
+          const pt=pick(TR(['速球','滑球','曲球','變速球','伸卡球'],['fastball','slider','curveball','changeup','sinker']));
+          dirIx=wpickIx(WL.hr);const st2=TR(['左外野','左中外野','中外野','右中外野','右外野'],['left-field','left-center','center-field','right-center','right-field'])[dirIx];
+          const fence=WL.geo?bdFence(WL.geo,HR_ANG[dirIx])+(inTall(WL.geo,HR_ANG[dirIx])?15:0):370,dist=Math.round(fence+12+dr*65);hrDist=dist;
           say(TR(`💥 ${B} 把 ${P} 的${pt}轟向${st2}看台，${n===4?'滿貫全壘打':n===1?'陽春全壘打':n+'分砲'}！飛行 ${dist} 英呎，初速 ${evv} 英里。`,`💥 ${B} launches ${P}'s ${pt} into the ${st2} seats: ${n===4?'a grand slam':n===1?'a solo home run':'a '+n+'-run homer'}! ${dist} feet, ${evv} mph off the bat.`),'hr');}
         else { // ball in play out
           bb.ab++;
@@ -2610,7 +2631,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='a044940658';
+const BUILD='cca54b12a8';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
