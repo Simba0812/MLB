@@ -352,8 +352,11 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdst .gstat{width:100%;gap:2px 10px;font-size:11px}.bdst .gp{gap:3px}.bdst .gp>span:first-child,.bdst .stan{display:none}
  .bdhead .eyebrow{font-size:11px;letter-spacing:.04em}.bdhead .seg button{padding:2px 9px}.bdhead #skip{padding:3px 8px;font-size:14px}
  .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}
- .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}.bdpc #bdps div:nth-child(n+3){display:none}
- .board{grid-template-columns:42% minmax(0,1fr);grid-template-areas:"fd pc";height:auto}.bdpbp{max-height:max(220px,calc(100vh - 430px))}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
+ .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}
+ .board{grid-template-columns:54% minmax(0,1fr);grid-template-areas:"fd pc";height:auto;gap:6px;margin-top:6px}
+ .bdpbp{height:max(150px,calc(100vh - 400px));height:max(150px,calc(100dvh - 400px));max-height:none;margin-bottom:60px}
+ .bdfd{display:flex;align-items:center;justify-content:center}.bdfd .ev{font-size:10px;top:3px;left:5px}.bdfd .ev b{font-size:13px}
+ .bdpc{padding:6px 8px!important}.bdpc #bdps{display:none}.bdpc .gr{margin-top:3px}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
  .board.luon{grid-template-areas:"fd pc" "lu lu"}.board.luon .bdlu{display:block}.bdacts .lubtn{display:inline-block}
  .board.luon .bdlu .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.board.luon .bdlu .r{grid-template-columns:12px minmax(0,1fr);border:1px solid var(--rule)}.board.luon .bdlu .r .p{display:none}.board.luon .bdlu .res{grid-column:1/-1;justify-content:flex-start}}
 .due{margin-top:8px;padding:6px 10px;border:1.5px solid var(--rule);background:var(--panel2)}.dueb{font-size:14px;padding:1px 0}
@@ -2037,11 +2040,19 @@ function maybeFinalizePick(){
 /* ---------- game playback ---------- */
 let timer=null;
 const AUTO=[false,false];   // per-team "manage for me" switch, kept on this device only
+const isPhone=()=>!!(window.matchMedia&&matchMedia('(max-width:640px)').matches);
+// phones on the game board: bring the line score to the top, so the score, the field and the latest plays share one
+// screen (at the start of a game and again after each decision, whose question box had moved the page)
+function bdPhoneFocus(){if(BD&&isPhone())setTimeout(()=>{const h=$('.bdhead'),k=$('.bdstk');if(h&&k&&BD){   // the line score sticks, so measure from the header above it
+  const gap=parseFloat(getComputedStyle(k).marginTop)||0;window.scrollTo(0,h.getBoundingClientRect().bottom+window.scrollY+Math.max(gap,0)+10)}},60)}
 function startGame(){
   clearTimeout(timer);
   const g=S.game.gnum, res=gameResult(g);
   S.game={gnum:g,res,pos:0,homeIdx:res.homeIdx,finished:false,skip:false};
-  renderGameShell();play();
+  renderGameShell();
+  // phones: start with the line score at the top, so the score, the field and the latest plays share one screen
+  bdPhoneFocus();
+  play();
 }
 function lineTable(res,upto){
   const L=upto?upto.line:[[],[]], n=Math.max(9,L[0].length,L[1].length);
@@ -2236,7 +2247,7 @@ function play(){
   // on the game board at normal speed a hit holds 0.7 s and every other play 0.5 s, so its exit velocity and launch
   // angle can be read before the next one replaces them (the plays in between keep the usual pace)
   const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?700:500):S.speed;
-  timer=setTimeout(play,wait);
+  timer=setTimeout(play,wait+(isPhone()?200:0));   // phones play each line 0.2 s slower
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
@@ -2336,6 +2347,7 @@ function resumeGame(){
   const G=S.game;G.res=gameResult(G.gnum);
   const box=$('#decide');if(box)box.innerHTML='';
   const pm=$('#pullmsg');if(pm)pm.textContent='';
+  bdPhoneFocus();
   clearTimeout(timer);play();
 }
 function boxScore(res,ti){
@@ -2640,7 +2652,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='f2c3a42b69';
+const BUILD='8179536471';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
