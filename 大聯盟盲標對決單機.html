@@ -317,7 +317,7 @@ button.mini{padding:3px 8px;font-size:13px}
 /* ---- the new game board (test: ?beta=board) ---- */
 .bdhead{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 12px;flex-wrap:wrap;padding:12px 16px}
 .bdhead .sbline{font-size:21px;margin-top:2px}.bdhead .seg button{padding:3px 10px}.bdhead #skip{padding:4px 12px}
-.bdstk{position:sticky;top:0;z-index:6;background:var(--board);padding:6px 0;margin:-2px 0 0}
+.bdstk{position:sticky;top:0;z-index:6;background:var(--board);padding:6px 0 4px;margin:-2px 0 0}
 .bdstk .linescore{background:var(--panel);border:2.5px solid var(--line);border-bottom:0;margin:0}
 .bdstk .linescore th,.bdstk .linescore td{padding:2px 6px;font-size:14px}.bdstk .linescore td.now{background:#f6dcc4;font-weight:800}
 .bdst{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--panel);border:2.5px solid var(--line);padding:4px 10px;font-size:13px}
@@ -325,19 +325,20 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdst .bases{position:relative;width:30px;height:20px;display:inline-block;vertical-align:middle}.bdst .bases i{position:absolute;width:9px;height:9px;border:2px solid var(--navy);transform:rotate(45deg);background:var(--paper)}.bdst .bases i.on{background:var(--amber);border-color:var(--amber)}
 .bdst .bases i:nth-child(1){right:2px;top:8px}.bdst .bases i:nth-child(2){left:10px;top:1px}.bdst .bases i:nth-child(3){left:2px;top:8px}
 .bdst .gstat{margin:0;gap:4px 14px}.bdst .gp{gap:5px}.bdst .sta{width:46px}
-.bdacts{display:flex;justify-content:flex-end;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:6px 0 0;font-size:13px}.bdacts .ghost{padding:3px 10px;font-size:13px}.bdacts .autolbl{margin:0}
+.bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
-.board{display:grid;grid-template-columns:30% minmax(0,1fr) 28%;gap:8px;margin-top:8px}.board.off{display:none}
+.board{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,250px);gap:8px;margin-top:2px;height:290px}.board.off{display:none}
+.board>section{overflow:hidden}.bdfd svg{height:100%}.bdpbp{max-height:max(240px,calc(100vh - 480px))}
 .board>section{background:var(--panel);border:2.5px solid var(--line);padding:6px 8px;min-width:0}
 .bdfd{position:relative;background:var(--panel2)!important;padding:4px!important}.bdfd svg{display:block;width:100%;height:auto}
 .bdfd .wm{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:11px;font-weight:900;letter-spacing:.35em;color:var(--navy);opacity:.22;pointer-events:none}
 .bdfd .ev{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dim)}.bdfd .ev b{font-size:15px;color:var(--red);margin-left:3px}
 .bdlu h4,.bdpc h4{margin:0 0 2px;font-size:12px;color:var(--navy);display:flex;justify-content:space-between;letter-spacing:.04em}
 .bdkey{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin:0 0 4px}
-.bdlu .r{display:grid;grid-template-columns:16px 26px minmax(0,1fr) auto;gap:4px;padding:2px 4px;border-bottom:1px solid var(--rule);align-items:center;font-size:13px}
-.bdlu .r .o,.bdlu .r .p{color:var(--dim);font-size:11px}.bdlu .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bdlu .r{display:grid;grid-template-columns:18px 28px minmax(0,1fr) auto;gap:4px;padding:1px 4px;border-bottom:1px solid var(--rule);align-items:center;font-size:14px;line-height:1.55}
+.bdlu .r .o,.bdlu .r .p{color:var(--dim);font-size:12px}.bdlu .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .bdlu .r.on{background:#f6dcc4}.bdlu .r.on .n{color:var(--red)}
-.chip{font-size:10px;font-weight:800;padding:0 3px;border:1px solid var(--rule);color:var(--dim);background:var(--paper);font-family:var(--mono)}
+.chip{font-size:12px;font-weight:800;padding:0 4px;line-height:1.45;border:1px solid var(--rule);color:var(--dim);background:var(--paper);font-family:var(--mono)}
 .chip.hit{background:var(--navy);border-color:var(--navy);color:var(--paper)}.chip.hr{background:var(--red);border-color:var(--red);color:var(--paper)}.chip.bb{background:var(--good);border-color:var(--good);color:var(--paper)}
 .bdlu .res{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.bdlu .r.fl .res .chip:last-child{animation:bdpop .9s}
 @keyframes bdpop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
@@ -351,7 +352,7 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdhead .eyebrow{font-size:11px;letter-spacing:.04em}.bdhead .seg button{padding:2px 9px}.bdhead #skip{padding:3px 8px;font-size:14px}
  .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}
  .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}.bdpc #bdps div:nth-child(n+3){display:none}
- .board{grid-template-columns:42% minmax(0,1fr);grid-template-areas:"fd pc"}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
+ .board{grid-template-columns:42% minmax(0,1fr);grid-template-areas:"fd pc";height:auto}.bdpbp{max-height:max(220px,calc(100vh - 430px))}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
  .board.luon{grid-template-areas:"fd pc" "lu lu"}.board.luon .bdlu{display:block}.bdacts .lubtn{display:inline-block}
  .board.luon .bdlu .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.board.luon .bdlu .r{grid-template-columns:12px minmax(0,1fr);border:1px solid var(--rule)}.board.luon .bdlu .r .p{display:none}.board.luon .bdlu .res{grid-column:1/-1;justify-content:flex-start}}
 .gstat{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:10px;font-size:13px}
@@ -524,6 +525,10 @@ const PARKS_CPBL = [
  ["德興棒球場（花蓮）",100,102],["嘉義市立棒球場（嘉義）",101,103]
 ].map(([n,r,hr])=>parkObj(n,r,hr));
 const PARKSETS = {MLB:PARKS_MLB, CPBL:PARKS_CPBL};
+// the home club's colour for the city watermark on the field (colours only, no names or logos)
+const PARK_COLOR={MLB:['#33006F','#C6011F','#BD3039','#E81828','#0C2340','#005A9C','#003831','#A71930','#004687','#0E3386','#CE1141','#DF4601','#134A8E','#0C2340','#002B5C',
+  '#27251F','#00385D','#12284B','#C41E3A','#B58A00','#00A3E0','#FF5910','#AB0003','#2F241D','#FD5A1E','#005C5C','#BA0021','#EB6E1F','#003278','#092C5C'],
+ CPBL:['#1d3557','#C8102E','#0050A0','#8B0029','#D49A00','#F26522','#006241','#F26522','#1d3557','#1d3557']};
 // outfield walls for the game board: [city, [LF, LCF, CF, RCF, RF] in feet, extra points [angle, feet], tall wall
 // [from angle, to angle]]. MLB from each park's Wikipedia infobox (2026); CPBL lines and center from Chinese
 // Wikipedia, its gaps estimated (Wikipedia lists only the lines and center).
@@ -1641,8 +1646,10 @@ function simGame(away,home,ctx){
           last.r=y<.88?'SAC':'1B';last.bat=sid(h.id);last.dt=dt;last.bip={k:'g',a:y<.88?-8:20,d:60};last.o=Math.min(outs,3);last.bs=bases.map(x=>x?1:0);continue;
         }
         // stolen base attempt
-        if(bases[0]&&!bases[1]&&outs<2){const r=bases[0];const att=clamp(r.r.sbr*3.2*tf(to,'off','steal')*tf(to,'run','steal'),0,.45);
-          if(rnd()<att){ if(rnd()<.76+((r.spd||27)-27)*.04-(tf(to,'run','steal')>1?.04:0)){bases[1]=r;bases[0]=null;say(TR(`🏃 ${nm(r)} 起跑盜二壘，成功！`,`🏃 ${nm(r)} takes off for second: safe!`),'sb')} else {bases[0]=null;outs++;s.cur.outs++;pbox(dt).outs++;say(TR(`🚫 ${nm(r)} 盜壘被捕手 ${nm(s.field.C||{n:''})} 阻殺。${outs}出局。`,`🚫 ${nm(r)} is thrown out stealing by catcher ${nm(s.field.C||{n:''})}. ${outs} out${outs>1?'s':''}.`),'cs'); if(outs>=3)break;}}}
+        // a catcher who has never caught can hardly throw anyone out: runners go more often and are nearly always safe
+        // (same random draws as before, so games with a real catcher play exactly as they did)
+        if(bases[0]&&!bases[1]&&outs<2){const r=bases[0],offC=offK(dt,'C')>1;const att=clamp(r.r.sbr*3.2*tf(to,'off','steal')*tf(to,'run','steal')*(offC?1.8:1),0,offC?.6:.45);
+          if(rnd()<att){ if(rnd()<(offC?.97:.76+((r.spd||27)-27)*.04-(tf(to,'run','steal')>1?.04:0))){bases[1]=r;bases[0]=null;say(TR(`🏃 ${nm(r)} 起跑盜二壘，成功！`,`🏃 ${nm(r)} takes off for second: safe!`),'sb')} else {bases[0]=null;outs++;s.cur.outs++;pbox(dt).outs++;say(TR(`🚫 ${nm(r)} 盜壘被捕手 ${nm(s.field.C||{n:''})} 阻殺。${outs}出局。`,`🚫 ${nm(r)} is thrown out stealing by catcher ${nm(s.field.C||{n:''})}. ${outs} out${outs>1?'s':''}.`),'cs'); if(outs>=3)break;}}}
         const p=s.cur.p, tt=Math.floor(s.cur.bf/9), sta=curSta(s.cur);
         const fat=1+.04*Math.max(0,tt-1)+Math.max(0,40-sta)/100*.6;   // tiring below 40% strength
         const pr=paProbs(h,p,park,fat,defAt(dt,'C'),to,tp);
@@ -2044,15 +2051,15 @@ function boardShell(G,res,title,w,auto){
     <h2 class="sbline"><span class="sbteam"><span class="${G.homeIdx?'ta':'tb'}">${esc(res.away.name)}</span><span data-ttl="${1-G.homeIdx}"></span></span><span class="sbat">@</span><span class="sbteam"><span class="${G.homeIdx?'tb':'ta'}">${esc(res.home.name)}</span><span data-ttl="${G.homeIdx}"></span></span></h2></div>
    <div class="row"><div class="seg" role="group" aria-label="${TR('播報速度','Speed')}">${[[TR('慢','Slow'),1400],[TR('中','Normal'),380],[TR('快','Fast'),90]].map(([l,v])=>`<button data-sp="${v}" aria-pressed="${S.speed===v}">${l}</button>`).join('')}</div><button class="ghost" id="skip">${TR('直接看結果','Skip ahead')} ⏭</button></div></section>
   <div class="bdstk"><div class="linescore" id="ls">${lineTable(res,null)}</div>
-   <div class="bdst"><span class="inn" id="bdinn"></span><span class="outs">${TR('出局','Outs')}<i></i><i></i></span><span class="bases"><i></i><i></i><i></i></span><div class="gstat" id="gstat"></div></div></div>
-  <div class="bdacts"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button>${auto}${NET.on?'':myTeams().map(i=>`<button type="button" class="ghost" data-pull="${i}">🔄 ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('換投','Change pitcher')}</button>`).join('')}<span class="hint" id="pullmsg"></span><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></div>
+   <div class="bdst"><span class="inn" id="bdinn"></span><span class="outs">${TR('出局','Outs')}<i></i><i></i></span><span class="bases"><i></i><i></i><i></i></span><div class="gstat" id="gstat"></div>
+  <div class="bdacts"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button>${auto}${NET.on?'':myTeams().map(i=>`<button type="button" class="ghost" data-pull="${i}">🔄 ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('換投','Change pitcher')}</button>`).join('')}<span class="hint" id="pullmsg"></span><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></div></div></div>
   <div class="board ${col?'off':''} ${lu?'luon':''}" id="board">
-   <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo)}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg><div class="wm">${esc(geo[0])}</div></section>
+   <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo,(PARK_COLOR[lg]||[])[pk])}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg></section>
    <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip hr">HR</span>${TR('全壘打','Home run')}<span class="chip hit">1B</span>${TR('安打','Hit')}<span class="chip bb">BB</span>${TR('保送','Walk')}<span class="chip">K</span>${TR('三振','K')}<span class="chip">GO</span>${TR('滾地出局','Ground out')}<span class="chip">FO</span>${TR('飛球出局','Fly out')}</div><div class="rows" id="bdlu"></div></section>
    <section class="bdpc"><h4>${TR('投手','Pitcher')}</h4><div class="nm" id="bdpn"></div><div class="gr" id="bdpt"></div><div class="gr" id="bdps"></div></section>
   </div>
   <div id="decide"></div>
-  <div class="pbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
+  <div class="pbp bdpbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
   <div id="after"></div>`;
   BD={geo,res,bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[]})))};
   $('#bdcol').onclick=()=>{const on=$('#board').classList.toggle('off');lsSet('mlbBdCol',on?'1':'0');$('#bdcol').textContent=`${on?'▼':'▲'} ${TR('球場','Field')}`};
@@ -2063,14 +2070,18 @@ function boardShell(G,res,title,w,auto){
 const BD_H={x:150,y:255},BD_S=.56,bdP=(a,d)=>{const r=a*Math.PI/180;return[BD_H.x+d*BD_S*Math.sin(r),BD_H.y-d*BD_S*Math.cos(r)]};
 const bdPts=geo=>{const d=geo[1];return [[-45,d[0]],[-22.5,d[1]],[0,d[2]],[22.5,d[3]],[45,d[4]],...(geo[2]||[])].sort((a,b)=>a[0]-b[0])};
 function bdFence(geo,a){const ps=bdPts(geo);a=clamp(a,-45,45);for(let i=1;i<ps.length;i++)if(a<=ps[i][0]){const [a0,d0]=ps[i-1],[a1,d1]=ps[i];return d0+(d1-d0)*(a-a0)/(a1-a0)}return ps[ps.length-1][1]}
-function fieldSvg(geo){
+function fieldSvg(geo,color){
   const L=l=>l.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fence=bdPts(geo).map(([a,d])=>bdP(a,d)),d=geo[1];
   let wall='';if(geo[3]){const seg=[];for(let a=geo[3][0];a<=geo[3][1]+.01;a+=2.5)seg.push(bdP(a,bdFence(geo,a)));wall=`<polyline points="${L(seg)}" fill="none" stroke="#c42f26" stroke-width="6" stroke-linecap="round"/>`}
-  const g1=bdP(-45,155),g2=bdP(45,155),lab=(a,v)=>{const [x,y]=bdP(a,v+26);return `<text x="${x.toFixed(0)}" y="${(y+4).toFixed(0)}">${v}</text>`};
+  const g1=bdP(-45,155),g2=bdP(45,155),lab=(a,v,dd)=>{const [x,y]=bdP(a,v+dd);return `<text x="${x.toFixed(0)}" y="${(y+4).toFixed(0)}">${v}</text>`};
+  // the city name sits in the middle of the outfield grass, well inside the wall
+  const wm=geo[0]?`<text x="150" y="${bdP(0,285)[1].toFixed(0)}" text-anchor="middle" font-size="${geo[0].length>11?13:geo[0].length>8?15:18}" font-weight="900" letter-spacing="${geo[0].length>11?2:4}" fill="${color||'#1d3557'}" fill-opacity=".42">${esc(geo[0])}</text>`:'';
+  // the foul-line distances just inside each corner, the center one above the wall
+  const corner=(a,v)=>{const [x,y]=bdP(a,v);return `<text x="${(x+(a<0?7:-7)).toFixed(0)}" y="${(y-7).toFixed(0)}" text-anchor="${a<0?'start':'end'}">${v}</text>`};
   return `<polygon points="${BD_H.x},${BD_H.y} ${L(fence)}" fill="#256b42" fill-opacity=".18" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="round"/>${wall}
    <path d="M${g1[0].toFixed(1)},${g1[1].toFixed(1)} A${(155*BD_S).toFixed(1)} ${(155*BD_S).toFixed(1)} 0 0 1 ${g2[0].toFixed(1)},${g2[1].toFixed(1)}" fill="none" stroke="#1d3557" stroke-opacity=".4" stroke-dasharray="4 4"/>
    <polygon points="${L([[BD_H.x,BD_H.y],bdP(45,90),bdP(0,127.3),bdP(-45,90)])}" fill="#c9a26b" fill-opacity=".35" stroke="#1d3557" stroke-opacity=".7" stroke-width="1.5"/>
-   <g font-size="12" font-weight="700" fill="#1d3557" text-anchor="middle">${lab(-45,d[0])}${lab(0,d[2])}${lab(45,d[4])}</g>`;
+   ${wm}<g font-size="12" font-weight="700" fill="#1d3557" text-anchor="middle">${corner(-45,d[0])}${lab(0,d[2],22)}${corner(45,d[4])}</g>`;
 }
 // a player by the id the play-by-play carries (MLB ids are numbers, CPBL ones text)
 const bdPl=id=>BYID.get(id)||BYID.get(Number(id))||POOL.find(x=>sid(x.id)===id);
@@ -2551,7 +2562,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='4a8647248a';
+const BUILD='851a1ccc20';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
