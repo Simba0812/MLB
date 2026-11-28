@@ -1237,7 +1237,9 @@ function defOf(p,pos){
   return up<=0?base-8:base-8-5*up;
 }
 // a fielder out of position also boots more balls and makes more errors than his number alone says
-const OFF_K=4,OFF_ARM=.2,OFF_WILD=.5;   // extra-base chance on his throws; share of his errors that are wild throws
+const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; share of his errors that are wild throws
+// his error chance on a grounder: 3% at the least (a normal fielder is about 1%), up to 10% far from home (1B at SS: about 7.5%)
+const OFF_ERR=.03;
 const OFF_PH=.08;   // how much worse a pinch-hitter who can't play the spot he takes over counts, in hitting terms
 function buildTeam(i,lu){
   const t=S.teams[i],line=lineupFor(i,lu),byId=new Map(teamHitters(i).map(r=>[sid(r.p.id),r.p]));
@@ -1619,7 +1621,7 @@ function simGame(away,home,ctx){
           const who=fielder(dt,fpos), rob=flip==='rob';
           if(otype==='g'){
             const d=defAt(dt,fpos);
-            const k2=offK(dt,fpos);if(!rob&&rnd()<clamp(.012-d*.0004*k2,.004,k2>1?.06:.025)){E[dt]++;
+            const k2=offK(dt,fpos);if(!rob&&rnd()<(k2>1?clamp(OFF_ERR-d*.0016,OFF_ERR,.1):clamp(.012-d*.0004,.004,.025))){E[dt]++;
               // only a fielder out of position draws this extra number, so everyone else's games play as before
               if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;
                 say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，不熟這個位置的 ${who} 傳一壘暴傳！打者跑上二壘${R[bt]>before?'，跑者回來得分':''}。`,`❗ ${B} grounds to the ${POSZH[fpos]}; ${who}, out of position, throws it away! The batter takes second${R[bt]>before?' and runs score':''}.`),'err')}
