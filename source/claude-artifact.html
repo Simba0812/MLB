@@ -1003,7 +1003,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBrief();closeA
 /* ---------- moving a drafted hitter by hand: only to a spot he can play (his positions, DH, bench) ---------- */
 // online, only on your own turn to bid, so the move can't collide with the other player's bid
 const moveTurnOK=i=>!NET.on||!S.lot||S.lot.turn===i;
-const canMove=(i,e)=>S.screen==='draft'&&isMine(i)&&e.p.type==='H'&&!e.p.twp&&hitSlots(e.p).length>1;
+// the ⇄ shows only when he can go to another field position now (a one-position player sent to DH or the bench
+// is placed back automatically when needed, so that alone isn't worth a button)
+const canMove=(i,e)=>S.screen==='draft'&&isMine(i)&&e.p.type==='H'&&!e.p.twp&&moveOpts(S.teams[i],e).some(x=>FIELDPOS.includes(x.k));
 // where this hitter can go: an open spot he can play, or a swap with someone who can play his current spot
 function moveOpts(t,e){
   const out=[];
@@ -2346,7 +2348,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='4648405fbc';
+const BUILD='a6f610def3';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
