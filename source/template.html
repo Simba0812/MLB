@@ -2180,7 +2180,8 @@ function boardPaint(e){
   $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
   $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
   // the exit velocity and launch angle stay up a while (4 s, 6 on slow, or until the next ball in play)
-  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(e&&e.bip)BD.ev={v:ev?ev[1]:null,la:e.bip.la,at:Date.now()};
+  // only hits put numbers up: the launch angle for any hit, the exit velocity where the call gives one (extra-base hits)
+  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(e&&e.bip)BD.ev=bdHit(e)?{v:ev?ev[1]:null,la:e.bip.la,at:Date.now()}:null;
   if(BD.ev&&Date.now()-BD.ev.at>4000&&!(S.speed>=1400&&Date.now()-BD.ev.at<6000))BD.ev=null;
   $('#bdev').innerHTML=BD.ev?`${BD.ev.v?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b> `:''}${BD.ev.la!=null?`${TR('仰角','Launch')}<b>${BD.ev.la}°</b>`:''}`:'';
   // the pitcher on the mound: the defending team's
@@ -2206,6 +2207,7 @@ function emit(){
   const nb=$('#pbpnew');box.insertBefore(d,nb);if(!G.hold)box.scrollTop=box.scrollHeight;
   if(BD&&$('#board'))boardEvent(e);
 }
+const bdHit=e=>['1B','2B','3B','HR'].includes(e.r);
 function play(){
   const G=S.game;
   if(G.skip){G.hold=false;const nb=$('#pbpnew');if(nb)nb.hidden=true;while(G.pos<G.res.ev.length)emit()}
@@ -2218,7 +2220,10 @@ function play(){
   }
   emit();
   const e=G.res.ev[G.pos-1];if(BD&&$('#board'))boardFly(e);
-  timer=setTimeout(play,e.k==='half'?S.speed*1.8:S.speed);
+  // on the game board at normal speed a hit holds a little longer, so its exit velocity and launch
+  // angle can be read before the next one replaces them (the plays in between keep the usual pace)
+  const wait=e.k==='half'?S.speed*1.8:(BD&&$('#board')&&e.bip&&bdHit(e)&&S.speed===380)?1200:S.speed;
+  timer=setTimeout(play,wait);
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
