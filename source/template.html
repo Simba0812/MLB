@@ -2058,7 +2058,7 @@ const AUTO=[false,false];   // per-team "manage for me" switch, kept on this dev
 const isPhone=()=>!!(window.matchMedia&&matchMedia('(max-width:640px)').matches);
 // phones on the game board: bring the line score to the top, so the score, the field and the latest plays share one
 // screen (at the start of a game and again after each decision, whose question box had moved the page)
-function bdPhoneFocus(){if(BD&&isPhone())setTimeout(()=>{const h=$('.bdhead'),k=$('.bdstk');if(h&&k&&BD){   // the line score sticks, so measure from the header above it
+function bdPhoneFocus(any){if(BD&&(any||isPhone()))setTimeout(()=>{const h=$('.bdhead'),k=$('.bdstk');if(h&&k&&BD){   // the line score sticks, so measure from the header above it
   const gap=parseFloat(getComputedStyle(k).marginTop)||0;window.scrollTo(0,h.getBoundingClientRect().bottom+window.scrollY+Math.max(gap,0)+10)}},60)}
 function startGame(){
   clearTimeout(timer);
@@ -2262,7 +2262,7 @@ function play(){
   // on the game board at normal speed a hit holds 0.7 s and every other play 0.5 s, so its exit velocity and launch
   // angle can be read before the next one replaces them (the plays in between keep the usual pace)
   const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?700:500):S.speed;
-  timer=setTimeout(play,wait+(isPhone()?200:100));   // every line 0.1 s longer on a computer, 0.2 s on a phone
+  timer=setTimeout(play,wait+(isPhone()?200:0));   // phones play each line 0.2 s slower
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
@@ -2362,7 +2362,7 @@ function resumeGame(){
   const G=S.game;G.res=gameResult(G.gnum);
   const box=$('#decide');if(box)box.innerHTML='';
   const pm=$('#pullmsg');if(pm)pm.textContent='';
-  bdPhoneFocus();
+  bdPhoneFocus(true);   // after a decision, phone or computer
   clearTimeout(timer);play();
 }
 function boxScore(res,ti){
