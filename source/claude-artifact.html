@@ -322,6 +322,7 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
 .board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:2px;height:330px}.board.off{display:none}
+#decide:empty{display:none}.bdpbp{margin-top:-8px}
 .board>section{overflow:hidden}.bdfd svg{height:100%}.bdpbp{max-height:max(240px,calc(100vh - 520px))}
 @media (min-width:1300px){.bdpc .gr{grid-template-columns:repeat(4,1fr)}}
 .board>section{background:var(--panel);border:2.5px solid var(--line);padding:6px 8px;min-width:0}
@@ -348,7 +349,7 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}
  .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}
  .board{grid-template-columns:54% minmax(0,1fr);grid-template-areas:"fd pc";height:auto;gap:6px;margin-top:6px}
- .bdpbp{height:max(150px,calc(100vh - 400px));height:max(150px,calc(100dvh - 400px));max-height:none;margin-bottom:60px}
+ .bdpbp{height:max(150px,calc(100vh - 400px));height:max(150px,calc(100dvh - 400px));max-height:none;margin-bottom:60px;margin-top:-4px}
  .bdfd{display:flex;align-items:center;justify-content:center}.bdfd .ev{font-size:10px;top:3px;left:5px;right:5px;display:flex;z-index:1}.bdfd .ev b{font-size:13px}
  .bdfd .ev .la{order:0}.bdfd .ev .v{order:1;margin-left:auto}
  .bdpc{padding:6px 8px!important}.bdpc #bdps{display:none}.bdpc .gr{margin-top:3px}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
@@ -2666,7 +2667,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='3e4756476b';
+const BUILD='63ac53f112';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
