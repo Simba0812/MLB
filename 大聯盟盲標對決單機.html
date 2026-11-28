@@ -317,7 +317,7 @@ button.mini{padding:3px 8px;font-size:13px}
 /* ---- the new game board (test: ?beta=board) ---- */
 .bdhead{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 12px;flex-wrap:wrap;padding:12px 16px}
 .bdhead .sbline{font-size:21px;margin-top:2px}.bdhead .seg button{padding:3px 10px}.bdhead #skip{padding:4px 12px}
-.bdstk{position:sticky;top:0;z-index:6;background:var(--board);padding:6px 0 4px;margin:-2px 0 0}
+.bdstk{position:sticky;top:0;z-index:6;background:var(--board);padding:6px 0 4px;margin:-12px 0 0}
 .bdstk .linescore{background:var(--panel);border:2.5px solid var(--line);border-bottom:0;margin:0}
 .bdstk .linescore th,.bdstk .linescore td{padding:2px 6px;font-size:14px}.bdstk .linescore td.now{background:#f6dcc4;font-weight:800}
 .bdst{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--panel);border:2.5px solid var(--line);padding:4px 10px;font-size:13px}
@@ -327,7 +327,7 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdst .gstat{margin:0;gap:4px 14px}.bdst .gp{gap:5px}.bdst .sta{width:46px}
 .bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
-.board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:2px;height:330px}.board.off{display:none}
+.board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:-10px;height:330px}.board.off{display:none}
 #decide:empty{display:none}
 /* waiting for the other side to decide: one slim line instead of a full box */
 .decide.waitbox{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:6px 12px}.waitbox p{margin:0;font-size:14px}.waitbox .hint{font-size:12px}.bdpbp{margin-top:-8px}
@@ -2185,7 +2185,7 @@ const bdCls=r=>r==='HR'?'hr':['1B','2B','3B'].includes(r)?'hit':r==='BB'?'bb':''
 const BD_COL={hr:'#c42f26',hit:'#1d3557',bb:'#256b42'};
 // one event into the board's running state (no drawing of the ball here: replays and skips call this many times)
 function boardEvent(e){
-  if(!BD)return;const G=S.game;
+  if(!BD)return;const G=S.game;if(e.ps)BD.mound=e.ps;
   if(e.k==='half'){BD.bt=e.half;BD.inn=e.inn;BD.half=e.half;BD.o=0;BD.bs=[0,0,0];BD.last=null;const tr=$('#bdtr');if(tr)tr.innerHTML='';boardPaint();return}
   if(e.k==='end'){BD.R=e.R.slice();return}
   if(!e.r)return;
@@ -2235,7 +2235,7 @@ function boardPaint(e){
   if(e&&e.bip&&bdHit(e)){const mine=BD.ev={v:ev?ev[1]:null,la:e.bip.la};clearTimeout(BD.evT);BD.evT=setTimeout(()=>{if(BD&&BD.ev===mine){BD.ev=null;bdEvPaint()}},1000)}
   bdEvPaint();
   // the pitcher on the mound: the defending team's
-  const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
+  const last=e||BD.last,ps=(last&&last.ps&&last.ps[1-bt])||(BD.mound&&BD.mound[1-bt]);if(!ps){$('#bdpn').textContent='';return}
   const p=bdPl(ps[3])||{},c=BD.pit[ps[3]]||{o:0,h:0,r:0,k:0};
   $('#bdpn').textContent=ps[0];
   $('#bdpt').innerHTML=[[TR('今日局數','IP today'),Math.floor(c.o/3)+'.'+c.o%3],[TR('投球數','Pitches'),ps[1]],[TR('安打/失分','H / R'),c.h+'/'+c.r],[TR('三振','K'),c.k]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
@@ -2678,7 +2678,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='3132fb04e3';
+const BUILD='d82552829a';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
