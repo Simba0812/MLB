@@ -355,7 +355,8 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}
  .board{grid-template-columns:54% minmax(0,1fr);grid-template-areas:"fd pc";height:auto;gap:6px;margin-top:6px}
  .bdpbp{height:max(150px,calc(100vh - 400px));height:max(150px,calc(100dvh - 400px));max-height:none;margin-bottom:60px}
- .bdfd{display:flex;align-items:center;justify-content:center}.bdfd .ev{font-size:10px;top:3px;left:5px}.bdfd .ev b{font-size:13px}
+ .bdfd{display:flex;align-items:center;justify-content:center}.bdfd .ev{font-size:10px;top:3px;left:5px;right:5px;display:flex;z-index:1}.bdfd .ev b{font-size:13px}
+ .bdfd .ev .la{order:0}.bdfd .ev .v{order:1;margin-left:auto}
  .bdpc{padding:6px 8px!important}.bdpc #bdps{display:none}.bdpc .gr{margin-top:3px}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
  .board.luon{grid-template-areas:"fd pc" "lu lu"}.board.luon .bdlu{display:block}.bdacts .lubtn{display:inline-block}
  .board.luon .bdlu .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.board.luon .bdlu .r{grid-template-columns:12px minmax(0,1fr);border:1px solid var(--rule)}.board.luon .bdlu .r .p{display:none}.board.luon .bdlu .res{grid-column:1/-1;justify-content:flex-start}}
@@ -422,6 +423,7 @@ button.mini{padding:3px 8px;font-size:13px}
   .lobbybar button{padding:4px 10px;font-size:13px}
   .panel{padding:12px}
   .mobonly{display:block}
+  .pcnote{text-align:center;font-size:13px;font-weight:700;color:var(--dim);margin:-4px 0 0}
   .rstrip.mobonly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:8px}
   .rs{font:inherit;color:inherit;text-align:left;background:var(--paper);border:2px solid var(--line);border-top:4px solid var(--amber);padding:5px 6px;cursor:pointer;display:block;min-width:0}
   .rs.B{border-top-color:var(--sky)}
@@ -2213,7 +2215,7 @@ function boardFly(e){
     if(u<1)return requestAnimationFrame(f);ball.setAttribute('opacity',0);shd.setAttribute('opacity',0)})(t0);
 }
 function bdEvPaint(){const x=$('#bdev');if(!x||!BD)return;
-  x.innerHTML=BD.ev?`${BD.ev.v?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b> `:''}${BD.ev.la!=null?`${TR('仰角','Launch')}<b>${BD.ev.la}°</b>`:''}`:''}
+  x.innerHTML=BD.ev?`${BD.ev.v?`<span class="v">${TR('初速','Exit velo')}<b>${BD.ev.v}</b></span> `:''}${BD.ev.la!=null?`<span class="la">${TR('仰角','Launch')}<b>${BD.ev.la}°</b></span>`:''}`:''}
 function boardPaint(e){
   if(!BD||!$('#board'))return;const G=S.game,res=BD.res,bt=BD.bt,tmName=bt?res.home.name:res.away.name;
   $('#bdinn').textContent=TR(`${BD.inn} 局${BD.half?'下':'上'}`,`${BD.half?'Bot':'Top'} ${BD.inn}`);
@@ -2675,7 +2677,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='531c267da3';
+const BUILD='cbb9caa099';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3996,6 +3998,7 @@ function renderHome(){
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
   <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}</p>
+  <p class="pcnote mobonly">💻 ${TR('建議用電腦遊玩，畫面和數據最完整','Best played on a computer: the full board and stats fit there')}</p>
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
