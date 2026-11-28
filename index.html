@@ -2189,10 +2189,9 @@ function boardPaint(e){
   const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','SAC'].includes(x)).length,0);
   $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
   $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
-  // the exit velocity and launch angle stay up a while (4 s, 6 on slow, or until the next ball in play)
+  // a hit's exit velocity and launch angle stay up while that play is the latest; the next play clears them
   // only hits put numbers up: the launch angle for any hit, the exit velocity where the call gives one (extra-base hits)
-  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(e&&e.bip)BD.ev=bdHit(e)?{v:ev?ev[1]:null,la:e.bip.la,at:Date.now()}:null;
-  if(BD.ev&&Date.now()-BD.ev.at>4000&&!(S.speed>=1400&&Date.now()-BD.ev.at<6000))BD.ev=null;
+  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(e)BD.ev=e.bip&&bdHit(e)?{v:ev?ev[1]:null,la:e.bip.la}:null;
   $('#bdev').innerHTML=BD.ev?`${BD.ev.v?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b> `:''}${BD.ev.la!=null?`${TR('仰角','Launch')}<b>${BD.ev.la}°</b>`:''}`:'';
   // the pitcher on the mound: the defending team's
   const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
@@ -2230,9 +2229,9 @@ function play(){
   }
   emit();
   const e=G.res.ev[G.pos-1];if(BD&&$('#board'))boardFly(e);
-  // on the game board at normal speed a hit holds a little longer, so its exit velocity and launch
+  // on the game board at normal speed a hit holds 1.2 s and every other play 0.5 s, so its exit velocity and launch
   // angle can be read before the next one replaces them (the plays in between keep the usual pace)
-  const wait=e.k==='half'?S.speed*1.8:(BD&&$('#board')&&e.bip&&bdHit(e)&&S.speed===380)?1200:S.speed;
+  const nb=BD&&$('#board')&&S.speed===380,wait=e.k==='half'?S.speed*1.8:nb?(e.bip&&bdHit(e)?1200:500):S.speed;
   timer=setTimeout(play,wait);
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
@@ -2637,7 +2636,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='f4cf983b79';
+const BUILD='99c9b3886d';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
