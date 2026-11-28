@@ -1422,6 +1422,13 @@ function paCode(res,otype,err){
 }
 const IF_ANG={'3B':-34,SS:-13,'2B':13,'1B':34,C:0},OF_ANG={LF:-30,CF:0,RF:30};
 function hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,seed){
+  const b=hitSpot0(res,otype,fpos,ifHit,dirIx,hrDist,seed);if(!b)return b;
+  // launch angle for the board: by the kind of ball (grounder low, liner mid, fly high, pop-up very high)
+  const j=((seed*53)%9)-4,LA={g:2,l:16,f:33,p:60};
+  b.la=(res==='hr'?28:res==='s3'?24:res==='s2'?19:otype==='p'||fpos==='C'?LA.p:LA[b.k])+j*(b.k==='g'?2:1.5);b.la=Math.round(b.la);
+  return b;
+}
+function hitSpot0(res,otype,fpos,ifHit,dirIx,hrDist,seed){
   const j=((seed*37)%11)-5;   // a few degrees either way, the same every time this game is replayed
   if(res==='hr')return {k:'f',a:[-32,-17,0,17,32][dirIx]??0,d:hrDist,hr:1};
   if(res==='s2')return {k:'l',a:[-36,36,-18,18][dirIx]??0,d:0};
@@ -1605,7 +1612,7 @@ function simGame(away,home,ctx){
     s.bench=bench.filter(p=>p!==ph);
     const nh={...ph,fpos:h.fpos},nr={h:nh,ab:0,r:0,hits:0,hr:0,rbi:0,bb:0,k:0,ph:true};
     box[bt].bat.splice(box[bt].bat.indexOf(row)+1,0,nr);s.lu[slot]=nr;
-    if(h.fpos!=='DH'){s.field[h.fpos]=nh;if(offPos(nh,h.fpos))s.defFix=nr}
+    if(h.fpos!=='DH'){s.field[h.fpos]=nh;s.defFix=nr}
     ev.push({k:'note',t:TR(`🔁 ${s.tm.name} 代打：${nm(ph)} 代替 ${nm(h)} 上場打擊${h.fpos!=='DH'&&ph.pos!==h.fpos?`，之後守${POSZH[h.fpos]}（非本守位）`:''}。`,`🔁 ${s.tm.name} pinch-hitter: ${nm(ph)} bats for ${nm(h)}${h.fpos!=='DH'&&ph.pos!==h.fpos?` and stays in as ${POSZH[h.fpos]} (out of position)`:''}.`)});
   }
 
@@ -1614,18 +1621,22 @@ function simGame(away,home,ctx){
   // Only asked when there is such a move; the suggestion keeps his bat if a swap works, else brings in the glove.
   function manageDefense(dt,inning,half){
     const s=st[dt],row=s.defFix;if(!row)return;s.defFix=null;
-    const ph=row.h,P=ph.fpos;if(P==='DH'||!offPos(ph,P)||s.field[P]!==ph)return;
-    // any move that makes the team's fielding clearly better: a swap with another starter (or the DH), or a bench
-    // player at that spot. Fielding value as the game counts it (defOf; the DH counts 0).
+    const ph=row.h,P=ph.fpos;if(P==='DH'||s.field[P]!==ph)return;
+    const ask=ctx.human[s.tm.i]&&!AUTO[s.tm.i],off=offPos(ph,P);
+    if(!ask&&!off)return;
+    // every move, with how much the team's fielding changes (the game's own numbers; the DH counts 0)
     const dv=(p,q)=>q==='DH'?0:defOf(p,q),now=dv(ph,P),opts=[];
     s.lu.forEach(r=>{const o=r.h;if(o===ph)return;const Q=o.fpos;if(Q===P)return;
-      const gain=dv(ph,Q)+dv(o,P)-now-dv(o,Q);if(gain>=3)opts.push({id:'sw:'+sid(o.id),kind:'sw',name:nm(o),pos:Q,o,gain})});
-    s.bench.forEach(b=>{const gain=dv(b,P)-now;if(gain>=3)opts.push({id:'in:'+sid(b.id),kind:'in',name:nm(b),pos:b.pos,b,gain})});
-    if(!opts.length)return;
+      opts.push({id:'sw:'+sid(o.id),kind:'sw',name:nm(o),pos:Q,o,gain:dv(ph,Q)+dv(o,P)-now-dv(o,Q)})});
+    s.bench.forEach(b=>opts.push({id:'in:'+sid(b.id),kind:'in',name:nm(b),pos:b.pos,b,gain:dv(b,P)-now}));
     opts.sort((x,y)=>(y.gain+(y.kind==='sw'?4:0))-(x.gain+(x.kind==='sw'?4:0)));
-    let choice=opts[0].id;   // the biggest gain; a swap that keeps his bat counts a little extra
-    if(ctx.human[s.tm.i])choice=decide({kind:'def',team:s.tm.i,inning,half,outs:0,bases:baseTxt([null,null,null]),lead:R[dt]-R[1-dt],suggest:choice,
-      cur:{name:nm(ph),pos:P,ppos:ph.pos},opts:opts.map(o=>({id:o.id,kind:o.kind,name:o.name,pos:o.pos,gain:Math.round(o.gain)}))});
+    const good=opts.filter(o=>o.gain>=3);
+    // the suggestion: the biggest clear gain (a swap that keeps his bat counts a little extra), else leave him
+    let choice=good.length?good[0].id:'keep';
+    if(ask){const shown=opts.filter(o=>o.kind==='in'||o.gain>-3).slice(0,8);
+      choice=decide({kind:'def',team:s.tm.i,inning,half,outs:0,bases:baseTxt([null,null,null]),lead:R[dt]-R[1-dt],suggest:choice,
+      cur:{name:nm(ph),pos:P,ppos:ph.pos,off},opts:shown.map(o=>({id:o.id,kind:o.kind,name:o.name,pos:o.pos,gain:Math.round(o.gain)}))})}
+    else if(!good.length)return;
     const o=opts.find(x=>x.id===choice);if(!o)return;
     if(o.kind==='sw'){const Q=o.o.fpos;o.o.fpos=P;ph.fpos=Q;s.field[P]=o.o;if(Q!=='DH')s.field[Q]=ph;
       ev.push({k:'note',t:TR(`🧤 ${s.tm.name} 守備調整：${nm(ph)} 改守${POSZH[Q]}，${nm(o.o)} 改守${POSZH[P]}。`,`🧤 ${s.tm.name} defensive switch: ${nm(ph)} moves to ${POSZH[Q]}, ${nm(o.o)} to ${POSZH[P]}.`)})}
@@ -2150,10 +2161,10 @@ function boardPaint(e){
   const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','SAC'].includes(x)).length,0);
   $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
   $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
-  // the exit velocity stays up a while (8 s, or until the next one), not just until the next play
-  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(ev)BD.ev={v:ev[1],at:Date.now()};
-  if(BD.ev&&Date.now()-BD.ev.at>8000&&!(S.speed>=1400&&Date.now()-BD.ev.at<12000))BD.ev=null;
-  $('#bdev').innerHTML=BD.ev?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b>`:'';
+  // the exit velocity and launch angle stay up a while (4 s, 6 on slow, or until the next ball in play)
+  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');if(e&&e.bip)BD.ev={v:ev?ev[1]:null,la:e.bip.la,at:Date.now()};
+  if(BD.ev&&Date.now()-BD.ev.at>4000&&!(S.speed>=1400&&Date.now()-BD.ev.at<6000))BD.ev=null;
+  $('#bdev').innerHTML=BD.ev?`${BD.ev.v?`${TR('初速','Exit velo')}<b>${BD.ev.v}</b> `:''}${BD.ev.la!=null?`${TR('仰角','Launch')}<b>${BD.ev.la}°</b>`:''}`:'';
   // the pitcher on the mound: the defending team's
   const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
   const p=bdPl(ps[3])||{},c=BD.pit[ps[3]]||{o:0,h:0,r:0,k:0};
@@ -2236,9 +2247,9 @@ function showDecision(){
   }else if(q.kind==='def'){
     const c=q.cur;
     body=`<h2>${esc(S.teams[q.team].name)}${TR('：要調整守備嗎？',': change the defense?')}</h2>
-     <p class="hint" style="margin-top:4px">${TR(`${q.inning} 局${q.half?'下':'上'}開始前`,`Before the ${q.half?'bottom':'top'} of the ${ord(q.inning)}`)} · ${TR(`代打的 ${esc(c.name)}（本守位 ${c.ppos}）現在守${POSZH[c.pos]}，不是他會守的位置，守備會很吃虧。`,`Pinch-hitter ${esc(c.name)} (a ${c.ppos}) is playing ${POSZH[c.pos]}, a position he can't play; that costs a lot in the field.`)}</p>
+     <p class="hint" style="margin-top:4px">${TR(`${q.inning} 局${q.half?'下':'上'}開始前`,`Before the ${q.half?'bottom':'top'} of the ${ord(q.inning)}`)} · ${c.off?TR(`代打的 ${esc(c.name)}（本守位 ${c.ppos}）現在守${POSZH[c.pos]}，不是他會守的位置，守備會很吃虧。`,`Pinch-hitter ${esc(c.name)} (a ${c.ppos}) is playing ${POSZH[c.pos]}, a position he can't play; that costs a lot in the field.`):TR(`代打的 ${esc(c.name)} 接手守${POSZH[c.pos]}。要換人或調整守位嗎？`,`Pinch-hitter ${esc(c.name)} has taken over at ${POSZH[c.pos]}. Any change?`)}</p>
      <div class="optlist"><button class="opt" data-choose="keep">${TR(`維持不變，讓 ${esc(c.name)} 守${POSZH[c.pos]}`,`Leave ${esc(c.name)} at ${POSZH[c.pos]}`)} ${tag('keep')}</button>
-     ${q.opts.map(o=>`<button class="opt" data-choose="${esc(o.id)}">${o.kind==='sw'?TR(`和 ${esc(o.name)}（${o.pos}）互換守位`,`Swap with ${esc(o.name)} (${o.pos})`):TR(`換上板凳 ${esc(o.name)}（${o.pos}）守${POSZH[c.pos]}`,`Bring in ${esc(o.name)} (${o.pos}) at ${POSZH[c.pos]}`)} ${tag(o.id)}<span class="hint">${o.kind==='sw'?TR(`${esc(c.name)} 改守${o.pos==='DH'?'指定打擊':o.pos}`,`${esc(c.name)} moves to ${o.pos}`):TR(`${esc(c.name)} 退場，打序由他接替`,`${esc(c.name)} leaves the game; he takes his spot in the order`)} · ${TR('守備改善','fielding')} +${o.gain}</span></button>`).join('')}</div>`;
+     ${q.opts.map(o=>`<button class="opt" data-choose="${esc(o.id)}">${o.kind==='sw'?TR(`和 ${esc(o.name)}（${o.pos}）互換守位`,`Swap with ${esc(o.name)} (${o.pos})`):TR(`換上板凳 ${esc(o.name)}（${o.pos}）守${POSZH[c.pos]}`,`Bring in ${esc(o.name)} (${o.pos}) at ${POSZH[c.pos]}`)} ${tag(o.id)}<span class="hint">${o.kind==='sw'?TR(`${esc(c.name)} 改守${o.pos==='DH'?'指定打擊':o.pos}`,`${esc(c.name)} moves to ${o.pos}`):TR(`${esc(c.name)} 退場，打序由他接替`,`${esc(c.name)} leaves the game; he takes his spot in the order`)} · ${TR('守備','fielding')} <b style="color:${o.gain>=3?'var(--good)':o.gain<=-3?'var(--red)':'var(--dim)'}">${o.gain>0?'+':''}${o.gain}</b></span></button>`).join('')}</div>`;
   }else if(q.kind==='pitch'){
     const c=q.cur;
     body=`<h2>${esc(S.teams[q.team].name)}${TR('：要換投嗎？',': change pitchers?')}</h2>
@@ -2593,7 +2604,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='7448d4dde9';
+const BUILD='8792936333';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
