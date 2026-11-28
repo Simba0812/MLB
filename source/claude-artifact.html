@@ -417,7 +417,6 @@ button.mini{padding:3px 8px;font-size:13px}
   .lobbybar button{padding:4px 10px;font-size:13px}
   .panel{padding:12px}
   .mobonly{display:block}
-  .pcnote{text-align:center;font-size:13px;font-weight:700;color:var(--dim);margin:-4px 0 0}
   .rstrip.mobonly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:8px}
   .rs{font:inherit;color:inherit;text-align:left;background:var(--paper);border:2px solid var(--line);border-top:4px solid var(--amber);padding:5px 6px;cursor:pointer;display:block;min-width:0}
   .rs.B{border-top-color:var(--sky)}
@@ -2667,7 +2666,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='cbb9caa099';
+const BUILD='3e4756476b';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3988,7 +3987,6 @@ function renderHome(){
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
   <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}</p>
-  <p class="pcnote mobonly">💻 ${TR('建議用電腦遊玩，畫面和數據最完整','Best played on a computer: the full board and stats fit there')}</p>
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
