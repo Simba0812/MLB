@@ -314,6 +314,46 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .warn{font-size:12px;color:var(--red);white-space:nowrap}
 button.mini{padding:3px 8px;font-size:13px}
 .pbp .bo{display:inline-block;min-width:2.6em;margin-right:6px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font:700 12px/1.6 var(--mono,monospace);text-align:center;opacity:.75;vertical-align:1px}
+/* ---- the new game board (test: ?beta=board) ---- */
+.bdhead{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 12px;flex-wrap:wrap;padding:12px 16px}
+.bdhead .sbline{font-size:21px;margin-top:2px}.bdhead .seg button{padding:3px 10px}.bdhead #skip{padding:4px 12px}
+.bdstk{position:sticky;top:0;z-index:6;background:var(--board);padding:6px 0;margin:-2px 0 0}
+.bdstk .linescore{background:var(--panel);border:2.5px solid var(--line);border-bottom:0;margin:0}
+.bdstk .linescore th,.bdstk .linescore td{padding:2px 6px;font-size:14px}.bdstk .linescore td.now{background:#f6dcc4;font-weight:800}
+.bdst{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--panel);border:2.5px solid var(--line);padding:4px 10px;font-size:13px}
+.bdst .inn{font-weight:900;color:var(--red)}.bdst .outs i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--red);margin-left:3px;vertical-align:-1px}.bdst .outs i.on{background:var(--red)}
+.bdst .bases{position:relative;width:30px;height:20px;display:inline-block;vertical-align:middle}.bdst .bases i{position:absolute;width:9px;height:9px;border:2px solid var(--navy);transform:rotate(45deg);background:var(--paper)}.bdst .bases i.on{background:var(--amber);border-color:var(--amber)}
+.bdst .bases i:nth-child(1){right:2px;top:8px}.bdst .bases i:nth-child(2){left:10px;top:1px}.bdst .bases i:nth-child(3){left:2px;top:8px}
+.bdst .gstat{margin:0;gap:4px 14px}.bdst .gp{gap:5px}.bdst .sta{width:46px}
+.bdacts{display:flex;justify-content:flex-end;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:6px 0 0;font-size:13px}.bdacts .ghost{padding:3px 10px;font-size:13px}.bdacts .autolbl{margin:0}
+.bdacts .lubtn{display:none}
+.board{display:grid;grid-template-columns:30% minmax(0,1fr) 28%;gap:8px;margin-top:8px}.board.off{display:none}
+.board>section{background:var(--panel);border:2.5px solid var(--line);padding:6px 8px;min-width:0}
+.bdfd{position:relative;background:var(--panel2)!important;padding:4px!important}.bdfd svg{display:block;width:100%;height:auto}
+.bdfd .wm{position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:11px;font-weight:900;letter-spacing:.35em;color:var(--navy);opacity:.22;pointer-events:none}
+.bdfd .ev{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dim)}.bdfd .ev b{font-size:15px;color:var(--red);margin-left:3px}
+.bdlu h4,.bdpc h4{margin:0 0 2px;font-size:12px;color:var(--navy);display:flex;justify-content:space-between;letter-spacing:.04em}
+.bdkey{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--dim);margin:0 0 4px}
+.bdlu .r{display:grid;grid-template-columns:16px 26px minmax(0,1fr) auto;gap:4px;padding:2px 4px;border-bottom:1px solid var(--rule);align-items:center;font-size:13px}
+.bdlu .r .o,.bdlu .r .p{color:var(--dim);font-size:11px}.bdlu .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bdlu .r.on{background:#f6dcc4}.bdlu .r.on .n{color:var(--red)}
+.chip{font-size:10px;font-weight:800;padding:0 3px;border:1px solid var(--rule);color:var(--dim);background:var(--paper);font-family:var(--mono)}
+.chip.hit{background:var(--navy);border-color:var(--navy);color:var(--paper)}.chip.hr{background:var(--red);border-color:var(--red);color:var(--paper)}.chip.bb{background:var(--good);border-color:var(--good);color:var(--paper)}
+.bdlu .res{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.bdlu .r.fl .res .chip:last-child{animation:bdpop .9s}
+@keyframes bdpop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+.bdpc .nm{font-size:17px;font-weight:900;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdpc .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}.bdpc .gr div{background:var(--paper);border:1px solid var(--rule);text-align:center;padding:1px 0}
+.bdpc .gr small{display:block;font-size:10px;color:var(--dim)}.bdpc .gr b{font-size:15px;font-family:var(--mono)}
+@media (max-width:640px){
+ .bdhead{padding:10px}.bdhead .sbline{font-size:17px}.bdstk .linescore th,.bdstk .linescore td{padding:1px 2px;font-size:12px}
+ .bdst{font-size:12px;gap:2px 8px;padding:3px 6px}.bdst .sta{width:28px}
+ .bdst .gstat{width:100%;gap:2px 10px;font-size:11px}.bdst .gp{gap:3px}.bdst .gp>span:first-child,.bdst .stan{display:none}
+ .bdhead .eyebrow{font-size:11px;letter-spacing:.04em}.bdhead .seg button{padding:2px 9px}.bdhead #skip{padding:3px 8px;font-size:14px}
+ .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}
+ .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}.bdpc #bdps div:nth-child(n+3){display:none}
+ .board{grid-template-columns:42% minmax(0,1fr);grid-template-areas:"fd pc"}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
+ .board.luon{grid-template-areas:"fd pc" "lu lu"}.board.luon .bdlu{display:block}.bdacts .lubtn{display:inline-block}
+ .board.luon .bdlu .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.board.luon .bdlu .r{grid-template-columns:12px minmax(0,1fr);border:1px solid var(--rule)}.board.luon .bdlu .r .p{display:none}.board.luon .bdlu .res{grid-column:1/-1;justify-content:flex-start}}
 .gstat{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:10px;font-size:13px}
 .gp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .decide{border-color:var(--amber)}
@@ -485,6 +525,23 @@ const PARKS_CPBL = [
  ["德興棒球場（花蓮）",100,102],["嘉義市立棒球場（嘉義）",101,103]
 ].map(([n,r,hr])=>parkObj(n,r,hr));
 const PARKSETS = {MLB:PARKS_MLB, CPBL:PARKS_CPBL};
+// outfield walls for the game board: [city, [LF, LCF, CF, RCF, RF] in feet, extra points [angle, feet], tall wall
+// [from angle, to angle]]. MLB from each park's Wikipedia infobox (2026); CPBL lines and center from Chinese
+// Wikipedia, its gaps estimated (Wikipedia lists only the lines and center).
+const PARK_GEO={
+ MLB:[['DENVER',[347,390,415,375,350]],['CINCINNATI',[328,379,404,370,325]],['BOSTON',[310,379,390,380,302],[[12,420]],[-45,-17]],
+  ['PHILADELPHIA',[329,374,401,369,330],[[-10,409]]],['THE BRONX',[318,399,408,385,314]],['LOS ANGELES',[330,375,395,375,330],[[-33,360],[33,360]]],
+  ['SACRAMENTO',[330,380,403,380,325]],['PHOENIX',[330,374,407,374,334],[[-12,413],[12,413]]],['KANSAS CITY',[330,379,410,379,330]],
+  ['CHICAGO',[355,368,400,368,353]],['ATLANTA',[335,385,400,375,325]],['BALTIMORE',[333,376,400,373,318],[[-12,410]]],
+  ['TORONTO',[328,368,400,359,328],[[-13,381],[13,372]]],['DETROIT',[342,370,412,365,330]],['MINNEAPOLIS',[339,377,403,367,328],[[-6,411]],[20,45]],
+  ['CHICAGO',[330,375,400,375,335]],['CLEVELAND',[325,370,400,375,325],[[-8,410]],[-45,-15]],['MILWAUKEE',[342,371,400,374,337]],
+  ['ST. LOUIS',[336,375,400,375,335]],['PITTSBURGH',[325,383,399,375,320],[[-12,410]],[22.5,45]],['MIAMI',[344,386,400,387,335]],
+  ['QUEENS',[335,358,408,375,330],[[-12,385],[12,398]]],['WASHINGTON',[337,377,402,370,335]],['SAN DIEGO',[336,386,396,391,331],[[-36,343],[36,382]]],
+  ['SAN FRANCISCO',[339,399,391,415,309],[[-36,354],[36,365]],[30,45]],['SEATTLE',[331,378,401,381,326]],['ANAHEIM',[347,390,396,370,350],[[30,365]]],
+  ['HOUSTON',[315,366,409,370,326],[[-12,399],[12,408]],[-45,-25]],['ARLINGTON',[329,372,407,374,326]],['ST. PETERSBURG',[315,370,404,370,322]]],
+ CPBL:[['TAIPEI',[335,379,400,379,335]],['TAIPEI',[325,376,400,376,325]],['NEW TAIPEI',[325,376,400,376,325]],['TAOYUAN',[330,378,400,378,330]],
+  ['TAICHUNG',[325,376,400,376,325]],['TAINAN',[339,380,400,380,339]],['KAOHSIUNG',[328,377,400,377,328]],['TAINAN',[330,378,400,378,330]],
+  ['HUALIEN',[320,374,400,374,320]],['CHIAYI',[350,384,400,384,350]]]};
 let PARKS = PARKS_MLB;
 // a team's park; an index from the other league's longer list wraps instead of breaking the page
 const parkOf=k=>PARKS[k]||PARKS[(k|0)%PARKS.length]||PARKS[0];
@@ -1358,6 +1415,30 @@ function paProbs(h,p,park,fat,cdef,to,tp){
   o.out=1-s; return o;
 }
 const IFW=[['3B',.25],['SS',.3],['2B',.28],['1B',.17]],OFW=[['LF',.33],['CF',.37],['RF',.3]];
+// what the new game board needs from each plate appearance: a short result code and where the ball went
+// (angle from straight center, left negative; distance in feet, 0 = at the wall). Taken only from what the play
+// already decided, never a new random number, so adding them changes no game.
+function paCode(res,otype,err){
+  if(res==='k')return 'K';if(res==='bb')return 'BB';if(res==='hr')return 'HR';
+  if(res==='s1')return '1B';if(res==='s2')return '2B';if(res==='s3')return '3B';
+  if(err)return 'E';return otype==='g'?'GO':'FO';
+}
+const IF_ANG={'3B':-34,SS:-13,'2B':13,'1B':34,C:0},OF_ANG={LF:-30,CF:0,RF:30};
+function hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,seed){
+  const j=((seed*37)%11)-5;   // a few degrees either way, the same every time this game is replayed
+  if(res==='hr')return {k:'f',a:[-32,-17,0,17,32][dirIx]??0,d:hrDist,hr:1};
+  if(res==='s2')return {k:'l',a:[-36,36,-18,18][dirIx]??0,d:0};
+  if(res==='s3')return {k:'f',a:[18,-18][dirIx]??0,d:0};
+  if(res==='s1'){if(OF_ANG[fpos]!=null)return {k:'l',a:OF_ANG[fpos]+j,d:235+j*3};
+    return {k:'g',a:(IF_ANG[fpos]??0)+j/2,d:ifHit?95:205}}
+  if(res!=='out')return null;
+  if(fpos==='C')return {k:'f',a:j*4,d:25};
+  const of=OF_ANG[fpos]!=null,a=(of?OF_ANG[fpos]:IF_ANG[fpos]??0)+j;
+  if(otype==='g')return {k:'g',a,d:110};
+  if(otype==='l')return {k:'l',a,d:of?250:125};
+  if(otype==='p')return {k:'f',a,d:130};
+  return {k:'f',a,d:of?305+j*4:150};
+}
 const wpick=ws=>{let x=rnd();for(const [k,w] of ws){if(x<w)return k;x-=w}return ws[ws.length-1][0]};
 const DIRZH=biMap({LF:'左外野',CF:'中外野',RF:'右外野'},{LF:'left field',CF:'center field',RF:'right field'});
 const STARTER_MAX=115,RELIEF_MAX=50;   // pitches: a starter, and a pitcher in relief, never go past these
@@ -1402,7 +1483,7 @@ function simGame(away,home,ctx){
   const defAt=(ti,pos)=>st[ti].field[pos]?defOf(st[ti].field[pos],pos):0;
   const offK=(ti,pos)=>st[ti].field[pos]&&offPos(st[ti].field[pos],pos)?OFF_K:1;
   const fielder=(ti,pos)=>`${POSZH[pos]} ${nm(st[ti].field[pos]||{n:''})}`;
-  const pstat=s=>[nm(s.cur.p),s.cur.pc,Math.round(curSta(s.cur))];
+  const pstat=s=>[nm(s.cur.p),s.cur.pc,Math.round(curSta(s.cur)),sid(s.cur.p.id)];
   const avail=s=>s.pen.filter(p=>!s.used.has(p));
   // a starter pitches in relief only when the manager put him in a bullpen role before the game
   const spare=s=>[];
@@ -1536,7 +1617,7 @@ function simGame(away,home,ctx){
     for(let half=0;half<2;half++){
       const bt=half, dt=1-half;
       if(inning>=9 && half===1 && R[1]>R[0]){ line[1].push('X'); done=true; break;}
-      ev.push({k:'half',t:TR(`${inning} 局${half?'下':'上'}　${st[bt].tm.name} 進攻`,`${half?'Bottom':'Top'} of the ${ord(inning)}: ${st[bt].tm.name} batting`),tac:[{...st[0].tac},{...st[1].tac}]});
+      ev.push({k:'half',t:TR(`${inning} 局${half?'下':'上'}　${st[bt].tm.name} 進攻`,`${half?'Bottom':'Top'} of the ${ord(inning)}: ${st[bt].tm.name} batting`),tac:[{...st[0].tac},{...st[1].tac}],inn:inning,half});
       let outs=0, runs=0; const bases=[null,null,null];
       managePitcher(dt,inning,R[dt]-R[bt],false,bases,0,half);
       if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
@@ -1557,7 +1638,8 @@ function simGame(away,home,ctx){
             say(TR(`${B} 觸擊失敗，前導跑者被封殺。${outs}出局。`,`${B}'s bunt is too hard; the lead runner is forced out. ${outs} out.`))}
           else{bb.hits++;pb.h++;H[bt]++;if(bases[1])bases[2]=bases[1];bases[1]=bases[0];bases[0]=h;
             say(TR(`${B} 觸擊後全力衝刺，內野安打！`,`${B} bunts and beats it out for a hit!`))}
-          last=ev[ev.length-1];last.ps=[pstat(st[0]),pstat(st[1])];last.bo=st[bt].bi+1;st[bt].bi=(st[bt].bi+1)%9;continue;
+          last=ev[ev.length-1];last.ps=[pstat(st[0]),pstat(st[1])];last.bo=st[bt].bi+1;st[bt].bi=(st[bt].bi+1)%9;
+          last.r=y<.88?'SAC':'1B';last.bat=sid(h.id);last.dt=dt;last.bip={k:'g',a:y<.88?-8:20,d:60};last.o=Math.min(outs,3);last.bs=bases.map(x=>x?1:0);continue;
         }
         // stolen base attempt
         if(bases[0]&&!bases[1]&&outs<2){const r=bases[0];const att=clamp(r.r.sbr*3.2*tf(to,'off','steal')*tf(to,'run','steal'),0,.45);
@@ -1570,7 +1652,7 @@ function simGame(away,home,ctx){
         const B=nm(h), P=nm(p), spd=((h.spd||27)-27)/3, pb=pbox(dt);
         const before=R[bt];
         // where the ball goes, and whether the fielder there changes the outcome
-        let otype=null,fpos=null,flip='',ifHit=false;
+        let otype=null,fpos=null,flip='',ifHit=false,dirIx=-1,hrDist=0;const e0=E[dt];
         // a single the infield touches: about 4 in 10 die in the infield (beaten out, the runners hold), the rest
         // get through to the outfield and the runners move as on any single
         if(res==='s1'){const inf=rnd()<.3;fpos=inf?wpick(IFW):wpick(OFW);ifHit=inf&&rnd()<.4;const d=defAt(dt,fpos);
@@ -1616,15 +1698,16 @@ function simGame(away,home,ctx){
           if(bases[1]){score(bases[1],bb);bases[1]=null}
           if(bases[0]){if(rnd()<.4+.15*spd+(outs===2?.2:0)+ta(to,'run','send'))score(bases[0],bb);else bases[2]=bases[0];bases[0]=null}
           bases[1]=h;
-          {const w=pick(TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center'])),ln=pick(TR(['三壘','一壘'],['third','first'])),v=(98+rnd()*14).toFixed(1);
+          {const w=pick(TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center']));dirIx=TR(['左外野','右外野','左中外野','右中外野'],['left-field','right-field','left-center','right-center']).indexOf(w);const ln=pick(TR(['三壘','一壘'],['third','first'])),v=(98+rnd()*14).toFixed(1);
           say(pick(TR([`${B} 一棒打到${w}圍牆彈回，二壘安打！`,`${B} 沿著${ln}邊線的強勁滾地球，長打上二壘。`],[`${B} drives one off the ${w} wall: double!`,`${B} smokes a grounder down the ${ln}-base line for a double.`]))+TR(` 擊球初速 ${v} 英里。`,` Exit velocity ${v} mph.`));}}
         else if(res==='s3'){bb.ab++;bb.hits++;bb.d3++;pb.h++;H[bt]++;
           [2,1,0].forEach(j=>{if(bases[j]){score(bases[j],bb);bases[j]=null}});bases[2]=h;
-          {const g=pick(TR(['右中外野','左中外野'],['right-center','left-center']));say(TR(`${B} 打到${g}最深處，一路衝上三壘，三壘安打！`,`${B} hits it to the deepest part of ${g} and races into third: triple!`));}}
+          {const g=pick(TR(['右中外野','左中外野'],['right-center','left-center']));dirIx=TR(['右中外野','左中外野'],['right-center','left-center']).indexOf(g);say(TR(`${B} 打到${g}最深處，一路衝上三壘，三壘安打！`,`${B} hits it to the deepest part of ${g} and races into third: triple!`));}}
         else if(res==='hr'){bb.ab++;bb.hits++;bb.hr++;pb.h++;pb.hr++;H[bt]++;
           const n=1+bases.filter(Boolean).length;[2,1,0].forEach(j=>{if(bases[j]){score(bases[j],bb);bases[j]=null}});score(h,bb);
           const dist=Math.round(370+rnd()*90), evv=(102+rnd()*15).toFixed(1);
           const pt=pick(TR(['速球','滑球','曲球','變速球','伸卡球'],['fastball','slider','curveball','changeup','sinker'])),st2=pick(TR(['左外野','左中外野','中外野','右中外野','右外野'],['left-field','left-center','center-field','right-center','right-field']));
+          dirIx=TR(['左外野','左中外野','中外野','右中外野','右外野'],['left-field','left-center','center-field','right-center','right-field']).indexOf(st2);hrDist=dist;
           say(TR(`💥 ${B} 把 ${P} 的${pt}轟向${st2}看台，${n===4?'滿貫全壘打':n===1?'陽春全壘打':n+'分砲'}！飛行 ${dist} 英呎，初速 ${evv} 英里。`,`💥 ${B} launches ${P}'s ${pt} into the ${st2} seats: ${n===4?'a grand slam':n===1?'a solo home run':'a '+n+'-run homer'}! ${dist} feet, ${evv} mph off the bat.`),'hr');}
         else { // ball in play out
           bb.ab++;
@@ -1667,11 +1750,12 @@ function simGame(away,home,ctx){
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
         last=ev[ev.length-1];
+        last.r=paCode(res,otype,E[dt]>e0);last.bat=sid(h.id);last.dt=dt;last.bip=hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,ev.length+String(h.id).length);
         if(R[bt]>before){last.c=(last.c||'run');last.sc=[...R]}
         last.bo=st[bt].bi+1;   // the batter's spot in the order, shown beside the play
         st[bt].bi=(st[bt].bi+1)%9;
         if(outs>0 && (res==='k'||res==='out') && !last.t3) last.t+=outs>=3?TR(' 三出局。',' Three outs.'):TR(` ${outs}出局。`,` ${outs} out${outs>1?'s':''}.`);
-        last.ps=[pstat(st[0]),pstat(st[1])];
+        last.ps=[pstat(st[0]),pstat(st[1])];last.o=Math.min(outs,3);last.bs=bases.map(x=>x?1:0);
       }
       if(inning>=9&&half===1&&R[1]>R[0]&&outs<3){line[1].push(runs);ev.push({k:'note',t:TR(`🎉 再見分！${st[1].tm.name} 在主場終結比賽。`,`🎉 Walk-off! ${st[1].tm.name} win it at home.`)});done=true;break;}
       line[bt].push(runs);
@@ -1903,10 +1987,12 @@ function lineTable(res,upto){
 }
 function myTeams(){return [0,1].filter(i=>isMine(i)&&!(NET.on&&NET.seat==null))}
 function renderGameShell(){
+  BD=null;
   const G=S.game,res=G.res,w=winsThrough(G.gnum);
   const title=S.mode==='single'?TR('決勝戰','Winner-take-all'):TR(`第 ${G.gnum+1} 戰`,`Game ${G.gnum+1}`);
   const sp=[res.box?res.box[0].pit[0].p:null,res.box?res.box[1].pit[0].p:null];
   const auto=myTeams().map(i=>`<label class="autolbl"><input type="checkbox" data-auto="${i}" ${AUTO[i]?'checked':''}> ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('自動調度（不再詢問）','Auto-manage (stop asking)')}</label>`).join('');
+  if(BETA_BOARD())return boardShell(G,res,title,w,auto.replace(TR('自動調度（不再詢問）','Auto-manage (stop asking)'),TR('自動調度','Auto-manage')));
   $('#app').innerHTML=`${header()}
   <section class="panel">
    <div class="row" style="justify-content:space-between"><div><div class="eyebrow">${title} · ${esc(res.park.n)}</div>
@@ -1922,6 +2008,9 @@ function renderGameShell(){
   <div id="decide"></div>
   <div class="pbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
   <div id="after"></div>`;
+  gameShellWire(G);
+}
+function gameShellWire(G){
   {const box=$('#pbp'),nb=$('#pbpnew');G.hold=false;
    // scrolling up holds the play-by-play where it is; coming back down (or the button) carries on
    box.addEventListener('scroll',()=>{const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
@@ -1946,6 +2035,98 @@ function requestPull(i){
   if(msg)msg.textContent=TR('下一位打者上場前換投。','The change comes before the next batter.');
   clearTimeout(timer);play();
 }
+/* ---------- the new game board (on test behind ?beta=board): field, today's lineup, pitcher ---------- */
+let BD=null;
+function boardShell(G,res,title,w,auto){
+  const lg=S.league==='CPBL'?'CPBL':'MLB',pk=PARKSETS[lg].findIndex(x=>x.n===res.park.n),geo=PARK_GEO[lg][pk]||['',[330,375,400,375,330]];
+  const col=lsGet('mlbBdCol')==='1',lu=lsGet('mlbBdLu')==='1';
+  $('#app').innerHTML=`${header()}
+  <section class="panel bdhead"><div><div class="eyebrow">${title} · ${esc(res.park.n)} · ${coinText(G.gnum)}${S.mode!=='single'?` · ${TR('系列賽','Series')} ${tname(0)} ${w[0]}：${w[1]} ${tname(1)}`:''}</div>
+    <h2 class="sbline"><span class="sbteam"><span class="${G.homeIdx?'ta':'tb'}">${esc(res.away.name)}</span><span data-ttl="${1-G.homeIdx}"></span></span><span class="sbat">@</span><span class="sbteam"><span class="${G.homeIdx?'tb':'ta'}">${esc(res.home.name)}</span><span data-ttl="${G.homeIdx}"></span></span></h2></div>
+   <div class="row"><div class="seg" role="group" aria-label="${TR('播報速度','Speed')}">${[[TR('慢','Slow'),1400],[TR('中','Normal'),380],[TR('快','Fast'),90]].map(([l,v])=>`<button data-sp="${v}" aria-pressed="${S.speed===v}">${l}</button>`).join('')}</div><button class="ghost" id="skip">${TR('直接看結果','Skip ahead')} ⏭</button></div></section>
+  <div class="bdstk"><div class="linescore" id="ls">${lineTable(res,null)}</div>
+   <div class="bdst"><span class="inn" id="bdinn"></span><span class="outs">${TR('出局','Outs')}<i></i><i></i></span><span class="bases"><i></i><i></i><i></i></span><div class="gstat" id="gstat"></div></div></div>
+  <div class="bdacts"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button>${auto}${NET.on?'':myTeams().map(i=>`<button type="button" class="ghost" data-pull="${i}">🔄 ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('換投','Change pitcher')}</button>`).join('')}<span class="hint" id="pullmsg"></span><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></div>
+  <div class="board ${col?'off':''} ${lu?'luon':''}" id="board">
+   <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo)}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg><div class="wm">${esc(geo[0])}</div></section>
+   <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip hr">HR</span>${TR('全壘打','Home run')}<span class="chip hit">1B</span>${TR('安打','Hit')}<span class="chip bb">BB</span>${TR('保送','Walk')}<span class="chip">K</span>${TR('三振','K')}<span class="chip">GO</span>${TR('滾地出局','Ground out')}<span class="chip">FO</span>${TR('飛球出局','Fly out')}</div><div class="rows" id="bdlu"></div></section>
+   <section class="bdpc"><h4>${TR('投手','Pitcher')}</h4><div class="nm" id="bdpn"></div><div class="gr" id="bdpt"></div><div class="gr" id="bdps"></div></section>
+  </div>
+  <div id="decide"></div>
+  <div class="pbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
+  <div id="after"></div>`;
+  BD={geo,res,bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[]})))};
+  $('#bdcol').onclick=()=>{const on=$('#board').classList.toggle('off');lsSet('mlbBdCol',on?'1':'0');$('#bdcol').textContent=`${on?'▼':'▲'} ${TR('球場','Field')}`};
+  $('#bdlub').onclick=()=>{const on=$('#board').classList.toggle('luon');lsSet('mlbBdLu',on?'1':'0');$('#bdlub').textContent=`${on?'▾':'▸'} ${TR('打線','Lineup')}`;$('#bdlub').setAttribute('aria-expanded',on)};
+  boardPaint();gameShellWire(G);
+}
+// the outfield of a park, drawn to scale: home plate at the bottom, center field straight up
+const BD_H={x:150,y:255},BD_S=.56,bdP=(a,d)=>{const r=a*Math.PI/180;return[BD_H.x+d*BD_S*Math.sin(r),BD_H.y-d*BD_S*Math.cos(r)]};
+const bdPts=geo=>{const d=geo[1];return [[-45,d[0]],[-22.5,d[1]],[0,d[2]],[22.5,d[3]],[45,d[4]],...(geo[2]||[])].sort((a,b)=>a[0]-b[0])};
+function bdFence(geo,a){const ps=bdPts(geo);a=clamp(a,-45,45);for(let i=1;i<ps.length;i++)if(a<=ps[i][0]){const [a0,d0]=ps[i-1],[a1,d1]=ps[i];return d0+(d1-d0)*(a-a0)/(a1-a0)}return ps[ps.length-1][1]}
+function fieldSvg(geo){
+  const L=l=>l.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fence=bdPts(geo).map(([a,d])=>bdP(a,d)),d=geo[1];
+  let wall='';if(geo[3]){const seg=[];for(let a=geo[3][0];a<=geo[3][1]+.01;a+=2.5)seg.push(bdP(a,bdFence(geo,a)));wall=`<polyline points="${L(seg)}" fill="none" stroke="#c42f26" stroke-width="6" stroke-linecap="round"/>`}
+  const g1=bdP(-45,155),g2=bdP(45,155),lab=(a,v)=>{const [x,y]=bdP(a,v+26);return `<text x="${x.toFixed(0)}" y="${(y+4).toFixed(0)}">${v}</text>`};
+  return `<polygon points="${BD_H.x},${BD_H.y} ${L(fence)}" fill="#256b42" fill-opacity=".18" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="round"/>${wall}
+   <path d="M${g1[0].toFixed(1)},${g1[1].toFixed(1)} A${(155*BD_S).toFixed(1)} ${(155*BD_S).toFixed(1)} 0 0 1 ${g2[0].toFixed(1)},${g2[1].toFixed(1)}" fill="none" stroke="#1d3557" stroke-opacity=".4" stroke-dasharray="4 4"/>
+   <polygon points="${L([[BD_H.x,BD_H.y],bdP(45,90),bdP(0,127.3),bdP(-45,90)])}" fill="#c9a26b" fill-opacity=".35" stroke="#1d3557" stroke-opacity=".7" stroke-width="1.5"/>
+   <g font-size="12" font-weight="700" fill="#1d3557" text-anchor="middle">${lab(-45,d[0])}${lab(0,d[2])}${lab(45,d[4])}</g>`;
+}
+// a player by the id the play-by-play carries (MLB ids are numbers, CPBL ones text)
+const bdPl=id=>BYID.get(id)||BYID.get(Number(id))||POOL.find(x=>sid(x.id)===id);
+const bdCls=r=>r==='HR'?'hr':['1B','2B','3B'].includes(r)?'hit':r==='BB'?'bb':'';
+const BD_COL={hr:'#c42f26',hit:'#1d3557',bb:'#256b42'};
+// one event into the board's running state (no drawing of the ball here: replays and skips call this many times)
+function boardEvent(e){
+  if(!BD)return;const G=S.game;
+  if(e.k==='half'){BD.bt=e.half;BD.inn=e.inn;BD.half=e.half;BD.o=0;BD.bs=[0,0,0];BD.last=null;const tr=$('#bdtr');if(tr)tr.innerHTML='';boardPaint();return}
+  if(e.k==='end'){BD.R=e.R.slice();return}
+  if(!e.r)return;
+  const bt=1-e.dt,row=BD.rows[bt][e.bo-1];
+  if(row){if(row.id!==e.bat){const p=bdPl(e.bat);row.id=e.bat;row.n=p?nm(p):row.n;row.ph=true}row.res.push(e.r)}
+  const ps=e.ps&&e.ps[e.dt],pid=ps&&ps[3];
+  if(pid){const c=BD.pit[pid]||(BD.pit[pid]={o:0,h:0,r:0,k:0});c.o+=Math.max(0,(e.o||0)-BD.o);if(['1B','2B','3B','HR'].includes(e.r))c.h++;if(e.r==='K')c.k++;
+    if(e.sc){c.r+=Math.max(0,e.sc[bt]-BD.R[bt]);BD.R=e.sc.slice()}}
+  BD.o=e.o||0;BD.bs=e.bs||[0,0,0];BD.last=e;boardTrail(e);boardPaint(e);
+}
+function boardTrail(e){
+  const tr=$('#bdtr');if(!tr||!e.bip)return;const b=e.bip,end=bdP(b.a,b.d||bdFence(BD.geo,b.a)*.97);
+  const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  l.setAttribute('x1',BD_H.x);l.setAttribute('y1',BD_H.y);l.setAttribute('x2',end[0].toFixed(1));l.setAttribute('y2',end[1].toFixed(1));
+  l.setAttribute('stroke',BD_COL[bdCls(e.r)]||'#4a4337');l.setAttribute('stroke-width','3');if(!bdCls(e.r))l.setAttribute('stroke-dasharray','6 5');
+  tr.appendChild(l);
+}
+// the ball's flight for the play just shown; length follows the play-by-play speed (none on fast or skip)
+function boardFly(e){
+  if(!BD||!e||!e.bip||S.game.skip||$('#board').classList.contains('off'))return;
+  const dur=S.speed>=1400?(e.bip.hr?1300:e.bip.k==='g'?600:1000):S.speed>=380?(e.bip.k==='g'?300:450):0;if(!dur)return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const ball=$('#bdball'),shd=$('#bdshd'),b=e.bip,end=bdP(b.a,b.d||bdFence(BD.geo,b.a)*.97),t0=performance.now(),id=(BD.fly=(BD.fly||0)+1);
+  ball.setAttribute('opacity',1);
+  (function f(now){if(BD.fly!==id||!document.body.contains(ball))return;
+    const u=Math.min(1,(now-t0)/dur),q=b.k==='g'?1-(1-u)*(1-u):u,x=BD_H.x+(end[0]-BD_H.x)*q,y=BD_H.y+(end[1]-BD_H.y)*q,hg=b.k==='f'?Math.sin(Math.PI*q)*(b.hr?60:45):b.k==='l'?Math.sin(Math.PI*q)*12:0;
+    shd.setAttribute('cx',x);shd.setAttribute('cy',y);shd.setAttribute('opacity',hg?.45:0);ball.setAttribute('cx',x);ball.setAttribute('cy',y-hg);ball.setAttribute('r',5+hg/7);
+    if(u<1)return requestAnimationFrame(f);ball.setAttribute('opacity',0);shd.setAttribute('opacity',0)})(t0);
+}
+function boardPaint(e){
+  if(!BD||!$('#board'))return;const G=S.game,res=BD.res,bt=BD.bt,tmName=bt?res.home.name:res.away.name;
+  $('#bdinn').textContent=TR(`${BD.inn} 局${BD.half?'下':'上'}`,`${BD.half?'Bot':'Top'} ${BD.inn}`);
+  document.querySelectorAll('.bdst .outs i').forEach((x,k)=>x.className=BD.o>k?'on':'');
+  document.querySelectorAll('.bdst .bases i').forEach((x,k)=>x.className=BD.bs[k]?'on':'');
+  const cur=e&&e.dt===1-bt?e.bo-1:-1,rows=BD.rows[bt];
+  $('#bdluh').textContent=TR(`${tmName} 打線 · 今日`,`${tmName} lineup · today`);
+  const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','SAC'].includes(x)).length,0);
+  $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
+  $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
+  const ev=e&&/([\d.]+)\s*(英里|mph)/.exec(e.t||'');$('#bdev').innerHTML=ev?`${TR('初速','Exit velo')}<b>${ev[1]}</b>`:'';
+  // the pitcher on the mound: the defending team's
+  const last=e||BD.last,ps=last&&last.ps&&last.ps[1-bt];if(!ps){$('#bdpn').textContent='';return}
+  const p=bdPl(ps[3])||{},c=BD.pit[ps[3]]||{o:0,h:0,r:0,k:0};
+  $('#bdpn').textContent=ps[0];
+  $('#bdpt').innerHTML=[[TR('今日局數','IP today'),Math.floor(c.o/3)+'.'+c.o%3],[TR('投球數','Pitches'),ps[1]],[TR('安打/失分','H / R'),c.h+'/'+c.r],[TR('三振','K'),c.k]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
+  $('#bdps').innerHTML=[['ERA',p.era||'—'],['WHIP',p.whip||'—'],[TR('體力','Stamina'),ps[2]+'%'],[TR('均速','Velo'),p.velo?p.velo.toFixed(1):'—']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
+}
 function emit(){
   const G=S.game,e=G.res.ev[G.pos++],box=$('#pbp');
   const d=document.createElement('div');
@@ -1960,6 +2141,7 @@ function emit(){
   if(e.ps){$('#gstat').innerHTML=[0,1].map(t=>`<div class="gp"><span class="${(t?G.homeIdx:1-G.homeIdx)?'tb':'ta'}">${esc(t?G.res.home.name:G.res.away.name)}</span><span>${esc(e.ps[t][0])}</span><span class="mono">${e.ps[t][1]} ${TR('球','pitches')}</span>${staBar(e.ps[t][2])}</div>`).join('')}
   // keep the newest play in view, unless the reader has scrolled back to an earlier inning
   const nb=$('#pbpnew');box.insertBefore(d,nb);if(!G.hold)box.scrollTop=box.scrollHeight;
+  if(BD&&$('#board'))boardEvent(e);
 }
 function play(){
   const G=S.game;
@@ -1972,7 +2154,7 @@ function play(){
     return finish();
   }
   emit();
-  const e=G.res.ev[G.pos-1];
+  const e=G.res.ev[G.pos-1];if(BD&&$('#board'))boardFly(e);
   timer=setTimeout(play,e.k==='half'?S.speed*1.8:S.speed);
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
@@ -2370,7 +2552,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='931eae1869';
+const BUILD='4a8647248a';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -2578,6 +2760,10 @@ const dayKey=(t=Date.now())=>'d'+new Date(t+8*3600000).toISOString().slice(0,10)
 function bump(...keys){if(!NET.bump)return Promise.resolve(false);STAT_CACHE=null;
   return Promise.all([NET.bump('stats/all',keys),NET.bump('stats/'+dayKey(),keys)]).then(r=>r.every(Boolean))}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+// the new game board is on test: a link with ?beta=board turns it on in this browser, ?beta=off turns it off.
+// It only changes how a game is shown; every game plays out the same with or without it.
+{const q=new URLSearchParams(location.search).get('beta');if(q==='board'||q==='off')lsSet('mlbBeta',q)}
+const BETA_BOARD=()=>lsGet('mlbBeta')==='board';
 // a visit is remembered only once it was counted, so a failed write is tried again next time
 async function countVisit(){
   if(!lsGet('mlbSeen')&&await bump('players'))lsSet('mlbSeen','1');
