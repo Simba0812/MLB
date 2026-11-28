@@ -1230,13 +1230,22 @@ const lineupFor=(i,lu)=>validLineup(i,lu)?lu:defaultLineup(i);
 // fielding value at a position. Main position: his own rating. Secondary position: his rating from that position's own
 // numbers; if the source had none, 70% of a good main-position rating (a poor one stays poor), or -2 where catcher is involved,
 // since framing and range don't carry over. Anywhere else: a big penalty.
+// out of position: how much harder the new spot is, on the defensive spectrum (1B easiest, SS hardest of the
+// field spots; a DH counts below first base). Moving down the spectrum costs a little, moving up a lot, and
+// anyone catching who isn't a catcher costs the most.
+const POS_DIFF={'1B':0,LF:1,RF:1.5,'3B':2,'2B':2.5,CF:3,SS:4};
+const offPos=(p,pos)=>pos!=='DH'&&p.pos!==pos&&!(p.alt&&p.alt.includes(pos));
 function defOf(p,pos){
   if(pos==='DH') return 0;
   if(p.pos===pos) return p.def||0;
   if(p.alt&&p.alt.includes(pos)){if(p.defAt&&p.defAt[pos]!=null)return p.defAt[pos];
     if(pos==='C'||p.pos==='C'||p.pos==='DH')return -2;const d=p.def||0;return d>0?d*.7:d}
-  return pos==='C'?-12:Math.min(p.def||0,0)-5;
+  if(pos==='C')return -20;
+  const up=POS_DIFF[pos]-(p.pos==='DH'?-1:p.pos==='C'?1:POS_DIFF[p.pos]),base=Math.min(p.def||0,0);
+  return up<=0?base-6:base-6-4*up;
 }
+// a fielder out of position also boots more balls and makes more errors than his number alone says
+const OFF_K=2.5;
 function buildTeam(i,lu){
   const t=S.teams[i],line=lineupFor(i,lu),byId=new Map(teamHitters(i).map(r=>[sid(r.p.id),r.p]));
   const order=line.map(x=>({...byId.get(sid(x.id)),fpos:x.pos}));
@@ -1386,6 +1395,7 @@ function simGame(away,home,ctx){
   let wp={W:null,L:null,S:null}, leadInfo={team:null,pitcherW:null,pitcherL:null};
   const pbox=ti=>box[ti].pit[box[ti].pit.length-1];
   const defAt=(ti,pos)=>st[ti].field[pos]?defOf(st[ti].field[pos],pos):0;
+  const offK=(ti,pos)=>st[ti].field[pos]&&offPos(st[ti].field[pos],pos)?OFF_K:1;
   const fielder=(ti,pos)=>`${POSZH[pos]} ${nm(st[ti].field[pos]||{n:''})}`;
   const pstat=s=>[nm(s.cur.p),s.cur.pc,Math.round(curSta(s.cur))];
   const avail=s=>s.pen.filter(p=>!s.used.has(p));
@@ -1560,7 +1570,7 @@ function simGame(away,home,ctx){
         else if(res==='out'){const y=rnd(),g=clamp(.46*tf(to,'off','gb')*tf(tp,'pit','gb'),.25,.7),sc=(1-g)/.54;otype=y<g?'g':y<g+.32*sc?'f':y<g+.4*sc?'l':'p';
           fpos=otype==='g'?wpick(IFW):otype==='f'?wpick(OFW):otype==='l'?wpick([...IFW,...OFW].map(([k])=>[k,1/7])):wpick([...IFW,['C',.15]].map(([k,w])=>[k,w/1.15]));
           const d=defAt(dt,fpos);
-          if(otype!=='p'&&d<0&&rnd()<-d/520){res='s1';flip='boot'}}
+          if(otype!=='p'&&d<0&&rnd()<-d/520*offK(dt,fpos)){res='s1';flip='boot'}}
         const pcs=Math.max(1,Math.round(((p.ppa||3.9)+ta(to,'off','ppa')+ta(tp,'pit','ppa'))*({k:1.25,bb:1.5,out:.85}[res]||.9)+(rnd()-.5)*1.6));
         s.cur.pc+=pcs;pb.pc+=pcs;
         if(res==='k'){outs++;s.cur.outs++;pb.outs++;pb.k++;bb.ab++;bb.k++;
@@ -1611,7 +1621,7 @@ function simGame(away,home,ctx){
           const who=fielder(dt,fpos), rob=flip==='rob';
           if(otype==='g'){
             const d=defAt(dt,fpos);
-            if(!rob&&rnd()<clamp(.012-d*.0004,.004,.025)){E[dt]++;[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err');}
+            const k2=offK(dt,fpos);if(!rob&&rnd()<clamp(.012-d*.0004*k2,.004,k2>1?.06:.025)){E[dt]++;[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err');}
             else if(bases[0]&&outs<2&&rnd()<.5-.08*spd+(defAt(dt,'SS')+defAt(dt,'2B'))*.003){outs+=2;s.cur.outs+=2;pb.outs+=2;
               // the runner from first and the batter are out; runners forced by them still had to run
               if(outs<3){const f2=!!bases[1],f3=f2&&!!bases[2];
@@ -2346,7 +2356,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='0e722ecfc0';
+const BUILD='4648405fbc';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
