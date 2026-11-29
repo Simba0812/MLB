@@ -2879,8 +2879,10 @@ function bump(...keys){if(!NET.bump)return Promise.resolve(false);STAT_CACHE=nul
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // the new game board is on test: a link with ?beta=board turns it on in this browser, ?beta=off turns it off.
 // It only changes how a game is shown; every game plays out the same with or without it.
-{const q=new URLSearchParams(location.search).get('beta');if(q==='board'||q==='off')lsSet('mlbBeta',q)}
-const BETA_BOARD=()=>lsGet('mlbBeta')==='board';
+// the game board is the default view; ?beta=off switches this browser back to the classic play-by-play,
+// ?beta=board back on (a new key, so a test-time "off" doesn't keep anyone on the old view)
+{const q=new URLSearchParams(location.search).get('beta');if(q==='board'||q==='off')lsSet('mlbBoard',q)}
+const BETA_BOARD=()=>lsGet('mlbBoard')!=='off';
 // a visit is remembered only once it was counted, so a failed write is tried again next time
 async function countVisit(){
   if(!lsGet('mlbSeen')&&await bump('players'))lsSet('mlbSeen','1');
