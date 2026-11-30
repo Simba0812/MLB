@@ -327,6 +327,8 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdst .gstat{margin:0;gap:4px 14px}.bdst .gp{gap:5px}.bdst .sta{width:46px}
 .bdacts{display:flex;justify-content:flex-end;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-left:auto;font-size:12px}.bdacts .ghost{padding:1px 8px;font-size:12px;border-width:1.5px}.bdacts .autolbl{margin:0;font-size:12px}.bdacts .hint:empty{display:none}
 .bdacts .lubtn{display:none}
+.bdgrp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.bdgrp.bdteam{border:1px solid var(--rule);background:var(--panel2);padding:2px 6px}
+.bdtm{font-size:12px;max-width:6em;overflow:hidden;text-overflow:ellipsis}
 .board{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px) minmax(0,1fr);gap:8px;margin-top:-10px;height:330px}.board.off{display:none}
 #decide:empty{display:none}
 /* waiting for the other side to decide: one slim line instead of a full box */
@@ -354,7 +356,7 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdst{font-size:12px;gap:2px 8px;padding:3px 6px}.bdst .sta{width:28px}
  .bdst .gstat{width:100%;gap:2px 10px;font-size:11px}.bdst .gp{gap:3px}.bdst .gp>span:first-child,.bdst .stan{display:none}
  .bdhead .eyebrow{font-size:11px;letter-spacing:.04em}.bdhead .seg button{padding:2px 9px}.bdhead #skip{padding:3px 8px;font-size:14px}
- .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}
+ .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}.bdgrp{gap:4px}.bdgrp.bdteam{padding:1px 4px}.bdteam .ghost{padding:2px 5px}.bdtm{max-width:4.2em}.bdteam .autolbl input{margin:0 2px 0 0}
  .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}
  .board{grid-template-columns:54% minmax(0,1fr);grid-template-areas:"fd pc";height:auto;gap:6px;margin-top:6px}
  .bdpbp{height:max(150px,calc(100vh - 400px));height:max(150px,calc(100dvh - 400px));max-height:none;margin-bottom:60px;margin-top:-4px}
@@ -2096,7 +2098,7 @@ function renderGameShell(){
   const title=S.mode==='single'?TR('決勝戰','Winner-take-all'):TR(`第 ${G.gnum+1} 戰`,`Game ${G.gnum+1}`);
   const sp=[res.box?res.box[0].pit[0].p:null,res.box?res.box[1].pit[0].p:null];
   const auto=myTeams().map(i=>`<label class="autolbl"><input type="checkbox" data-auto="${i}" ${AUTO[i]?'checked':''}> ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('自動調度（不再詢問）','Auto-manage (stop asking)')}</label>`).join('');
-  if(BETA_BOARD())return boardShell(G,res,title,w,auto.replace(TR('自動調度（不再詢問）','Auto-manage (stop asking)'),TR('自動調度','Auto-manage')));
+  if(BETA_BOARD())return boardShell(G,res,title,w);
   $('#app').innerHTML=`${header()}
   <section class="panel">
    <div class="row" style="justify-content:space-between"><div><div class="eyebrow">${title} · ${esc(res.park.n)}</div>
@@ -2141,16 +2143,19 @@ function requestPull(i){
 }
 /* ---------- the new game board (on test behind ?beta=board): field, today's lineup, pitcher ---------- */
 let BD=null;
-function boardShell(G,res,title,w,auto){
+function boardShell(G,res,title,w){
   const lg=S.league==='CPBL'?'CPBL':'MLB',pk=PARKSETS[lg].findIndex(x=>x.n===res.park.n),geo=PARK_GEO[lg][pk]||['',[330,375,400,375,330]];
   const col=lsGet('mlbBdCol')==='1',lu=lsGet('mlbBdLu')==='1';
+  // the buttons in one place per kind: each team's own controls together (auto-manage, change pitcher), then the view toggles
+  const mt=myTeams(),two=mt.length>1;
+  const teamCtl=mt.map(i=>`<span class="bdgrp${two?' bdteam':''}">${two?`<b class="bdtm ${i?'tb':'ta'}">${esc(S.teams[i].name)}</b>`:''}<label class="autolbl"><input type="checkbox" data-auto="${i}" ${AUTO[i]?'checked':''}> ${two?TR('自動','Auto'):TR('自動調度','Auto-manage')}</label>${NET.on?'':`<button type="button" class="ghost" data-pull="${i}">🔄 ${TR('換投','Pitcher')}</button>`}</span>`).join('');
   $('#app').innerHTML=`${header()}
   <section class="panel bdhead"><div><div class="eyebrow">${title} · ${esc(res.park.n)} · ${coinText(G.gnum)}${S.mode!=='single'?` · ${TR('系列賽','Series')} ${tname(0)} ${w[0]}：${w[1]} ${tname(1)}`:''}</div>
     <h2 class="sbline"><span class="sbteam"><span class="${G.homeIdx?'ta':'tb'}">${esc(res.away.name)}</span><span data-ttl="${1-G.homeIdx}"></span></span><span class="sbat">@</span><span class="sbteam"><span class="${G.homeIdx?'tb':'ta'}">${esc(res.home.name)}</span><span data-ttl="${G.homeIdx}"></span></span></h2></div>
    <div class="row"><div class="seg" role="group" aria-label="${TR('播報速度','Speed')}">${[[TR('慢','Slow'),1400],[TR('中','Normal'),380],[TR('快','Fast'),90]].map(([l,v])=>`<button data-sp="${v}" aria-pressed="${S.speed===v}">${l}</button>`).join('')}</div><button class="ghost" id="skip">${TR('直接看結果','Skip ahead')} ⏭</button></div></section>
   <div class="bdstk"><div class="linescore" id="ls">${lineTable(res,null)}</div>
    <div class="bdst"><span class="inn" id="bdinn"></span><span class="outs">${TR('出局','Outs')}<i></i><i></i></span><span class="bases"><i></i><i></i><i></i></span><div class="gstat" id="gstat"></div>
-  <div class="bdacts"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button>${auto}${NET.on?'':myTeams().map(i=>`<button type="button" class="ghost" data-pull="${i}">🔄 ${myTeams().length>1?esc(S.teams[i].name)+' ':''}${TR('換投','Change pitcher')}</button>`).join('')}<span class="hint" id="pullmsg"></span><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></div></div></div>
+  <div class="bdacts">${teamCtl}<span class="hint" id="pullmsg"></span><span class="bdgrp bdview"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></span></div></div></div>
   <div class="board ${col?'off':''} ${lu?'luon':''}" id="board">
    <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo,(PARK_COLOR[lg]||[])[pk])}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg></section>
    <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip hr">HR</span>${TR('全壘打','Home run')}<span class="chip hit">1B</span>${TR('安打','Hit')}<span class="chip bb">BB</span>${TR('保送','Walk')}<span class="chip">K</span>${TR('三振','K')}<span class="chip">GO</span>${TR('滾地出局','Ground out')}<span class="chip">FO</span>${TR('飛球出局','Fly out')}</div><div class="rows" id="bdlu"></div></section>
@@ -2757,7 +2762,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b7c1d5948a';
+const BUILD='e8f390a6d1';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
