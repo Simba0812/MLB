@@ -2757,7 +2757,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='586763c7bf';
+const BUILD='b7c1d5948a';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -2794,9 +2794,15 @@ function dbWrite(fn){
     .finally(()=>{NET.pend--;updateNetBadge()});
 }
 // a phone that locks or switches apps pauses the page; on return, fetch the room at once instead of waiting for the reconnect
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.on&&NET.ref){oppGrace();NET.ref.getServer().then(onRoom).catch(()=>{})}});
-// while this page slept (screen off, another app) nothing from the opponent could arrive, so their silence
-// is counted again from now
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.on&&NET.ref)wakeCheck()});
+// while this page slept (screen off, another app) nothing from the opponent could arrive. The room as the server
+// has it settles it: a heartbeat they sent meanwhile shows up as a new stamp, and an unchanged stamp means they
+// were silent all along, so their silence keeps counting from when it started. (Restarting the count on every
+// return kept a player who checked other apps while waiting from ever being given the win.) Only when the room
+// can't be fetched is their silence counted again from now.
+// Until the fetch answers, they get the benefit of the doubt (nothing is judged on what this page missed).
+function wakeCheck(){if(!NET.ref)return;const o=NET.opp,was=o&&{hb:o.hb,seen:o.seen};oppGrace();
+  NET.ref.getServer().then(snap=>{onRoom(snap);if(was&&NET.opp===o&&o.hb===was.hb){o.seen=was.seen;updateNetBadge()}}).catch(()=>{})}
 function oppGrace(){if(NET.opp)NET.opp.seen=Math.max(NET.opp.seen,Date.now())}
 function sync(){if(!NET.on||NET.seat==null)return;if(!NET.timerAct)unstrike();S.rev=Math.random().toString(36).slice(2);commitRaw()}
 // every state this page sends carries the next number. A state with a lower number than the one on screen is old
@@ -3205,7 +3211,7 @@ function startBeat(){
   const seat=NET.seat,beat=()=>{if(NET.on&&NET.seat===seat){NET.beatAt=Date.now();dbWrite(()=>NET.ref.update({setup:{[seat]:{hb:Date.now(),left:false}}}))}};
   // moves already carry a fresh stamp (commitRaw), so only a quiet stretch needs a write of its own
   NET.tick=Date.now();
-  beat();NET.beat=setInterval(()=>{const now=Date.now();if(now-NET.tick>25000)oppGrace();NET.tick=now;   // the timer stalled: this page was asleep
+  beat();NET.beat=setInterval(()=>{const now=Date.now();if(now-NET.tick>25000)wakeCheck();NET.tick=now;   // the timer stalled: this page was asleep
     if(now-(NET.beatAt||0)>=29000)beat();updateNetBadge()},10000);
 }
 function watchOpp(d){
