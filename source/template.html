@@ -2455,7 +2455,7 @@ function finish(){
     ${!seriesOver&&afterOffDay(G.gnum+1)?`<div class="offday" role="note">🛌 ${TR(`明天是休息日。第 ${G.gnum+2} 戰前休息一天，投手體力會恢復：今天投的球，到時只算一半的疲勞。`,`Tomorrow is an off day. The arms rest before Game ${G.gnum+2}: today's pitches will weigh only half as much.`)}</div>`:''}
     <div class="row" id="endbtns" style="justify-content:center;margin-top:16px">
      ${!seriesOver?`<button class="solid" id="nextg" ${watch?'disabled':''}>${afterOffDay(G.gnum+1)?TR(`🛌 休息一天，準備第 ${G.gnum+2} 戰`,`🛌 Rest a day, set up Game ${G.gnum+2}`):TR(`準備第 ${G.gnum+2} 戰`,`Set up Game ${G.gnum+2}`)}</button>`:''}
-     ${rankedGame()||isRnd()||isCup()?(seriesOver||S.rankAI?`<button class="solid" id="rkhome">${TR('回大廳','Back to the lobby')}</button>${isRnd()?`<button id="newmatch">🎲 ${TR('找新對手','Find a new opponent')}</button>`:''}`:''):`<button id="again" ${watch?'disabled':''}>${TR('同陣容再打一次','Replay with these rosters')}</button><button class="ghost" id="restart" ${watch?'disabled':''}>${TR('重新選秀','New draft')}</button>`}<button class="ghost" id="sharer">📸 ${TR('存圖／分享','Save picture / share')}</button>${feedbackBtn('result')}${lineBtn()}${threadsBtn()}</div>
+     ${rankedGame()||isRnd()||isCup()?(seriesOver||S.rankAI?`<button class="solid" id="rkhome">${TR('回大廳','Back to the lobby')}</button>${isRnd()?`<button id="newmatch">🎲 ${TR('找新對手','Find a new opponent')}</button>`:''}`:''):`<button id="again" ${watch?'disabled':''}>${TR('同陣容再打一次','Replay with these rosters')}</button><button class="ghost" id="restart" ${watch?'disabled':''}>${TR('重新選秀','New draft')}</button>`}<button class="ghost" id="sharer">📸 ${TR('存圖／分享','Save picture / share')}</button><button class="ghost" id="lushare">📋 ${TR('分享陣容','Share lineups')}</button>${feedbackBtn('result')}${lineBtn()}${threadsBtn()}</div>
    </div>
    ${S.mode!=='single'?safe(()=>seriesPanel(G.gnum+1,seriesOver),''):''}
    <h2 style="margin-top:20px">${TR('本場 Box Score','This game')}</h2>
@@ -2472,6 +2472,8 @@ function finish(){
   const shareTxt=TR(`⚾ ${res.away.name} ${res.R[0]}：${res.R[1]} ${res.home.name}，${winTm.name} 獲勝！${champ!=null&&S.mode!=='single'?`系列賽 ${w[0]}：${w[1]}，${S.teams[champ].name} 封王。`:''}MVP ${safe(()=>mvp(res))}`,
        `⚾ ${res.away.name} ${res.R[0]}-${res.R[1]} ${res.home.name}: ${winTm.name} win!${champ!=null&&S.mode!=='single'?` ${S.teams[champ].name} take the series ${Math.max(...w)}-${Math.min(...w)}.`:''} MVP ${safe(()=>mvp(res))}`);
   $('#sharer').onclick=()=>shareImage($('#sharer'),resultCard({res,winTm,w,champ,gnum:G.gnum,nmw,nml}),shareTxt);
+  $('#lushare').onclick=()=>shareImage($('#lushare'),lineupCard({res,gnum:G.gnum}),
+    TR(`⚾ ${res.away.name} ${res.R[0]}：${res.R[1]} ${res.home.name}，本場先發陣容`,`⚾ ${res.away.name} ${res.R[0]}-${res.R[1]} ${res.home.name}: starting lineups`),'blind-auction-lineups.png');
   if(NET.pending) showFollow();
 }
 
@@ -2583,6 +2585,51 @@ function resultCard({res,winTm,w,champ,gnum,nmw,nml}){
   x.strokeStyle=navy;x.lineWidth=3;x.beginPath();x.moveTo(110,H-170);x.lineTo(W-110,H-170);x.stroke();
   text(TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free'),W/2,H-120,`700 {s}px ${serif}`,24,navy);
   text(`simba0812.github.io/MLB　·　${new Date().toLocaleDateString(LANG==='zh'?'zh-TW':'en-US')}`,W/2,H-80,`500 {s}px ${mono}`,22,dim);
+  return c;
+}
+// a picture of this game's starting lineups: both teams side by side, each batter's spot, position, draft price
+// and his line today, then the starting pitcher. Same paper style and size as the result card.
+function lineupCard({res,gnum}){
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const navy='#1d3557',red='#c8342b',paper='#f6efdc',ink='#1d2a3a',dim='#6b6255',A='#b8561c',B='#2a6f97';
+  const serif='"Noto Serif TC","Songti TC",serif',sans='"Noto Sans TC","PingFang TC",sans-serif',mono='"IBM Plex Mono",Menlo,monospace',disp='"Big Shoulders Display","Arial Narrow",sans-serif';
+  const text=(t,X,Y,font,size,col,al='center',max=W-140)=>{let s2=size;x.font=font.replace('{s}',s2);while(x.measureText(t).width>max&&s2>14){s2-=2;x.font=font.replace('{s}',s2)}x.fillStyle=col;x.textAlign=al;x.fillText(t,X,Y)};
+  x.fillStyle='#e6d9b6';x.fillRect(0,0,W,H);x.fillStyle=paper;x.fillRect(36,36,W-72,H-72);
+  x.strokeStyle=navy;x.lineWidth=6;x.strokeRect(36,36,W-72,H-72);x.lineWidth=2;x.strokeRect(50,50,W-100,H-100);
+  text(TR('大聯盟盲標對決','MLB Blind Auction'),W/2,140,`900 {s}px ${serif}`,60,navy);
+  const tag=TR('本場先發陣容','STARTING LINEUPS')+(S.mode==='single'?'':TR(` · 第 ${gnum+1} 戰`,` · GAME ${gnum+1}`));
+  x.font=`700 26px ${sans}`;const tw=x.measureText(tag).width+48;x.fillStyle=red;x.fillRect(W/2-tw/2,168,tw,46);text(tag,W/2,200,`700 {s}px ${sans}`,26,paper);
+  // the final score in one line under the tag
+  text(`${res.away.name}  ${res.R[0]} : ${res.R[1]}  ${res.home.name}`,W/2,280,`900 {s}px ${serif}`,44,ink);
+  const priceOf=(ti,p)=>{const e=(S.teams[ti]?.roster||[]).find(r=>sid(r.p.id)===sid(p.id));return e?'$'+e.price:'—'};
+  const ip=o=>`${Math.floor(o/3)}.${o%3}`;
+  [res.away,res.home].forEach((tm,k)=>{
+    const X=k?560:80,CW=440,col=tm.i?B:A,b=res.box[k],won=res.win===k;
+    x.fillStyle=col;x.fillRect(X,320,CW,64);
+    text(tm.name,X+16,364,`900 {s}px ${serif}`,32,paper,'left',CW-120);
+    text((won?TR('勝 · ','W · '):'')+(k?TR('主隊','HOME'):TR('客隊','AWAY')),X+CW-14,362,`700 {s}px ${sans}`,22,paper,'right',110);
+    text(TR('棒','#'),X+14,420,`700 {s}px ${sans}`,20,dim);text(TR('守位','POS'),X+52,420,`700 {s}px ${sans}`,20,dim);
+    text(TR('球員','PLAYER'),X+84,420,`700 {s}px ${sans}`,20,dim,'left');
+    text(TR('標價','PRICE'),X+346,420,`700 {s}px ${sans}`,20,dim,'right');text(TR('今日','TODAY'),X+CW-6,420,`700 {s}px ${sans}`,20,dim,'right');
+    tm.order.forEach((p,j)=>{const Y=440+j*62;
+      x.fillStyle=j%2?paper:'#efe5cb';x.fillRect(X,Y,CW,62);
+      const s=b.bat.find(r=>!r.ph&&sid(r.h.id)===sid(p.id));
+      text(String(j+1),X+14,Y+41,`900 {s}px ${disp}`,30,col);
+      text(p.fpos||'',X+52,Y+40,`700 {s}px ${mono}`,22,ink,'center',44);
+      text(nm(p),X+84,Y+41,`700 {s}px ${sans}`,26,ink,'left',200);
+      text(priceOf(tm.i,p),X+346,Y+40,`700 {s}px ${mono}`,24,navy,'right',56);
+      if(s){const t=`${s.hits}-${s.ab}`+(s.hr?' '+(s.hr>1?s.hr:'')+'HR':'');text(t,X+CW-6,Y+40,`700 {s}px ${mono}`,22,s.hr?red:ink,'right',72)}});
+    // the starting pitcher
+    const sp=b.pit[0],Y=440+9*62+24;
+    x.strokeStyle=col;x.lineWidth=3;x.strokeRect(X,Y,CW,110);
+    text(TR('先發投手','STARTER'),X+16,Y+36,`700 {s}px ${sans}`,20,dim,'left');
+    if(sp){text(nm(sp.p),X+16,Y+80,`900 {s}px ${sans}`,30,ink,'left',230);
+      text(priceOf(tm.i,sp.p),X+CW-14,Y+36,`700 {s}px ${mono}`,24,navy,'right');
+      text(TR(`${ip(sp.outs)} 局 ${sp.k} K 失 ${sp.r}`,`${ip(sp.outs)} IP ${sp.k} K ${sp.r} R`),X+CW-14,Y+80,`700 {s}px ${mono}`,24,ink,'right',170)}
+  });
+  x.strokeStyle=navy;x.lineWidth=3;x.beginPath();x.moveTo(110,H-150);x.lineTo(W-110,H-150);x.stroke();
+  text(TR('盲標真實球員，組你的球隊 · 免費遊玩','Bid on real players, build your team · free to play'),W/2,H-102,`700 {s}px ${serif}`,26,navy);
+  text(`simba0812.github.io/MLB　·　${new Date().toLocaleDateString(LANG==='zh'?'zh-TW':'en-US')}`,W/2,H-68,`500 {s}px ${mono}`,22,dim);
   return c;
 }
 // a picture of the player's ranked card: tier, rating, record, and the ladder with their rung marked
