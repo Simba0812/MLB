@@ -356,6 +356,8 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdfd .ev .la{order:0}.bdfd .ev .v{order:1;margin-left:auto}
  .bdpc{padding:6px 8px!important}.bdpc #bdps{display:none}.bdpc .gr{margin-top:3px}.bdacts{margin-left:0;width:100%}.bdfd{grid-area:fd}.bdpc{grid-area:pc}.bdlu{grid-area:lu;display:none}
  .board.luon{grid-template-areas:"fd pc" "lu lu"}.board.luon .bdlu{display:block}.bdacts .lubtn{display:inline-block}
+ /* field folded with the lineup open: the lineup alone, full width */
+ .board.off.luon{display:grid;grid-template-columns:1fr;grid-template-areas:"lu"}.board.off.luon .bdfd,.board.off.luon .bdpc{display:none}
  .board.luon .bdlu .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.board.luon .bdlu .r{grid-template-columns:12px minmax(0,1fr);border:1px solid var(--rule)}.board.luon .bdlu .r .p{display:none}.board.luon .bdlu .res{grid-column:1/-1;justify-content:flex-start}}
 .due{margin-top:8px;padding:6px 10px;border:1.5px solid var(--rule);background:var(--panel2)}.dueb{font-size:14px;padding:1px 0}
 .gstat{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:10px;font-size:13px}
