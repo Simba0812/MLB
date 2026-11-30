@@ -2362,7 +2362,7 @@ function submitDecision(v){
     if(NET.seat==null)return;
     const key=decKey(g),n=decList(g).length,cur=(NET.doc.dec||{})[key]||{};
     NET.doc={...NET.doc,dec:{...(NET.doc.dec||{}),[key]:{...cur,[n]:v}}};
-    NET.beatAt=Date.now();const seat=NET.seat;dbWrite(()=>NET.ref.update({dec:{[key]:{[n]:v}},setup:{[seat]:{hb:Date.now(),left:false}}}));
+    NET.beatAt=Date.now();const seat=NET.seat;dbWrite(()=>NET.ref.update({dec:{[key]:{[n]:v}},...(hbMuted()?{}:{setup:{[seat]:{hb:Date.now(),left:false}}})}));
   }else{const gm=S.series.games[g];(gm.dec=gm.dec||[]).push(v)}
   resumeGame();
 }
@@ -2753,7 +2753,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='e8f390a6d1';
+const BUILD='33cea3b17d';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -2790,7 +2790,13 @@ function dbWrite(fn){
     .finally(()=>{NET.pend--;updateNetBadge()});
 }
 // a phone that locks or switches apps pauses the page; on return, fetch the room at once instead of waiting for the reconnect
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.on&&NET.ref)wakeCheck()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.on&&NET.ref){wakeCheck();
+  if(NET.seat!=null){const seat=NET.seat;NET.beatAt=Date.now();dbWrite(()=>NET.ref.update({setup:{[seat]:{hb:Date.now(),left:false}}}))}}});
+// in a live ranked or cup series, a page out of sight (another app, another tab, the phone's screen off) sends no
+// heartbeat, not even with the moves its clocks make for it. A phone that keeps running in the background (Android,
+// a computer) used to keep stamping about once a minute while its game crawled and never reached its own clocks:
+// the opponent waited on it for ever. Now it counts as gone after 2 minutes out of sight, as an iPhone always did.
+const hbMuted=()=>document.hidden&&rankedLive();
 // while this page slept (screen off, another app) nothing from the opponent could arrive. The room as the server
 // has it settles it: a heartbeat they sent meanwhile shows up as a new stamp, and an unchanged stamp means they
 // were silent all along, so their silence keeps counting from when it started. (Restarting the count on every
@@ -2808,7 +2814,7 @@ function sync(){if(!NET.on||NET.seat==null)return;if(!NET.timerAct)unstrike();S.
 function commitRaw(){if(NET.pending&&(NET.pending.seq||0)<=(S.seq||0)){NET.pending=null;const f=$('#follow');if(f)f.hidden=true}
   S.seq=(S.seq||0)+1;const st=JSON.stringify(dehydrate()),rev=S.rev,seat=NET.seat,seq=S.seq;NET.beatAt=Date.now();
   // a refusal here is the numbering at work (the other player moved at the same moment), not a fault: catch up quietly
-  dbWrite(()=>NET.ref.update({state:st,rev,seq,...(seat!=null?{setup:{[seat]:{hb:Date.now(),left:false}}}:{})})
+  dbWrite(()=>NET.ref.update({state:st,rev,seq,...(seat!=null&&!hbMuted()?{setup:{[seat]:{hb:Date.now(),left:false}}}:{})})
     // the server now holds a started game: book the ranked stake (a snapshot may never come if the other side left)
     .then(()=>{if(isRanked()&&NET.seat!=null&&!NET.rk&&S.screen!=='room')rankStart().then(rankCheck)})
     .catch(e=>{resync();if(!(e&&e.code==='invalid_argument'))throw e}))}
@@ -3204,7 +3210,7 @@ function afkTick(){
 // how long ago this device last saw the stamp change, not by the stamp itself.
 function startBeat(){
   clearInterval(NET.beat);if(NET.seat==null)return;
-  const seat=NET.seat,beat=()=>{if(NET.on&&NET.seat===seat){NET.beatAt=Date.now();dbWrite(()=>NET.ref.update({setup:{[seat]:{hb:Date.now(),left:false}}}))}};
+  const seat=NET.seat,beat=()=>{if(NET.on&&NET.seat===seat&&!hbMuted()){NET.beatAt=Date.now();dbWrite(()=>NET.ref.update({setup:{[seat]:{hb:Date.now(),left:false}}}))}};
   // moves already carry a fresh stamp (commitRaw), so only a quiet stretch needs a write of its own
   NET.tick=Date.now();
   beat();NET.beat=setInterval(()=>{const now=Date.now();if(now-NET.tick>25000)wakeCheck();NET.tick=now;   // the timer stalled: this page was asleep
