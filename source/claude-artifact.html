@@ -2635,7 +2635,8 @@ function lineupCard({res,gnum,ser}){
       x.fillStyle=mv?col:j%2?paper:'#efe5cb';x.fillRect(X,Y,CW,rh);
       if(!ser)text(String(j+1),X+14,mid+1,`900 {s}px ${disp}`,30,col);
       text(r.p.fpos||r.p.pos||'',X+52,mid,`700 {s}px ${mono}`,22,fg(ink),'center',44);
-      text(nm(r.p),X+84,mid+1,`700 {s}px ${sans}`,fs,fg(ink),'left',ser?184:200);
+      text(nm(r.p),X+84,mid+1,`700 {s}px ${sans}`,fs,fg(ink),'left',mv?140:ser?184:200);
+      if(mv)text('MVP',X+268,mid-1,`900 {s}px ${sans}`,16,paper,'right');
       text(priceOf(sd.ti,r.p),X+(ser?322:346),mid,`700 {s}px ${mono}`,24,fg(navy),'right',56);
       r.cells.forEach(([t,cx,al,cc])=>text(t,cx,mid,`700 {s}px ${mono}`,22,fg(cc),al,72))});
     // pitching: today's starter, or the two arms who threw the most in the series
@@ -2646,7 +2647,8 @@ function lineupCard({res,gnum,ser}){
       x.strokeRect(X,Y,CW,136);text(TR('主力投手','TOP ARMS'),X+16,Y+32,`700 {s}px ${sans}`,20,dim,'left');
       ps.forEach((a,j)=>{const yy=Y+74+j*42,mv=isMvp(sd.ti,a.p),fg=c=>mv?paper:c;
         if(mv){x.fillStyle=col;x.fillRect(X+6,yy-30,CW-12,42)}
-        text(nm(a.p),X+16,yy,`900 {s}px ${sans}`,26,fg(ink),'left',190);
+        text(nm(a.p),X+16,yy,`900 {s}px ${sans}`,26,fg(ink),'left',mv?150:190);
+        if(mv)text('MVP',X+212,yy-1,`900 {s}px ${sans}`,17,paper,'right');
         text(priceOf(sd.ti,a.p),X+260,yy,`700 {s}px ${mono}`,22,fg(navy),'right',50);
         text(TR(`${ip(a.outs)} 局 ERA ${a.era==null?'—':a.era.toFixed(2)}`,`${ip(a.outs)} IP ${a.era==null?'—':a.era.toFixed(2)} ERA`),X+CW-14,yy,`700 {s}px ${mono}`,20,fg(ink),'right',160)})}
     else{const sp=res.box[k].pit[0];
@@ -2744,7 +2746,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='79eccb8a27';
+const BUILD='0bce8c0406';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
