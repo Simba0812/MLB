@@ -345,7 +345,7 @@ button.mini{padding:3px 8px;font-size:13px}
 .bdlu .r .o,.bdlu .r .p{color:var(--dim);font-size:12px}.bdlu .r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .bdlu .r.on{background:#f6dcc4}.bdlu .r.on .n{color:var(--red)}
 .chip{font-size:12px;font-weight:800;padding:0 4px;line-height:1.45;border:1px solid var(--rule);color:var(--dim);background:var(--paper);font-family:var(--mono)}
-.chip.hit{background:var(--navy);border-color:var(--navy);color:var(--paper)}.chip.hr{background:var(--red);border-color:var(--red);color:var(--paper)}.chip.bb{background:var(--good);border-color:var(--good);color:var(--paper)}.chip.err{border-color:var(--red);color:var(--red)}.chip.dp{background:var(--dim);border-color:var(--dim);color:var(--paper)}
+.chip.hit{background:var(--navy);border-color:var(--navy);color:var(--paper)}.chip.hr{background:var(--red);border-color:var(--red);color:var(--paper)}.chip.bb{background:var(--good);border-color:var(--good);color:var(--paper)}.kyrbi{display:inline-flex;gap:4px;align-items:center}.chip .rbi{font-size:9px;font-weight:900;margin-left:1px;vertical-align:super;line-height:0;color:inherit}.chip.err{border-color:var(--red);color:var(--red)}.chip.dp{background:var(--dim);border-color:var(--dim);color:var(--paper)}
 .bdlu .res{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.bdlu .r.fl .res .chip:last-child{animation:bdpop .9s}
 @keyframes bdpop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
 .bdpc .nm{font-size:17px;font-weight:900;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -356,6 +356,7 @@ button.mini{padding:3px 8px;font-size:13px}
  .bdst{font-size:12px;gap:2px 8px;padding:3px 6px}.bdst .sta{width:28px}
  .bdst .gstat{width:100%;gap:2px 10px;font-size:11px}.bdst .gp{gap:3px}.bdst .gp>span:first-child,.bdst .stan{display:none}
  .bdhead .eyebrow{font-size:11px;letter-spacing:.04em}.bdhead .seg button{padding:2px 9px}.bdhead #skip{padding:3px 8px;font-size:14px}
+ .kyrbi{display:none!important}   /* the header's "N 打點" already says what the small numbers are */
  .bdacts{gap:4px 6px}.bdacts .ghost{padding:2px 8px}.bdgrp{gap:4px}.bdgrp.bdteam{padding:1px 4px}.bdteam .ghost{padding:2px 5px}.bdtm{max-width:4.2em}.bdteam .autolbl input{margin:0 2px 0 0}
  .bdpc .gr b{font-size:13px}.bdpc .nm{font-size:15px}
  .board{grid-template-columns:54% minmax(0,1fr);grid-template-areas:"fd pc";height:auto;gap:6px;margin-top:6px}
@@ -1749,7 +1750,7 @@ function simGame(away,home,ctx){
         const B=nm(h), P=nm(p), spd=((h.spd||27)-27)/3, pb=pbox(dt);
         const before=R[bt];
         // where the ball goes, and whether the fielder there changes the outcome
-        let otype=null,fpos=null,flip='',ifHit=false,dirIx=-1,hrDist=0;const e0=E[dt];let dpF=false,hbpF=false,sfF=false;
+        let otype=null,fpos=null,flip='',ifHit=false,dirIx=-1,hrDist=0;const e0=E[dt];let dpF=false,hbpF=false,sfF=false;const rbi0=bb.rbi;
         // a single the infield touches: about 4 in 10 die in the infield (beaten out, the runners hold), the rest
         // get through to the outfield and the runners move as on any single
         if(res==='s1'){const inf=rnd()<.3;fpos=inf?wpick(IFW):wpick(OFW);ifHit=inf&&rnd()<.4;const d=defAt(dt,fpos);
@@ -1848,7 +1849,7 @@ function simGame(away,home,ctx){
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
         last=ev[ev.length-1];
-        last.r=paCode(res,otype,E[dt]>e0,dpF,hbpF,sfF);last.bat=sid(h.id);last.dt=dt;last.bip=hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,ev.length+String(h.id).length);
+        last.r=paCode(res,otype,E[dt]>e0,dpF,hbpF,sfF);if(bb.rbi>rbi0)last.rbi=bb.rbi-rbi0;last.bat=sid(h.id);last.dt=dt;last.bip=hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,ev.length+String(h.id).length);
         if(R[bt]>before){last.c=(last.c||'run');last.sc=[...R]}
         last.bo=st[bt].bi+1;   // the batter's spot in the order, shown beside the play
         st[bt].bi=(st[bt].bi+1)%9;
@@ -2158,13 +2159,13 @@ function boardShell(G,res,title,w){
   <div class="bdacts">${teamCtl}<span class="hint" id="pullmsg"></span><span class="bdgrp bdview"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></span></div></div></div>
   <div class="board ${col?'off':''} ${lu?'luon':''}" id="board">
    <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo,(PARK_COLOR[lg]||[])[pk])}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg></section>
-   <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip bb">HBP</span>${TR('觸身','Hit by pitch')}<span class="chip">GO</span>${TR('滾地','Ground out')}<span class="chip">FO</span>${TR('飛球','Fly out')}<span class="chip">SF</span>${TR('犧飛','Sac fly')}<span class="chip dp">DP</span>${TR('雙殺','Double play')}<span class="chip err">E</span>${TR('失誤','Error')}</div><div class="rows" id="bdlu"></div></section>
+   <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip bb">HBP</span>${TR('觸身','Hit by pitch')}<span class="chip">GO</span>${TR('滾地','Ground out')}<span class="chip">FO</span>${TR('飛球','Fly out')}<span class="chip">SF</span>${TR('犧飛','Sac fly')}<span class="chip dp">DP</span>${TR('雙殺','Double play')}<span class="chip err">E</span>${TR('失誤','Error')}<span class="kyrbi"><span class="chip hit">1B<sup class="rbi">2</sup></span>${TR('2 分打點','2 RBI')}</span></div><div class="rows" id="bdlu"></div></section>
    <section class="bdpc"><h4>${TR('投手','Pitcher')}</h4><div class="nm" id="bdpn"></div><div class="gr" id="bdpt"></div><div class="gr" id="bdps"></div></section>
   </div>
   <div id="decide"></div>
   <div class="pbp bdpbp" id="pbp" aria-live="polite"><button type="button" class="pbpnew" id="pbpnew" hidden>⬇ ${TR('回到最新','Back to latest')}</button></div>
   <div id="after"></div>`;
-  BD={geo,res,next:[0,0],bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[]})))};
+  BD={geo,res,next:[0,0],bt:0,inn:1,half:0,o:0,bs:[0,0,0],last:null,R:[0,0],pit:{},rows:[res.away,res.home].map(tm=>tm.order.map(h=>({id:sid(h.id),n:nm(h),pos:h.fpos,res:[],rb:[]})))};
   $('#bdcol').onclick=()=>{const on=$('#board').classList.toggle('off');lsSet('mlbBdCol',on?'1':'0');$('#bdcol').textContent=`${on?'▼':'▲'} ${TR('球場','Field')}`};
   $('#bdlub').onclick=()=>{const on=$('#board').classList.toggle('luon');lsSet('mlbBdLu',on?'1':'0');$('#bdlub').textContent=`${on?'▾':'▸'} ${TR('打線','Lineup')}`;$('#bdlub').setAttribute('aria-expanded',on)};
   boardPaint();gameShellWire(G);
@@ -2197,7 +2198,7 @@ function boardEvent(e){
   if(e.k==='end'){BD.R=e.R.slice();return}
   if(!e.r)return;
   const bt=1-e.dt,row=BD.rows[bt][e.bo-1];BD.next[bt]=e.bo%9;BD.done=e.bo-1;
-  if(row){if(row.id!==e.bat){const p=bdPl(e.bat);row.id=e.bat;row.n=p?nm(p):row.n;row.ph=true}row.res.push(e.r)}
+  if(row){if(row.id!==e.bat){const p=bdPl(e.bat);row.id=e.bat;row.n=p?nm(p):row.n;row.ph=true}row.res.push(e.r);row.rb.push(e.rbi||0)}
   const ps=e.ps&&e.ps[e.dt],pid=ps&&ps[3];
   if(pid){const c=BD.pit[pid]||(BD.pit[pid]={o:0,h:0,r:0,k:0});c.o+=Math.max(0,(e.o||0)-BD.o);if(['1B','2B','3B','HR'].includes(e.r))c.h++;if(e.r==='K')c.k++;
     if(e.sc){c.r+=Math.max(0,e.sc[bt]-BD.R[bt]);BD.R=e.sc.slice()}}
@@ -2233,8 +2234,9 @@ function boardPaint(e){
   const cur=BD.next[bt],fl=e&&e.dt===1-bt?e.bo-1:-1,rows=BD.rows[bt];
   $('#bdluh').textContent=TR(`${tmName} 打線 · 今日`,`${tmName} lineup · today`);
   const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','HBP','SAC','SF'].includes(x)).length,0);
-  $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
-  $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
+  const rbi=rows.reduce((a,r)=>a+r.rb.reduce((x,y)=>x+y,0),0);
+  $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數${rbi?` · ${rbi} 打點`:''}`,`${hits}-for-${ab}${rbi?`, ${rbi} RBI`:''}`);
+  $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map((x,j)=>`<span class="chip ${bdCls(x)}">${x}${r.rb[j]?`<sup class="rbi">${r.rb[j]}</sup>`:''}</span>`).join('')}</span></div>`).join('');
   // a hit's exit velocity and launch angle stay up until the next plate appearance (or the inning ends)
   // only hits put numbers up: the launch angle for any hit, the exit velocity where the call gives one (extra-base hits)
   // they stay up for 1 s, unless the next hit replaces them sooner
@@ -2762,7 +2764,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='8a225b8085';
+const BUILD='102239a388';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
