@@ -2755,7 +2755,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='784d3b831c';
+const BUILD='d31a66c909';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -2917,8 +2917,9 @@ function goneBox(){
   const w=$('#gonewrap'),g=oppGone(),contest=isRanked()||isCup(),k=NET.rk&&NET.rk.state;
   if(!g)NET.goneDismissed=false;   // they came back: a later drop asks again
   const playing=['draft','trade','pregame','pick','game'].includes(S.screen);
-  // the win is in: show it once
-  if(contest&&k==='done'&&NET.goneShown&&!NET.goneDone){NET.goneDone=true;clearInterval(NET.goneTick);if(w)w.remove();
+  // the win is in: show it once. Only a win the series' end didn't already give: an opponent who went quiet for a
+  // while and came back to win on the field must not get a "they forfeited, you win" box over this player's loss
+  if(contest&&k==='done'&&NET.goneShown&&!NET.goneDone&&NET.rk.won&&rankWinner()==null){NET.goneDone=true;clearInterval(NET.goneTick);if(w)w.remove();
     afkSign(TR('🏆 對手棄賽，你獲勝！','🏆 Your opponent forfeited: you win!'),rankText()||TR('這場算你贏。','This one is yours.'),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});return}
   if(!g||!playing||NET.seat==null||(contest&&(k==='done'||k==='lostff'||rankWinner()!=null))||NET.goneDone||NET.ffDone||(!contest&&NET.goneDismissed)){
     if(w){w.remove();clearInterval(NET.goneTick)}return}
