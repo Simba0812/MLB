@@ -2763,7 +2763,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='33cea3b17d';
+const BUILD='44d282d119';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3750,7 +3750,30 @@ async function freshBeforeRoom(room){
   if(!(await newerBuild()))return false;
   reloadFresh(room);return true;
 }
+/* ---------- a chime when matchmaking finds someone ---------- */
+// the tap that starts the search unlocks sound for this page, so the chime can play later even from a background tab
+// (a phone that switched apps has stopped the page, so nothing can sound there). The tab title blinks until the page
+// is looked at, an Android phone buzzes, and a computer that allowed it shows a notification.
+let MMAUD=null,MMBLINK=null;
+function mmArm(){
+  try{MMAUD=MMAUD||new (window.AudioContext||window.webkitAudioContext)();if(MMAUD.state==='suspended')MMAUD.resume()}catch(e){}
+  try{if(window.Notification&&Notification.permission==='default'&&matchMedia('(pointer:fine)').matches)Notification.requestPermission().catch(()=>{})}catch(e){}
+}
+function mmChime(){
+  try{const a=MMAUD;if(!a)return;if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
+    [[0,880],[.18,1175],[.36,1568],[.9,880],[1.08,1175],[1.26,1568]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
+      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.45);
+      o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.5)})}catch(e){}
+}
+function mmAlert(){
+  mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  if(!document.hidden)return;
+  try{if(window.Notification&&Notification.permission==='granted'){const n=new Notification(TR('🤝 找到對手了！','🤝 Opponent found!'),{body:TR('60 秒內回到遊戲按「準備開始」。','Come back and press Ready within 60 s.'),tag:'mm'});n.onclick=()=>{window.focus();n.close()}}}catch(e){}
+  clearInterval(MMBLINK);const t0=document.title,msg=TR('🔔 找到對手了！','🔔 Opponent found!');let k=0;
+  MMBLINK=setInterval(()=>{if(!document.hidden||S.screen!=='room'){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000);
+}
 async function quickMatch(kind){
+  mmArm();
   // two players on different builds can never be paired, so get the newest page first
   if(await newerBuild()){if(confirm(TR('網頁有新版本，要先更新嗎？（舊版配不到用新版的玩家）','A newer version of the page is out. Update now? (Older pages can\'t be paired with newer ones.)')))return reloadFresh()}
   const r=await mmScan(kind);
@@ -4504,7 +4527,7 @@ function readyPanel(d){
   const el=$('#rdy');if(!el)return;
   const on=!!(((d.cfg||{}).rnd||(d.cfg||{}).cup)&&NET.seat!=null&&(d.seats||{})[0]&&(d.seats||{})[1]&&!d.state);
   el.hidden=!on;if(!on){closeReady();return}
-  if(!NET.rdySince)NET.rdySince=Date.now();
+  if(!NET.rdySince){NET.rdySince=Date.now();mmAlert()}
   const me=NET.seat,su=d.setup||{},st=i=>(su[i]||{}).ready?'✅ '+TR('已準備','Ready'):'⌛ '+TR('還沒準備','Not ready');
   if(!$('#rdybtn')&&(d.cfg||{}).cup)el.innerHTML=`<h2>🏆 ${TR('兩位選手都到了！','Both players are here!')}</h2>
     <p class="hint" style="margin-top:6px">${TR('⚠ 規則比照排位：進行中離開超過 2 分鐘，或連續 3 次時間到沒有動作，會被判棄賽。兩邊都按「準備開始」就開始選秀。','⚠ Ranked rules: leaving for over 3 minutes, or letting the clock run out 3 turns in a row, forfeits. The draft starts once both press "Ready".')}</p>
