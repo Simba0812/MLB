@@ -2755,7 +2755,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='779da822ec';
+const BUILD='784d3b831c';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3539,8 +3539,10 @@ async function settlePending(){
   if(!d||d.created!==p.pendAt)return lost();   // the room is gone (or its code went to a new room)
   const st=d.seats||{},me=st[0]===a.uid?0:st[1]===a.uid?1:null;if(me==null)return lost();
   const rp=d.rep||{},theirs=rp[1-me]&&rp[1-me].w;let mine=rp[me]&&rp[me].w;
-  // my page closed before it noted the result, but the other one did (a plain report, not a forfeit claim): agree with it
-  if(mine==null&&theirs!=null&&!rp[1-me].ff){const sw=theirs===String(me)&&!!rp[1-me].sw;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw}}});mine=theirs;rp[me]={w:theirs,sw}}catch(e){return null}}
+  // my page closed before it noted the result, but the other one did (a plain report, or their own forfeit: they
+  // gave the series to me, by leaving or by timeouts): agree with it. Without the second case, pressing "Back to the
+  // lobby" on "your opponent forfeited" before this page had noted the win turned it into a loss 20 minutes later.
+  if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const sw=theirs===String(me)&&!!rp[1-me].sw;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw}}});mine=theirs;rp[me]={w:theirs,sw}}catch(e){return null}}
   if(mine==null){
     // the opponent's forfeit claim against me went through (it stands, or their record moved on): final
     if(theirs===String(1-me)&&rp[1-me].ff){if(claimStands(rp[1-me]))return lost();
