@@ -1456,10 +1456,10 @@ const IFW=[['3B',.25],['SS',.3],['2B',.28],['1B',.17]],OFW=[['LF',.33],['CF',.37
 // what the new game board needs from each plate appearance: a short result code and where the ball went
 // (angle from straight center, left negative; distance in feet, 0 = at the wall). Taken only from what the play
 // already decided, never a new random number, so adding them changes no game.
-function paCode(res,otype,err,dp,hbp){
+function paCode(res,otype,err,dp,hbp,sf){
   if(res==='k')return 'K';if(res==='bb')return hbp?'HBP':'BB';if(res==='hr')return 'HR';
   if(res==='s1')return '1B';if(res==='s2')return '2B';if(res==='s3')return '3B';
-  if(err)return 'E';if(dp)return 'DP';return otype==='g'?'GO':'FO';
+  if(err)return 'E';if(dp)return 'DP';if(sf)return 'SF';return otype==='g'?'GO':'FO';
 }
 const IF_ANG={'3B':-34,SS:-13,'2B':13,'1B':34,C:0},OF_ANG={LF:-30,CF:0,RF:30};
 function hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,seed){
@@ -1749,7 +1749,7 @@ function simGame(away,home,ctx){
         const B=nm(h), P=nm(p), spd=((h.spd||27)-27)/3, pb=pbox(dt);
         const before=R[bt];
         // where the ball goes, and whether the fielder there changes the outcome
-        let otype=null,fpos=null,flip='',ifHit=false,dirIx=-1,hrDist=0;const e0=E[dt];let dpF=false,hbpF=false;
+        let otype=null,fpos=null,flip='',ifHit=false,dirIx=-1,hrDist=0;const e0=E[dt];let dpF=false,hbpF=false,sfF=false;
         // a single the infield touches: about 4 in 10 die in the infield (beaten out, the runners hold), the rest
         // get through to the outfield and the runners move as on any single
         if(res==='s1'){const inf=rnd()<.3;fpos=inf?wpick(IFW):wpick(OFW);ifHit=inf&&rnd()<.4;const d=defAt(dt,fpos);
@@ -1842,13 +1842,13 @@ function simGame(away,home,ctx){
               say((rob?TR(`${who} 美技！撲住 ${B} 的強勁滾地球，傳一壘出局。`,`${who} makes a diving stop on ${B}'s hard grounder and throws him out!`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''));}
           } else if(otype==='f'||otype==='l'){
             const liner=otype==='l'; outs++;s.cur.outs++;pb.outs++;
-            if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
+            if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;sfF=true;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
             else say(rob?TR(`${who} 美技！一路狂奔接殺 ${B} 的強勁平飛球。`,`${who} races over and robs ${B} with a running catch!`):liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])));
             if(outs<3&&bases[1]&&!bases[2]&&!liner&&rnd()<.3){bases[2]=bases[1];bases[1]=null}
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
         last=ev[ev.length-1];
-        last.r=paCode(res,otype,E[dt]>e0,dpF,hbpF);last.bat=sid(h.id);last.dt=dt;last.bip=hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,ev.length+String(h.id).length);
+        last.r=paCode(res,otype,E[dt]>e0,dpF,hbpF,sfF);last.bat=sid(h.id);last.dt=dt;last.bip=hitSpot(res,otype,fpos,ifHit,dirIx,hrDist,ev.length+String(h.id).length);
         if(R[bt]>before){last.c=(last.c||'run');last.sc=[...R]}
         last.bo=st[bt].bi+1;   // the batter's spot in the order, shown beside the play
         st[bt].bi=(st[bt].bi+1)%9;
@@ -2158,7 +2158,7 @@ function boardShell(G,res,title,w){
   <div class="bdacts">${teamCtl}<span class="hint" id="pullmsg"></span><span class="bdgrp bdview"><button type="button" class="ghost lubtn" id="bdlub" aria-expanded="${lu}">${lu?'▾':'▸'} ${TR('打線','Lineup')}</button><button type="button" class="ghost" id="bdcol">${col?'▼':'▲'} ${TR('球場','Field')}</button></span></div></div></div>
   <div class="board ${col?'off':''} ${lu?'luon':''}" id="board">
    <section class="bdfd"><div class="ev" id="bdev"></div><svg viewBox="0 0 300 270" aria-hidden="true">${fieldSvg(geo,(PARK_COLOR[lg]||[])[pk])}<g id="bdtr"></g><circle id="bdshd" r="4" fill="#000" opacity="0"/><circle id="bdball" r="5" fill="#fff" stroke="#1d3557" stroke-width="1.5" opacity="0"/></svg></section>
-   <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip hr">HR</span>${TR('全壘打','Home run')}<span class="chip hit">1B</span>${TR('安打','Hit')}<span class="chip bb">BB</span>${TR('保送','Walk')}<span class="chip bb">HBP</span>${TR('觸身','Hit by pitch')}<span class="chip">K</span>${TR('三振','K')}<span class="chip">GO</span>${TR('滾地出局','Ground out')}<span class="chip">FO</span>${TR('飛球出局','Fly out')}<span class="chip dp">DP</span>${TR('雙殺','Double play')}<span class="chip err">E</span>${TR('失誤上壘','Reached on error')}</div><div class="rows" id="bdlu"></div></section>
+   <section class="bdlu"><h4><span id="bdluh"></span><span id="bdlut"></span></h4><div class="bdkey"><span class="chip hr">HR</span>${TR('全壘打','Home run')}<span class="chip hit">1B</span>${TR('安打','Hit')}<span class="chip bb">BB</span>${TR('保送','Walk')}<span class="chip bb">HBP</span>${TR('觸身','Hit by pitch')}<span class="chip">K</span>${TR('三振','K')}<span class="chip">GO</span>${TR('滾地出局','Ground out')}<span class="chip">FO</span>${TR('飛球出局','Fly out')}<span class="chip">SF</span>${TR('高飛犧牲打','Sac fly')}<span class="chip dp">DP</span>${TR('雙殺','Double play')}<span class="chip err">E</span>${TR('失誤上壘','Reached on error')}</div><div class="rows" id="bdlu"></div></section>
    <section class="bdpc"><h4>${TR('投手','Pitcher')}</h4><div class="nm" id="bdpn"></div><div class="gr" id="bdpt"></div><div class="gr" id="bdps"></div></section>
   </div>
   <div id="decide"></div>
@@ -2232,7 +2232,7 @@ function boardPaint(e){
   // the batter due up next is lit; the one who just batted gets the pop on his new result
   const cur=BD.next[bt],fl=e&&e.dt===1-bt?e.bo-1:-1,rows=BD.rows[bt];
   $('#bdluh').textContent=TR(`${tmName} 打線 · 今日`,`${tmName} lineup · today`);
-  const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','HBP','SAC'].includes(x)).length,0);
+  const hits=rows.reduce((a,r)=>a+r.res.filter(x=>['1B','2B','3B','HR'].includes(x)).length,0),ab=rows.reduce((a,r)=>a+r.res.filter(x=>!['BB','HBP','SAC','SF'].includes(x)).length,0);
   $('#bdlut').textContent=TR(`${hits} 安 / ${ab} 打數`,`${hits}-for-${ab}`);
   $('#bdlu').innerHTML=rows.map((r,k)=>`<div class="r ${k===cur?'on':''} ${k===fl?'fl':''}"><span class="o">${k+1}</span><span class="p">${r.pos}</span><span class="n">${r.ph?'🔁 ':''}${esc(r.n)}</span><span class="res">${r.res.map(x=>`<span class="chip ${bdCls(x)}">${x}</span>`).join('')}</span></div>`).join('');
   // a hit's exit velocity and launch angle stay up until the next plate appearance (or the inning ends)
@@ -2762,7 +2762,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='bedbd6893f';
+const BUILD='87838c99be';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
