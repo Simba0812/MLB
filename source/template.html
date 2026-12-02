@@ -2946,7 +2946,7 @@ async function claimCup(){
   if(!(oppGone()==='left'||Date.now()-NET.opp.seen>GONE_MS)||(NET.doc.rep||{})[me]){NET.ffAuto=false;return}
   const su=(NET.doc.setup||{})[1-me]||{};
   await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,r)));
-  clearDecTimers();clearTimeout(timer);NET.goneDone=true;{const gw=$('#gonewrap');if(gw)gw.remove()}
+  clearDecTimers();clearTimeout(timer);NET.goneDone=true;{const gw=$('#gonewrap');if(gw)gw.remove()}histForfeit(me);
   afkSign(TR('🏆 對手棄賽','🏆 Your opponent forfeited'),TR(`${esc((S.teams[1-me]||{}).name||'')} 離線超過 2 分鐘，判你獲勝，晉級！`,`${esc((S.teams[1-me]||{}).name||'')} has been gone over 3 minutes: the series is yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
 }
 // a cup series that ended on the field: each player notes the winner for the organizer's list
@@ -3018,16 +3018,18 @@ async function histSync(){
   }
   if(S.screen==='home'){const el=$('#histbox');if(el)el.innerHTML=histPanel()}
 }
-function saveHistory(champ,w){
+// ff: the series ended by a forfeit (someone left, timed out or went quiet); only the games played to the end count
+function saveHistory(champ,w,ff){
   if(!S.series||(NET.on&&NET.seat==null))return;
   const id=String(S.series.id||''),h=histGet();if(!id||h.some(x=>x.id===id))return;
-  const n=S.series.games.length;
+  const n=ff?(S.game?S.game.gnum+(S.game.finished?1:0):0):S.series.games.length;if(ff)w=winsThrough(n);
   const games=[...Array(n)].map((_,g)=>{const r=gameResult(g);return r.away.i===0?[r.R[0],r.R[1]]:[r.R[1],r.R[0]]});
-  let mvpTxt='';try{mvpTxt=seriesMvp(seriesStats(n),champ)}catch(e){}
+  let mvpTxt='';if(n)try{mvpTxt=seriesMvp(seriesStats(n),champ)}catch(e){}
   const me=S.ai?1-S.ai.seat:NET.on?NET.seat:null;
-  h.unshift({id,t:Date.now(),kind:gameKind(),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt});
+  h.unshift({id,t:Date.now(),kind:gameKind(),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt,...(ff?{ff:true}:{})});
   histPut(h.slice(0,HIST_MAX),true);
 }
+const histForfeit=winner=>{try{saveHistory(winner,null,true)}catch(e){console.error(e)}};
 function histPanel(){
   const h=histGet();
   if(!h.length)return `<section class="panel hist"><h2>📜 ${TR('最近對戰','Recent matches')}</h2><p class="hint" style="margin-top:4px">${TR(`還沒有紀錄。打完一場（單場或系列賽）就會出現在這裡，保留最近 ${HIST_MAX} 場${histUid()?'，跟著你的帳號':''}。`,`Nothing yet. Finish a game or series and it shows up here (last ${HIST_MAX}).`)}</p></section>`;
@@ -3036,7 +3038,7 @@ function histPanel(){
   return `<section class="panel hist"><h2>📜 ${TR('最近對戰','Recent matches')}</h2><p class="hint" style="margin-top:4px">${TR(histUid()?`最近 ${HIST_MAX} 場對戰（單場或系列賽），跟著你的帳號，換裝置也看得到。點一下看細節。`:`最近 ${HIST_MAX} 場對戰（單場或系列賽），存在這台裝置上；登入後會跟著帳號。點一下看細節。`,histUid()?`Your last ${HIST_MAX} matches, kept on your account. Tap one for details.`:`Your last ${HIST_MAX} matches on this device; sign in to keep them on your account. Tap one for details.`)}</p>
    ${h.map(x=>{const one=x.mode==='single'&&x.games.length===1,res=x.me==null?'':x.champ===x.me?`<span class="hw">${TR('勝','W')}</span>`:`<span class="hl">${TR('敗','L')}</span>`;
      const nm2=i=>`<span class="${i?'tb':'ta'}">${esc(x.names[i]||'')}</span>`;
-     return `<details class="hrow"><summary>${res}<span class="hmeta">${when(x.t)} · ${KIND[x.kind]||''} · ${x.lg==='CPBL'?TR('中職','CPBL'):'MLB'} · ${MODEZH[x.mode]||''}</span><span class="hsc">${nm2(0)} <b class="mono">${one?x.games[0][0]:x.w[0]}：${one?x.games[0][1]:x.w[1]}</b> ${nm2(1)}</span></summary>
+     return `<details class="hrow"><summary>${res}<span class="hmeta">${when(x.t)} · ${KIND[x.kind]||''}${x.ff?` · ${x.champ===x.me?TR('對手棄賽','Opponent forfeited'):TR('棄賽','Forfeited')}`:''} · ${x.lg==='CPBL'?TR('中職','CPBL'):'MLB'} · ${MODEZH[x.mode]||''}</span><span class="hsc">${nm2(0)} <b class="mono">${one?x.games[0][0]:x.w[0]}：${one?x.games[0][1]:x.w[1]}</b> ${nm2(1)}</span></summary>
        <div class="hdet">${one?'':`<span class="mono">${x.games.map((g,i)=>`G${i+1} ${g[0]}:${g[1]}`).join('　')}</span>`}${x.mvp?`<div>🏅 ${one?'MVP':TR('系列賽 MVP','Series MVP')}　${esc(x.mvp)}</div>`:''}</div></details>`}).join('')}</section>`;
 }
 const COUNTED=new Set();
@@ -3159,6 +3161,7 @@ async function forfeitCore(){
     NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(o),ff:true}}};
   }
   try{const code=NET.code,p=await loadProfile();if(p&&p.pend===code)await applyRanked(p,false);await loadProfile()}catch(e){}
+  histForfeit(o);
 }
 async function selfForfeit(){
   NET.ffDone=true;const me=NET.seat,o=1-me,rp=(NET.doc&&NET.doc.rep)||{};
@@ -3169,6 +3172,7 @@ async function selfForfeit(){
   }
   // the loss was booked when the draft started; clearing the pending series is all that is left
   try{const code=NET.code,p=await loadProfile();if(p&&p.pend===code)await applyRanked(p,false);await loadProfile()}catch(e){}
+  histForfeit(o);
   clearDecTimers();clearTimeout(timer);detachRoom();
   afkSign(TR('⛔ 已判定放棄比賽','⛔ Series forfeited'),TR(`你連續 ${AFK_MAX} 次沒有動作，${isCup()?'這場盃賽':'這場排位'}判定你放棄，算輸。`,`${AFK_MAX} turns in a row with no move: this ranked series counts as a loss.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();S.screen='home';render()});
 }
@@ -3176,7 +3180,7 @@ async function selfForfeit(){
 function oppForfeitSign(d){
   if(!(isRanked()||isCup())||NET.seat==null||NET.oppFfShown)return;const o=1-NET.seat,r=(d.rep||{})[o];
   if(!r||!r.ff||r.w!==String(NET.seat))return;
-  NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);
+  NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);histForfeit(NET.seat);
   afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開或連續 ${AFK_MAX} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
 }
 function afkWatch(){
@@ -3590,7 +3594,7 @@ async function rankCheck(){
   // the opponent claimed a forfeit win of their own and it was credited: I was the one judged gone
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
-    NET.rk={...NET.rk,state:'lostff'};return showRank()}
+    NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
   if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const sw=rankWinner()!=null&&swept();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
@@ -3608,6 +3612,7 @@ async function rankCheck(){
     if(!p||p.pend!==NET.code)return;
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
+    if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
     if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&r2[0].sw&&r2[1].sw){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
