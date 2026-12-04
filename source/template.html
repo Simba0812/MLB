@@ -200,6 +200,8 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .dexnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dexsub{font-size:12px;color:var(--dim)}
 .dexsub .pos{font-size:11px}
+.dexgame{font-size:12px;color:var(--navy);font-weight:700}
+.dexgame .few{font-style:normal;font-weight:400;color:var(--dim)}
 .dexkey{flex:none;display:flex;gap:10px;font-size:12px;color:var(--dim);font-family:var(--mono)}
 .dexkey b{color:var(--navy)}
 @media (max-width:600px){.dexctl select{font-size:14px;padding:6px 4px}.dexkey{flex-direction:column;gap:0;text-align:right;font-size:11px}.dexkey span:nth-child(3){display:none}}
@@ -1114,7 +1116,26 @@ function dexKey(p){
 const DEX_SORT={ovr:[TR('評價','Rating'),p=>-ovr(p)],
   bat:[TR('OPS／防禦率','OPS / ERA'),p=>p.type==='H'?-num(p.ops):9+(num(p.era)??99)],
   pow:[TR('全壘打／三振','HR / SO'),p=>-(p.type==='H'?p.hr:p.so)],
-  age:[TR('年紀小','Youngest'),p=>p.age||99]};
+  age:[TR('年紀小','Youngest'),p=>p.age||99],
+  game:[TR('遊戲內 OPS／防禦率','In-game OPS / ERA'),p=>{const g=pstOf(p);if(!g)return 2e6;
+    if(p.type==='H')return g.qb?-g.ops:1e6-g.pa;return g.qp?9+g.era:1e6-g.o}]};
+// one line under the name: how he has done in everyone's games
+function dexGame(p){
+  const g=pstOf(p);if(!g)return '';const few=`<i class="few">${TR(' 樣本少',' small sample')}</i>`;
+  if(p.type==='H')return g.pa?`<span class="dexgame" title="${TR('遊戲內成績','In-game')}">🎮 ${f3n(g.avg)} · OPS ${f3n(g.ops)} · ${TR(`${g.pa} 打席`,`${g.pa} PA`)}${g.qb?'':few}</span>`:'';
+  return g.o?`<span class="dexgame" title="${TR('遊戲內成績','In-game')}">🎮 ${TR('防禦率','ERA')} ${g.era.toFixed(2)} · WHIP ${g.whip.toFixed(2)} · ${TR(`${Math.floor(g.o/3)} 局`,`${Math.floor(g.o/3)} IP`)}${g.qp?'':few}</span>`:'';
+}
+// the block on a player's page
+function dexGameBlock(p){
+  const c=PST[S.league];if(!c)return '';
+  const head=`<div class="statlabel">🎮 ${TR('遊戲內成績（所有玩家的比賽合計）','In-game numbers (everyone\'s games added up)')}</div>`;
+  if(!c.d)return head+`<p class="hint" style="margin:0">${TR('目前讀不到遊戲內成績。','The in-game numbers can\'t be read right now.')}</p>`;
+  const g=pstOf(p),hit=p.type==='H',pit=p.type==='P'||p.twp;
+  if(!g||(!g.pa&&!g.o))return head+`<p class="hint" style="margin:0">${TR('還沒有人用他打過比賽。','Nobody has played a game with him yet.')}</p>`;
+  const few=n=>`<p class="hint" style="margin:0">${TR(`樣本還少（${n}），數字參考就好。`,`A small sample so far (${n}); take it lightly.`)}</p>`;
+  return head+(hit&&g.pa?`<div class="stats">${statBox(g.g,TR('出賽','G'))}${statBox(g.pa,TR('打席','PA'))}${statBox(f3n(g.avg),TR('打擊率','AVG'))}${statBox(f3n(g.ops),'OPS')}</div>${g.qb?'':few(TR(`未滿 ${PST_MIN.pa} 打席`,`under ${PST_MIN.pa} PA`))}`:'')
+    +(pit&&g.o?`<div class="stats">${statBox(g.pg,TR('出賽','G'))}${statBox(ipTxt(g.o),TR('局數','IP'))}${statBox(g.era.toFixed(2),TR('防禦率','ERA'))}${statBox(g.whip.toFixed(2),'WHIP')}</div>${g.qp?'':few(TR(`未滿 ${PST_MIN.o/3} 局`,`under ${PST_MIN.o/3} IP`))}`:'');
+}
 function dexList(){
   const f=DEX.f,q=f.q.trim().toLowerCase();
   let a=POOL.filter(p=>(f.k==='all'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
@@ -1122,12 +1143,13 @@ function dexList(){
   const key=DEX_SORT[f.s][1];a=a.map(p=>[key(p),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
   const shown=a.slice(0,DEX.n);
   return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
-   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${esc(nm(p))}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span></span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
+   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${esc(nm(p))}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
    ${a.length>shown.length?`<button class="ghost" id="dexmore" style="align-self:center">${TR(`再顯示 ${Math.min(100,a.length-shown.length)} 位`,`Show ${Math.min(100,a.length-shown.length)} more`)}</button>`:''}`;
 }
 function dexDetail(p){
   return `<div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
    <div class="meta">${p.alt&&p.alt.length?`<span>${TR('主守位','Main')}</span>`:''}<span class="pos">${p.twp?'DH ＋ SP':p.pos}</span><span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}${p.alt&&p.alt.length&&playedAt(p,p.pos)?` ${playedAt(p,p.pos)}${p.pinn?TR(' 局',' inn'):TR(' 場',' G')}`:''}</span>${p.alt&&p.alt.length?`<span>${TR('副守位 ','also plays ')}${p.alt.map(k=>`<span class="pos">${k}</span> ${p.pinn?p.pinn[k]+TR(' 局',' inn'):p.poss[k]+TR(' 場',' G')}${p.defAt&&p.defAt[k]!=null?TR(`（守備 ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)}）`,` (fielding ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)})`):''}`).join(' ')}</span>`:''}<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}</div>
+   ${dexGameBlock(p)}
    ${p.type==='H'?hitterStats(p):pitcherStats(p)}
    ${p.twp?pitcherStats({...p.twp},TR('投手成績','Pitching')):''}`;
 }
@@ -1162,15 +1184,16 @@ function openDex(){
   w.innerHTML=`<div class="card dexcard" role="dialog" aria-modal="true" aria-label="${TR('球員圖鑑','Player guide')}"><button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
    <h2>📖 ${TR('球員圖鑑','Player guide')}</h2>
    ${lgs.length>1?`<div class="seg" role="group" aria-label="${TR('聯盟','League')}" style="align-self:flex-start">${lgs.map(k=>`<button data-dexlg="${k}" aria-pressed="${S.league===k}">${k==='MLB'?TR('大聯盟','MLB'):TR('中華職棒','CPBL')}</button>`).join('')}</div>`:''}
-   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}</p>
+   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}${window.OFFLINE?'':TR(`🎮 是所有玩家比賽的合計，從 12/4 開始累積；打者滿 ${PST_MIN.pa} 打席、投手滿 ${PST_MIN.o/3} 局才算樣本夠。防禦率用失分算（模擬不分自責分）。`,` 🎮 lines add up everyone's games since Dec 4; ${PST_MIN.pa} PA for a hitter or ${PST_MIN.o/3} IP for a pitcher before it means much. ERA counts all runs (the games don't split earned runs).`)}</p>
    <div id="dexbody" style="display:flex;flex-direction:column;gap:10px"></div></div>`;
   document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
   w.querySelectorAll('[data-dexlg]').forEach(b=>b.onclick=()=>{if(S.league===b.dataset.dexlg)return;setLeague(b.dataset.dexlg);
-    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all'});dexPaint()});
+    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all'});dexPaint();dexLoad()});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(!b)return;const p=POOL.find(x=>String(x.id)===b.dataset.dex);if(!p)return;
     DEX.y=w.querySelector('.card').scrollTop;DEX.p=p;dexPaint();w.querySelector('.card').scrollTo(0,0)});
-  dexPaint();$('#pvx').focus();
+  dexPaint();$('#pvx').focus();dexLoad();
 }
+function dexLoad(){const lg=S.league;loadPst(lg).then(()=>{if(DEX&&S.league===lg&&$('#dexbody'))dexPaint()})}
 // closing the guide: back to the league the page was on, with its roster sizes as they were
 function dexDone(){if(!DEX)return;const d=DEX;DEX=null;if(S.league!==d.lg){setLeague(d.lg);Object.assign(S.slots,d.slots)}}
 /* ---------- moving a drafted hitter by hand: only to a spot he can play (his positions, DH, bench) ---------- */
@@ -3133,7 +3156,37 @@ const COUNTED=new Set();
 function countGame(){
   if(!S.series||!S.game||(NET.on&&NET.seat!==0))return;
   const k=(S.series.id||'')+'/'+S.game.gnum;if(COUNTED.has(k))return;COUNTED.add(k);bump('games',gameKind());
+  try{pushPst(S.game.res)}catch(e){console.warn('pstats',e)}
 }
+/* ---------- in-game numbers for every player, summed over everyone's games (one document per league: pstats/MLB, pstats/CPBL) ----------
+   per player id — hitting: g games, ab, h hits, tb total bases, bb walks; pitching: pg games, o outs, ph hits, pb walks, r runs.
+   counted once per game, on the same device as the game counter above */
+function pushPst(res){
+  if(!NET.pst||!res||!res.box)return;
+  const o={},add=(k,f,v)=>{if(!v)return;const a=o[k]||(o[k]={});a[f]=(a[f]||0)+v};
+  res.box.forEach(b=>{
+    b.bat.forEach(x=>{const k=String(x.h.id);if(!(o[k]&&o[k].g))add(k,'g',1);add(k,'ab',x.ab);add(k,'h',x.hits);add(k,'tb',x.hits+(x.d2||0)+2*(x.d3||0)+3*x.hr);add(k,'bb',x.bb)});
+    b.pit.forEach(x=>{const k=String(x.p.id);if(!(o[k]&&o[k].pg))add(k,'pg',1);add(k,'o',x.outs);add(k,'ph',x.h);add(k,'pb',x.bb);add(k,'r',x.r)});
+  });
+  if(Object.keys(o).length)NET.pst(S.league,o);
+}
+// read once per league every 5 minutes; null when it can't be read (offline page, no connection)
+const PST={};
+async function loadPst(lg){
+  if(!NET.db||window.OFFLINE)return null;const c=PST[lg];if(c&&Date.now()-c.at<300000)return c.d;
+  let d=null;try{const x=await NET.db.doc('pstats/'+lg).get();d=x.exists?x.data():{}}catch(e){}
+  PST[lg]={at:Date.now(),d};return d;
+}
+// in-game line for one player (null: never played); q = enough of a sample to read anything into it
+const PST_MIN={pa:30,o:30};
+function pstOf(p){
+  const c=PST[S.league],x=c&&c.d&&c.d[String(p.id)];if(!x)return null;
+  const ab=x.ab||0,bb=x.bb||0,pa=ab+bb,h=x.h||0,o=x.o||0;
+  return {g:x.g||0,pa,avg:ab?h/ab:null,ops:ab?(h+bb)/pa+(x.tb||0)/ab:null,qb:pa>=PST_MIN.pa,
+    pg:x.pg||0,o,era:o?(x.r||0)*27/o:null,whip:o?((x.ph||0)+(x.pb||0))*3/o:null,qp:o>=PST_MIN.o};
+}
+const f3n=v=>v==null?'—':v.toFixed(3).replace(/^0/,'');
+const ipTxt=o=>`${Math.floor(o/3)}.${o%3}`;
 async function statLine(){
   const el=$('#statline');if(!el||!NET.bump)return;
   try{if(!STAT_CACHE||Date.now()-STAT_CACHE.at>300000){const [a,t]=await Promise.all([NET.db.doc('stats/all').get(),NET.db.doc('stats/'+dayKey()).get()]);
@@ -4136,6 +4189,8 @@ async function firebaseBackend(cfg){
     onSnapshot:(next,onErr)=>r.onSnapshot(x=>next(wrap(x)),e=>onErr&&onErr(err(e)))}}};
   // play statistics: add one to each named counter (firestore.rules allows exactly that)
   NET.del=()=>fb.firestore.FieldValue.delete();NET.now=()=>fb.firestore.FieldValue.serverTimestamp();
+  NET.pst=(lg,o)=>{const inc=fb.firestore.FieldValue.increment,d={};for(const k in o){d[k]={};for(const f in o[k])d[k][f]=inc(o[k][f])}
+    return fs.doc('pstats/'+lg).set(d,{merge:true}).catch(e=>console.warn('pstats',e&&e.code))};
   NET.bump=(path,keys)=>{const o={};keys.forEach(k=>o[k]=fb.firestore.FieldValue.increment(1));return fs.doc(path).set(o,{merge:true}).then(()=>true,e=>{console.warn('stats',e&&e.code);return false})};
   // accounts: a visitor plays on an anonymous account; signing up or in with Google turns that same
   // account permanent (so a ranked record carries over), or switches to an existing one. The page reloads
