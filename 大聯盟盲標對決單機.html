@@ -1191,11 +1191,9 @@ function dexDetail(p){
 }
 /* ---------- 🔥 hot this week: players rated 85 or under who did best in everyone's games this week ---------- */
 const HOT_OVR=85,HOT_MIN={pa:50,o:45},HOT_N=10;
-const hotWeek=()=>DEX.hw==='last'?Date.now()-7*864e5:Date.now();
 function hotBoard(){
-  const t=hotWeek(),c=PST[S.league+'_'+weekKey(t)];
-  const seg=`<div class="seg" role="group" aria-label="${TR('週','Week')}">${[['now',TR('本週','This week')],['last',TR('上週','Last week')]].map(([k,l])=>`<button data-hw="${k}" aria-pressed="${(DEX.hw||'now')===k}">${l}</button>`).join('')}</div>`;
-  const head=`${seg}<p class="hint" style="margin:0">${TR(`${weekSpan(t)}（週一到週日），所有玩家的比賽合計。只算評價 ${HOT_OVR} 以下的球員：打者滿 ${HOT_MIN.pa} 打席依 OPS 排，投手滿 ${HOT_MIN.o/3} 局依防禦率排；打得越久越可信，樣本少的排名會往平均拉。`,`${weekSpan(t)} (Monday to Sunday), everyone's games added up. Players rated ${HOT_OVR} or under only: hitters with ${HOT_MIN.pa}+ PA by OPS, pitchers with ${HOT_MIN.o/3}+ IP by ERA; a small sample is pulled toward average when ranking.`)}</p>`;
+  const t=Date.now(),c=PST[S.league+'_'+weekKey(t)];
+  const head=`<p class="hint" style="margin:0">${TR(`${weekSpan(t)}（週一到週日），所有玩家的比賽合計。只算評價 ${HOT_OVR} 以下的球員：打者滿 ${HOT_MIN.pa} 打席依 OPS 排，投手滿 ${HOT_MIN.o/3} 局依防禦率排；打得越久越可信，樣本少的排名會往平均拉。`,`${weekSpan(t)} (Monday to Sunday), everyone's games added up. Players rated ${HOT_OVR} or under only: hitters with ${HOT_MIN.pa}+ PA by OPS, pitchers with ${HOT_MIN.o/3}+ IP by ERA; a small sample is pulled toward average when ranking.`)}</p>`;
   if(!c)return head+`<p class="hint">${TR('讀取中…','Loading…')}</p>`;
   if(!c.d)return head+`<p class="hint">${TR('目前讀不到全體玩家的數據。','Everyone\'s numbers can\'t be read right now.')}</p>`;
   const rows=Object.keys(c.d).map(id=>[BYID.get(id)??BYID.get(Number(id)),pstOf({id},c.d)]).filter(([p,g])=>p&&g&&!p.yr&&POOL.includes(p)&&ovr(p)<=HOT_OVR);
@@ -1224,8 +1222,7 @@ function dexPaint(){
      <select id="dext" aria-label="${TR('球隊','Team')}"><option value="all">${TR('所有球隊','All teams')}</option>${teams.map(t=>`<option value="${esc(t)}" ${f.t===t?'selected':''}>${esc(TR(TEAMZH[t]||t,TEAM_EN[t]||t))}</option>`).join('')}</select>
      <select id="dexs" aria-label="${TR('排序','Sort')}">${Object.entries(DEX_SORT).map(([k,v])=>`<option value="${k}" ${f.s===k?'selected':''}>${TR('排序：','Sort: ')}${v[0]}</option>`).join('')}</select>
     </div></div><div id="dexres" style="display:flex;flex-direction:column;gap:8px">${f.k==='HOT'?'':dexList()}</div>`;
-  if(f.k==='HOT'){$('#dexq').closest('.dexctl').querySelectorAll('#dexq,.row').forEach(x=>x.hidden=true);$('#dexres').innerHTML=hotBoard();
-    body.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>{DEX.hw=b.dataset.hw;dexPaint();dexLoad()})}
+  if(f.k==='HOT'){$('#dexq').closest('.dexctl').querySelectorAll('#dexq,.row').forEach(x=>x.hidden=true);$('#dexres').innerHTML=hotBoard()}
   const again=()=>{DEX.n=100;$('#dexres').innerHTML=dexList();bindRes()};
   const bindRes=()=>{if($('#dexmore'))$('#dexmore').onclick=()=>{DEX.n+=100;$('#dexres').innerHTML=dexList();bindRes()}};
   bindRes();
@@ -1252,7 +1249,7 @@ function openDex(){
     DEX.y=w.querySelector('.card').scrollTop;DEX.p=p;dexPaint();w.querySelector('.card').scrollTo(0,0)});
   dexPaint();$('#pvx').focus();dexLoad();
 }
-function dexLoad(){const lg=S.league;Promise.all([loadMine(lg),DEX&&DEX.f.k==='HOT'?loadPst(lg+'_'+weekKey(hotWeek())):null]).then(()=>{if(DEX&&S.league===lg&&$('#dexbody'))dexPaint()})}
+function dexLoad(){const lg=S.league;Promise.all([loadMine(lg),DEX&&DEX.f.k==='HOT'?loadPst(lg+'_'+weekKey()):null]).then(()=>{if(DEX&&S.league===lg&&$('#dexbody'))dexPaint()})}
 // closing the guide: back to the league the page was on, with its roster sizes as they were
 function dexDone(){if(!DEX)return;const d=DEX;DEX=null;if(S.league!==d.lg){setLeague(d.lg);Object.assign(S.slots,d.slots)}}
 /* ---------- moving a drafted hitter by hand: only to a spot he can play (his positions, DH, bench) ---------- */
@@ -2927,7 +2924,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='0ca03ae164';
+const BUILD='e672a356c4';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3240,7 +3237,7 @@ function pushPst(res){
   });
   if(Object.keys(o).length){NET.pst(S.league,o);NET.pst(S.league+'_'+weekKey(),o)}
 }
-// weeks run Monday to Sunday, Taiwan time; the key is the ISO week, like 2026w49
+// weeks run Monday to Sunday, Taiwan time; the board shows the current week only; the key is the ISO week, like 2026w49
 function weekKey(t){const d=new Date((t??Date.now())+8*36e5),day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day+3);
   const y=d.getUTCFullYear(),j=new Date(Date.UTC(y,0,4));return y+'w'+String(1+Math.round(((d-j)/864e5-3+((j.getUTCDay()+6)%7))/7)).padStart(2,'0')}
 // Monday and Sunday of the week holding time t, as "12/1–12/7"
