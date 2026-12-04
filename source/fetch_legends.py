@@ -114,9 +114,38 @@ def season(y):
         d = json.load(open(raw, encoding='utf-8'))
         H, P = [hitter(r) for r in d['H']], [pitcher(r) for r in d['P']]
         names = {e['n'] for e in LIST if e['y'] == y}
-        json.dump(dict(then=then_base(H, P), H=[h for h in H if h['n'] in names], P=[p for p in P if p['n'] in names]),
+        LH = [dict(h, pr=season_pr(H, h, False)) for h in H if h['n'] in names and h['pa'] > 0]
+        LP = [dict(p, pr=season_pr(P, p, True)) for p in P if p['n'] in names and role(p)]
+        json.dump(dict(then=then_base(H, P), H=LH, P=LP),
                   open(path, 'w', encoding='utf-8'), ensure_ascii=False)
     return json.load(open(path, encoding='utf-8'))
+
+
+# the card's PR boxes for a legend: his rank among that season's players, cut and grouped the way the
+# game groups today's pool (hitters with 60 PA; starters vs starters, relievers vs relievers)
+HPR = dict(avg=lambda h: h['avg'], obp=lambda h: h['obp'], slg=lambda h: h['slg'], ops=lambda h: h['ops'], hr=lambda h: h['hr'],
+           rbi=lambda h: h['rbi'], sb=lambda h: h['sb'], kr=lambda h: -h['so'] / h['pa'], opsp=lambda h: h['opsp'], iso=lambda h: h['slg'] - h['avg'])
+PPR = dict(era=lambda p: -p['era'], ip=lambda p: p['outs'], w=lambda p: p['w'], so=lambda p: p['so'], whip=lambda p: -p['whip'],
+           kr=lambda p: p['so'] / p['bf'], bbr=lambda p: -p['bb'] / p['bf'], fip=lambda p: -(p['fip'] or 0), erap=lambda p: p['erap'])
+
+
+def season_pr(rows, s, pit):
+    if pit:
+        group = [p for p in rows if role(p) and p['bf'] > 0 and (role(p) == 'SP') == (role(s) == 'SP')]
+        keys = PPR
+    else:
+        group = [h for h in rows if h['pa'] >= 60]
+        keys = HPR
+    out = {}
+    for k, f in keys.items():
+        v = f(s)
+        a = [f(x) for x in group]
+        a = [x for x in a if x == x]  # drop NaN (ERA+ of a pitcher with no innings)
+        if v != v or not a:
+            continue
+        lt, le = sum(x < v for x in a), sum(x <= v for x in a)
+        out[k] = max(0, min(100, round((lt + le) / 2 / len(a) * 100)))  # same formula as prOf; lower-is-better stats are negated above
+    return out
 
 
 def role(p):
@@ -220,7 +249,7 @@ for e in LIST:
         side = 'h'
     p['r'] = {**r, **{k: r[k] * now[side][k] / then[side][k] for k in KEYS if then[side][k] > 0}}
     p['rk'], p['rbb'] = round(r['k'], 4), round(r['bb'], 4)  # as played, for the card; r is on today's footing
-    p.update(yr=e['y'], legend=True)
+    p.update(yr=e['y'], legend=True, pr=s['pr'])
     out.append(p)
     print(f"{p['n']:<4}{e['y']} {e['pos']:<3} {p['t']:<8} " + (
         f"ERA {p['era']} FIP {p['fip']}  league {then['pb']:.2f} -> rated {p['nera']:.2f} (today {now['pb']:.2f})" if pit else
