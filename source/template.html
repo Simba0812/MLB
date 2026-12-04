@@ -1049,11 +1049,14 @@ const LEGEND=`<span class="legend"><span><i style="border-color:#c99a1e"></i>PR9
 // a legend's old season line isn't ranked against today's players
 const prP=(p,...a)=>p&&p.yr?null:prOf(...a);
 const rf=(v,d=0)=>v==null?'—':(+v).toFixed(d);
-function rebasHit(p){return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">
+// a legend's season comes from the CPBL site, which has OPS+ / ISO and FIP / ERA+ but none of Rebas's other numbers
+const OFFICIAL=()=>`<div class="statlabel">${TR('中職官網 進階數據','CPBL.com.tw advanced')}</div><div class="stats">`;
+function rebasHit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.opsp),'OPS+',1)+statBox(f3(p.iso),'ISO',1)+'</div>';return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">
    ${statBox(f3(p.woba),'wOBA',1,prP(p,'H','woba',p.woba))}${statBox(rf(p.wrc),'wRC+',1,prP(p,'H','wrc',p.wrc))}${statBox(rf(p.opsp),'OPS+',1,prP(p,'H','opsp',p.opsp))}${statBox(f3(p.iso),'ISO',1,prP(p,'H','iso',p.iso))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prP(p,'H','whiff',p.whiff,1))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
-function rebasPit(p){return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">${statBox('—',TR('直球均速：中職未公開','Fastball velo: not public in CPBL'),1,null,'wide')}
+function rebasPit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.fip,2),'FIP',1)+statBox(rf(p.erap),'ERA+',1)+'</div>';return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">${statBox('—',TR('直球均速：中職未公開','Fastball velo: not public in CPBL'),1,null,'wide')}
    ${statBox(rf(p.fip,2),'FIP',1,prP(p,'P','fip',p.fip,1))}${statBox(rf(p.erap),'ERA+',1,prP(p,'P','erap',p.erap))}${statBox(rf(p.opsp),TR('被 OPS+','opp OPS+'),1,prP(p,'P','opsp',p.opsp,1))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prP(p,'P','whiff',p.whiff))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
 function defBlock(p){
+  if(p.yr)return `<div class="statlabel">${TR('守備','Defense')}</div><div class="stats">${statBox('—',TR('當年沒有守備數據，以平均守備計','No fielding data for that season: rated as average'),1,null,'wide')}</div>`;
   const box=p.pos==='DH'?statBox('—',TR('指定打擊不守備','DH: no fielding'),1)
     :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prP(p,'H','frm',p.frm))
     :S.league==='CPBL'?statBox(rf(p.uzr,1),'UZR',1,prP(p,'H','uzr',p.uzr))
@@ -1067,14 +1070,14 @@ const lgLabel=p=>p&&p.yr?TR(`${p.yr} 中職例行賽（當年成績）`,`${p.yr}
 const legendNote=p=>p&&p.yr?`<div class="lgdnote">🌟 ${TR(`傳奇球員 · ${p.yr} 年`,`Legend · ${p.yr}`)}<span>${TR(`下方是 ${p.yr} 年的原始成績；評價和比賽模擬已換算成現在的聯盟環境（那年打高投低的話，數字會打折）。`,`The numbers below are his ${p.yr} season as played; his rating and the games put him in today's league (a hitter-friendly year counts for less).`)}</span></div>`:'';
 function hitterStatsBase(p){
   return `<div class="statlabel">${lgLabel(p)}${LEGEND}</div><div class="stats">
-   ${statBox(p.avg,TR('打擊率','AVG'),0,T('H','avg',p))}${statBox(p.obp,TR('上壘率','OBP'),0,T('H','obp',p))}${statBox(p.slg,TR('長打率','SLG'),0,T('H','slg',p))}${statBox(p.ops,'OPS',0,T('H','ops',p))}${statBox(p.hr,TR('全壘打','HR'),0,T('H','hr',p))}${statBox(p.rbi,TR('打點','RBI'),0,T('H','rbi',p))}${statBox(p.sb,TR('盜壘','SB'),0,T('H','sb',p))}${statBox(pct(p.r.k),TR('三振率','K%'),0,T('H','kr',p,1))}${statBox(p.pa,TR('打席','PA'))}</div>
+   ${statBox(p.avg,TR('打擊率','AVG'),0,T('H','avg',p))}${statBox(p.obp,TR('上壘率','OBP'),0,T('H','obp',p))}${statBox(p.slg,TR('長打率','SLG'),0,T('H','slg',p))}${statBox(p.ops,'OPS',0,T('H','ops',p))}${statBox(p.hr,TR('全壘打','HR'),0,T('H','hr',p))}${statBox(p.rbi,TR('打點','RBI'),0,T('H','rbi',p))}${statBox(p.sb,TR('盜壘','SB'),0,T('H','sb',p))}${statBox(pct(p.rk??p.r.k),TR('三振率','K%'),0,T('H','kr',p,1))}${statBox(p.pa,TR('打席','PA'))}</div>
    ${S.league==='CPBL'?rebasHit(p):`<div class="statlabel">Baseball Savant${LEGEND}</div><div class="stats">
    ${statBox(f3(p.xwoba),'xwOBA',1,prOf('H','xwoba',p.xwoba))}${statBox(f3(p.xba),'xBA',1,prOf('H','xba',p.xba))}${statBox(f3(p.xslg),'xSLG',1,prOf('H','xslg',p.xslg))}${statBox(p.brl!=null?p.brl+'%':'—','Barrel%',1,prOf('H','brl',p.brl))}${statBox(p.ev!=null?p.ev:'—',TR('初速 mph','EV mph'),1,prOf('H','ev',p.ev))}${statBox(p.spd!=null?p.spd:'—',TR('衝刺 ft/s','Sprint (ft/s)'),1,prOf('H','spd',p.spd))}</div>`}`;
 }
 function pitcherStats(p,title){
   const g=p.pos==='SP'?'SP':'RP';
   return `<div class="statlabel">${title||lgLabel(p)}${LEGEND}<span class="legend">${TR(`（與其他${g==='SP'?'先發':'後援'}投手比較）`,`(vs. other ${g==='SP'?'starters':'relievers'})`)}</span></div><div class="stats">
-   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.r.bb),'BB%',0,T(g,'bbr',p,1))}</div>
+   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.rk??p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.rbb??p.r.bb),'BB%',0,T(g,'bbr',p,1))}</div>
    ${S.league==='CPBL'?rebasPit(p):`<div class="statlabel">Baseball Savant${LEGEND}</div><div class="stats">
    ${statBox(veloTxt(p.velo),TR('直球均速','Fastball velo')+(p.velo?` · ${Math.round(p.velo*1.609)} km/h`:''),1,prOf('P','velo',p.velo),'wide')}${statBox(p.xera!=null?p.xera.toFixed(2):'—','xERA',1,prOf('P','xera',p.xera,1))}${statBox(f3(p.xwoba),TR('被 xwOBA','opp xwOBA'),1,prOf('P','xwoba',p.xwoba,1))}${statBox(f3(p.woba),TR('被 wOBA','opp wOBA'),1,prOf('P','woba',p.woba,1))}</div>`}`;
 }
@@ -1098,7 +1101,7 @@ function lotCard(p){
 // a drafted player's short profile: who he is, what he cost and his headline numbers
 function briefCard(i,id){
   const r=S.teams[i].roster.find(x=>sid(x.p.id)===sid(id));if(!r)return '';
-  const p=r.p,pit=q=>{const g=q.pos==='SP'?'SP':'RP';return `<div class="stats">${statBox(q.era,TR('防禦率','ERA'),0,T(g,'era',q,1))}${statBox(q.ip,TR('局數','IP'),0,T(g,'ip',q))}${statBox(q.w+'-'+q.l,TR('勝-敗','W-L'),0,T(g,'w',q))}${statBox(q.so,TR('三振','SO'),0,T(g,'so',q))}${statBox(q.whip,'WHIP',0,T(g,'whip',q,1))}${statBox(pct(q.r.k),'K%',0,T(g,'kr',q))}</div>`};
+  const p=r.p,pit=q=>{const g=q.pos==='SP'?'SP':'RP';return `<div class="stats">${statBox(q.era,TR('防禦率','ERA'),0,T(g,'era',q,1))}${statBox(q.ip,TR('局數','IP'),0,T(g,'ip',q))}${statBox(q.w+'-'+q.l,TR('勝-敗','W-L'),0,T(g,'w',q))}${statBox(q.so,TR('三振','SO'),0,T(g,'so',q))}${statBox(q.whip,'WHIP',0,T(g,'whip',q,1))}${statBox(pct(q.rk??q.r.k),'K%',0,T(g,'kr',q))}</div>`};
   return `<div class="card" role="dialog" aria-modal="true" aria-label="${esc(nm(p))}">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
    <div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
