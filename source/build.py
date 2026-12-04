@@ -20,6 +20,9 @@ cpbl = os.path.join(SRC, 'pool_cpbl.json')
 page = page.replace('/*POOL_CPBL*/[]', open(cpbl, encoding='utf-8').read() if os.path.exists(cpbl) else '[]')
 legends = os.path.join(SRC, 'legends_cpbl.json')
 page = page.replace('/*LEGENDS_CPBL*/[]', open(legends, encoding='utf-8').read() if os.path.exists(legends) else '[]')
+# cards taken out of the legend list: still readable by id so a game that already holds one goes on
+retired = os.path.join(SRC, 'legends_cpbl_retired.json')
+page = page.replace('/*LEGENDS_RETIRED*/[]', open(retired, encoding='utf-8').read() if os.path.exists(retired) else '[]')
 # stamp the build so two online players can tell they are running the same code
 page = page.replace("'dev'/*BUILD*/", repr(hashlib.sha1(page.encode()).hexdigest()[:10]), 1)
 open(os.path.join(SRC, 'claude-artifact.html'), 'w', encoding='utf-8').write(page)
