@@ -10,7 +10,7 @@ import json, os, re, sys, time, urllib.parse, urllib.request, http.cookiejar
 
 YEAR = sys.argv[1] if len(sys.argv) > 1 else '2026'
 SRC = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(SRC, 'pool_cpbl.json')
+OUT = os.environ.get('CPBL_OUT') or os.path.join(SRC, 'pool_cpbl.json')  # fetch_legends.py writes past seasons elsewhere
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126 Safari/537.36'
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

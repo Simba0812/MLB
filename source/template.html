@@ -200,6 +200,9 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .dexnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dexsub{font-size:12px;color:var(--dim)}
 .dexsub .pos{font-size:11px}
+.dexyr{font-size:12px;color:var(--dim);font-weight:700}
+.lgdnote{display:flex;flex-direction:column;gap:2px;border-left:4px solid #c99a1e;background:rgba(201,154,30,.12);padding:6px 10px;font-weight:900}
+.lgdnote span{font-weight:400;font-size:13px;color:var(--dim)}
 .dexgame{font-size:12px;color:var(--navy);font-weight:700}
 .dexgame .few{font-style:normal;font-weight:400;color:var(--dim)}
 .dexkey{flex:none;display:flex;gap:10px;font-size:12px;color:var(--dim);font-family:var(--mono)}
@@ -514,6 +517,9 @@ button.mini{padding:3px 8px;font-size:13px}
 
 <script>
 const POOLS = {MLB:/*POOL*/[], CPBL:/*POOL_CPBL*/[]};
+// CPBL legends from past seasons (legends_cpbl.json, built by fetch_legends.py): never in the pool itself, so the
+// league averages, ratings and defense scales stay today's; a ranked CPBL draft deals 1–3 of them into its deck
+const LEGENDS = {CPBL:/*LEGENDS_CPBL*/[]};
 let POOL = POOLS.MLB;
 /* ---------- language: 中文 / English, remembered on this device ---------- */
 // ?lang=en / ?lang=zh wins, then the player's saved choice, otherwise Chinese (so search engines index the Chinese page)
@@ -601,8 +607,8 @@ const f3=x=>x==null?'—':x.toFixed(3).replace(/^0/,'');
 const pct=x=>(x*100).toFixed(1)+'%';
 
 /* ---------- ratings ---------- */
-function hitBlendRaw(p){ if(p.woba&&p.xwoba) return .5*p.woba+.5*p.xwoba; if(p.woba) return p.woba; return (parseFloat(p.obp)*1.8+parseFloat(p.slg))/3.1; }
-function pitBlendRaw(p){ const e=parseFloat(p.era); return p.xera!=null? .5*e+.5*p.xera : p.fip!=null? .5*e+.5*p.fip : e; }
+function hitBlendRaw(p){ if(p.nwoba!=null) return p.nwoba; if(p.woba&&p.xwoba) return .5*p.woba+.5*p.xwoba; if(p.woba) return p.woba; return (parseFloat(p.obp)*1.8+parseFloat(p.slg))/3.1; }
+function pitBlendRaw(p){ if(p.nera!=null) return p.nera; const e=parseFloat(p.era); return p.xera!=null? .5*e+.5*p.xera : p.fip!=null? .5*e+.5*p.fip : e; }
 // small samples: a hitter under 250 PA or a pitcher under 150 batters faced is pulled toward the league
 // average in proportion to how little he played (72 PA keeps about half of his edge). Every MLB player in
 // the pool is above both lines, so this only touches the CPBL's part-timers. Shown stats stay as they are.
@@ -620,12 +626,12 @@ function pitBlend(p){ const f=p.type==='P'?sampleF(p):1,v=pitBlendRaw(p);return 
 // hitter rating ≈ 70% bat, 20% glove and position, 10% legs
 const POSADJ={C:5,SS:4,CF:3,'2B':2,'3B':2,LF:0,RF:0,'1B':-3,DH:-5};
 // fielding value on one scale for both leagues: OAA runs (MLB) or UZR (CPBL); catchers use framing runs
-function computeDef(pool){
+function computeDef(pool,extra){
   const H=pool.filter(p=>p.type==='H'),raw=p=>p.pos==='C'?p.frm:(p.frp!=null?p.frp:p.uzr);
   const scale=g=>{const v=g.map(raw).filter(x=>x!=null),m=v.reduce((a,b)=>a+b,0)/(v.length||1),sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(v.length||1))||1;
     return x=>x==null?0:clamp((x-m)/sd*6,-15,18)};
   const fc=scale(H.filter(p=>p.pos==='C')),ff=scale(H.filter(p=>p.pos!=='C'&&p.pos!=='DH'));
-  H.forEach(p=>{p.def=p.pos==='DH'?0:Math.round((p.pos==='C'?fc:ff)(raw(p))*10)/10;
+  [...H,...(extra||[]).filter(p=>p.type==='H')].forEach(p=>{p.def=p.pos==='DH'?0:Math.round((p.pos==='C'?fc:ff)(raw(p))*10)/10;
     // fielding at his other positions, from that position's own numbers. A short stint is pulled toward average
     // (60 games of average fielding mixed in), then scaled up to as many games as he played at his main position.
     p.defAt={};const gref=(p.poss&&p.poss[p.pos])||120;
@@ -688,11 +694,13 @@ function setAlt(pool,lg){pool.forEach(p=>{p.alt=p.type==='H'&&!p.twp?FIELDPOS.fi
 const posTag=p=>[p.pos,...(p.alt||[])].join('/');
 function setLeague(lg){
   if(!POOLS[lg]||!POOLS[lg].length) lg='MLB';
-  S.league=lg;POOL=POOLS[lg];PARKS=PARKSETS[lg];if(!POOL.defDone){computeDef(POOL);setAlt(POOL,lg);POOL.defDone=1}LG=computeLG();LGP=computeLGP();buildPRS();buildOvr();
+  S.league=lg;POOL=POOLS[lg];PARKS=PARKSETS[lg];if(!POOL.defDone){const L=LEGENDS[lg]||[];computeDef(POOL,L);setAlt(POOL,lg);setAlt(L,lg);POOL.defDone=1}LG=computeLG();LGP=computeLGP();buildPRS();buildOvr();
   fixSlots();   // CPBL has fewer closers, so the allowed range can shrink
 }
 // traditional stats are ranked within role: hitters vs hitters, starters vs starters, relievers vs relievers
-const T=(g,k,p,low)=>prOf(g,'t_'+k,TGET[k](p),low);
+// a legend is ranked among the players of his own season (worked out in fetch_legends.py)
+const T=(g,k,p,low)=>p&&p.yr?(p.pr&&p.pr[k]!=null?p.pr[k]:null):prOf(g,'t_'+k,TGET[k](p),low);
+const LPR=(p,k)=>p.pr&&p.pr[k]!=null?p.pr[k]:null;
 function prOf(g,k,v,lowGood){const a=PRS[g][k];if(v==null||!a||!a.length)return null;
   let lt=0,le=0;for(const x of a){if(x<v)lt++;if(x<=v)le++}
   const r=(lt+le)/2/a.length*100;return clamp(Math.round(lowGood?100-r:r),0,100)}
@@ -1040,30 +1048,38 @@ function declareDone(i){S.teams[i].done=true;S.log.unshift(`<b class="${i?'tb':'
 
 function statBox(v,l,sv,pr,cls){const t=pr==null?'':pr>=90?'t90':pr>=75?'t75':pr>=50?'t50':'';return `<div class="stat ${sv?'sv':''} ${t} ${cls||''}" title="${esc(l)}${pr!=null?' · PR '+pr:''}"><b>${v}</b><i>${l}</i>${pr!=null?`<em>PR ${pr}</em>`:''}</div>`}
 const LEGEND=`<span class="legend"><span><i style="border-color:#c99a1e"></i>PR90+</span><span><i style="border-color:#c8372d"></i>PR75+</span><span><i style="border-color:#2f8f4e"></i>PR50+</span></span>`;
+// a legend's old season line isn't ranked against today's players
+const prP=(p,...a)=>p&&p.yr?null:prOf(...a);
 const rf=(v,d=0)=>v==null?'—':(+v).toFixed(d);
-function rebasHit(p){return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">
-   ${statBox(f3(p.woba),'wOBA',1,prOf('H','woba',p.woba))}${statBox(rf(p.wrc),'wRC+',1,prOf('H','wrc',p.wrc))}${statBox(rf(p.opsp),'OPS+',1,prOf('H','opsp',p.opsp))}${statBox(f3(p.iso),'ISO',1,prOf('H','iso',p.iso))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prOf('H','whiff',p.whiff,1))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
-function rebasPit(p){return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">${statBox('—',TR('直球均速：中職未公開','Fastball velo: not public in CPBL'),1,null,'wide')}
-   ${statBox(rf(p.fip,2),'FIP',1,prOf('P','fip',p.fip,1))}${statBox(rf(p.erap),'ERA+',1,prOf('P','erap',p.erap))}${statBox(rf(p.opsp),TR('被 OPS+','opp OPS+'),1,prOf('P','opsp',p.opsp,1))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prOf('P','whiff',p.whiff))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
+// a legend's season comes from the CPBL site, which has OPS+ / ISO and FIP / ERA+ but none of Rebas's other numbers
+const OFFICIAL=()=>`<div class="statlabel">${TR('中職官網 進階數據','CPBL.com.tw advanced')}${LEGEND}</div><div class="stats">`;
+function rebasHit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.opsp),'OPS+',1,LPR(p,'opsp'))+statBox(f3(p.iso),'ISO',1,LPR(p,'iso'))+'</div>';return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">
+   ${statBox(f3(p.woba),'wOBA',1,prP(p,'H','woba',p.woba))}${statBox(rf(p.wrc),'wRC+',1,prP(p,'H','wrc',p.wrc))}${statBox(rf(p.opsp),'OPS+',1,prP(p,'H','opsp',p.opsp))}${statBox(f3(p.iso),'ISO',1,prP(p,'H','iso',p.iso))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prP(p,'H','whiff',p.whiff,1))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
+function rebasPit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.fip,2),'FIP',1,LPR(p,'fip'))+statBox(rf(p.erap),'ERA+',1,LPR(p,'erap'))+'</div>';return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">${statBox('—',TR('直球均速：中職未公開','Fastball velo: not public in CPBL'),1,null,'wide')}
+   ${statBox(rf(p.fip,2),'FIP',1,prP(p,'P','fip',p.fip,1))}${statBox(rf(p.erap),'ERA+',1,prP(p,'P','erap',p.erap))}${statBox(rf(p.opsp),TR('被 OPS+','opp OPS+'),1,prP(p,'P','opsp',p.opsp,1))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prP(p,'P','whiff',p.whiff))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
 function defBlock(p){
+  if(p.yr)return `<div class="statlabel">${TR('守備','Defense')}</div><div class="stats">${statBox('—',TR('當年沒有守備數據，以平均守備計','No fielding data for that season: rated as average'),1,null,'wide')}</div>`;
   const box=p.pos==='DH'?statBox('—',TR('指定打擊不守備','DH: no fielding'),1)
-    :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prOf('H','frm',p.frm))
-    :S.league==='CPBL'?statBox(rf(p.uzr,1),'UZR',1,prOf('H','uzr',p.uzr))
-    :statBox(p.oaa!=null?(p.oaa>0?'+':'')+p.oaa:'—','OAA',1,prOf('H','oaa',p.oaa))+statBox(rf(p.frp),TR('守備跑分','Fielding runs'),1,prOf('H','frp',p.frp));
+    :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prP(p,'H','frm',p.frm))
+    :S.league==='CPBL'?statBox(rf(p.uzr,1),'UZR',1,prP(p,'H','uzr',p.uzr))
+    :statBox(p.oaa!=null?(p.oaa>0?'+':'')+p.oaa:'—','OAA',1,prP(p,'H','oaa',p.oaa))+statBox(rf(p.frp),TR('守備跑分','Fielding runs'),1,prP(p,'H','frp',p.frp));
   return `<div class="statlabel">${TR('守備','Defense')}（${S.league==='CPBL'?TR('野球革命','Rebas'):'Baseball Savant'}）${LEGEND}</div><div class="stats">${box}${statBox((p.def>0?'+':'')+(p.def||0).toFixed(1),TR('守備指數','Defense index'),1)}</div>`;
 }
 const veloTxt=v=>v?`${v.toFixed(1)}<small> mph</small>`:'—';
 function hitterStats(p){return hitterStatsBase(p)+defBlock(p)}
+const lgLabel=p=>p&&p.yr?TR(`${p.yr} 中職例行賽（當年成績）`,`${p.yr} CPBL regular season (as played)`):LGNAME[S.league];
+// a legend's card: which season, and that the games play him on today's footing
+const legendNote=p=>p&&p.yr?`<div class="lgdnote">🌟 ${TR(`傳奇球員 · ${p.yr} 年`,`Legend · ${p.yr}`)}<span>${TR(`下方是 ${p.yr} 年的原始成績；評價和比賽模擬已換算成現在的聯盟環境（那年打高投低的話，數字會打折）。`,`The numbers below are his ${p.yr} season as played; his rating and the games put him in today's league (a hitter-friendly year counts for less).`)}</span></div>`:'';
 function hitterStatsBase(p){
-  return `<div class="statlabel">${LGNAME[S.league]}${LEGEND}</div><div class="stats">
-   ${statBox(p.avg,TR('打擊率','AVG'),0,T('H','avg',p))}${statBox(p.obp,TR('上壘率','OBP'),0,T('H','obp',p))}${statBox(p.slg,TR('長打率','SLG'),0,T('H','slg',p))}${statBox(p.ops,'OPS',0,T('H','ops',p))}${statBox(p.hr,TR('全壘打','HR'),0,T('H','hr',p))}${statBox(p.rbi,TR('打點','RBI'),0,T('H','rbi',p))}${statBox(p.sb,TR('盜壘','SB'),0,T('H','sb',p))}${statBox(pct(p.r.k),TR('三振率','K%'),0,T('H','kr',p,1))}${statBox(p.pa,TR('打席','PA'))}</div>
+  return `<div class="statlabel">${lgLabel(p)}${LEGEND}${p.yr?`<span class="legend">${TR('（與當年其他打者比較）','(vs. other hitters that season)')}</span>`:''}</div><div class="stats">
+   ${statBox(p.avg,TR('打擊率','AVG'),0,T('H','avg',p))}${statBox(p.obp,TR('上壘率','OBP'),0,T('H','obp',p))}${statBox(p.slg,TR('長打率','SLG'),0,T('H','slg',p))}${statBox(p.ops,'OPS',0,T('H','ops',p))}${statBox(p.hr,TR('全壘打','HR'),0,T('H','hr',p))}${statBox(p.rbi,TR('打點','RBI'),0,T('H','rbi',p))}${statBox(p.sb,TR('盜壘','SB'),0,T('H','sb',p))}${statBox(pct(p.rk??p.r.k),TR('三振率','K%'),0,T('H','kr',p,1))}${statBox(p.pa,TR('打席','PA'))}</div>
    ${S.league==='CPBL'?rebasHit(p):`<div class="statlabel">Baseball Savant${LEGEND}</div><div class="stats">
    ${statBox(f3(p.xwoba),'xwOBA',1,prOf('H','xwoba',p.xwoba))}${statBox(f3(p.xba),'xBA',1,prOf('H','xba',p.xba))}${statBox(f3(p.xslg),'xSLG',1,prOf('H','xslg',p.xslg))}${statBox(p.brl!=null?p.brl+'%':'—','Barrel%',1,prOf('H','brl',p.brl))}${statBox(p.ev!=null?p.ev:'—',TR('初速 mph','EV mph'),1,prOf('H','ev',p.ev))}${statBox(p.spd!=null?p.spd:'—',TR('衝刺 ft/s','Sprint (ft/s)'),1,prOf('H','spd',p.spd))}</div>`}`;
 }
 function pitcherStats(p,title){
   const g=p.pos==='SP'?'SP':'RP';
-  return `<div class="statlabel">${title||LGNAME[S.league]}${LEGEND}<span class="legend">${TR(`（與其他${g==='SP'?'先發':'後援'}投手比較）`,`(vs. other ${g==='SP'?'starters':'relievers'})`)}</span></div><div class="stats">
-   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.r.bb),'BB%',0,T(g,'bbr',p,1))}</div>
+  return `<div class="statlabel">${title||lgLabel(p)}${LEGEND}<span class="legend">${TR(`（與${p.yr?'當年':''}其他${g==='SP'?'先發':'後援'}投手比較）`,`(vs. other ${g==='SP'?'starters':'relievers'}${p.yr?' that season':''})`)}</span></div><div class="stats">
+   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.rk??p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.rbb??p.r.bb),'BB%',0,T(g,'bbr',p,1))}</div>
    ${S.league==='CPBL'?rebasPit(p):`<div class="statlabel">Baseball Savant${LEGEND}</div><div class="stats">
    ${statBox(veloTxt(p.velo),TR('直球均速','Fastball velo')+(p.velo?` · ${Math.round(p.velo*1.609)} km/h`:''),1,prOf('P','velo',p.velo),'wide')}${statBox(p.xera!=null?p.xera.toFixed(2):'—','xERA',1,prOf('P','xera',p.xera,1))}${statBox(f3(p.xwoba),TR('被 xwOBA','opp xwOBA'),1,prOf('P','xwoba',p.xwoba,1))}${statBox(f3(p.woba),TR('被 wOBA','opp wOBA'),1,prOf('P','woba',p.woba,1))}</div>`}`;
 }
@@ -1079,6 +1095,7 @@ function lotCard(p){
     <div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div>
    </div>
    <div class="meta">${p.alt&&p.alt.length?`<span>${TR('主守位','Main')}</span>`:''}<span class="pos">${p.twp?'DH ＋ SP':p.pos}</span><span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}${p.alt&&p.alt.length&&playedAt(p,p.pos)?` ${playedAt(p,p.pos)}${p.pinn?TR(' 局',' inn'):TR(' 場',' G')}`:''}</span>${p.alt&&p.alt.length?`<span>${TR('副守位 ','also plays ')}${p.alt.map(k=>`<span class="pos">${k}</span> ${p.pinn?p.pinn[k]+TR(' 局',' inn'):p.poss[k]+TR(' 場',' G')}${p.defAt&&p.defAt[k]!=null?TR(`（守備 ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)}）`,` (fielding ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)})`):''}`).join(' ')}</span>`:''}<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}</div>
+   ${legendNote(p)}
    ${p.type==='H'?hitterStats(p):pitcherStats(p)}
    ${p.twp?pitcherStats({...p.twp},TR('投手成績','Pitching')):''}
   </div>`;
@@ -1086,11 +1103,12 @@ function lotCard(p){
 // a drafted player's short profile: who he is, what he cost and his headline numbers
 function briefCard(i,id){
   const r=S.teams[i].roster.find(x=>sid(x.p.id)===sid(id));if(!r)return '';
-  const p=r.p,pit=q=>{const g=q.pos==='SP'?'SP':'RP';return `<div class="stats">${statBox(q.era,TR('防禦率','ERA'),0,T(g,'era',q,1))}${statBox(q.ip,TR('局數','IP'),0,T(g,'ip',q))}${statBox(q.w+'-'+q.l,TR('勝-敗','W-L'),0,T(g,'w',q))}${statBox(q.so,TR('三振','SO'),0,T(g,'so',q))}${statBox(q.whip,'WHIP',0,T(g,'whip',q,1))}${statBox(pct(q.r.k),'K%',0,T(g,'kr',q))}</div>`};
+  const p=r.p,pit=q=>{const g=q.pos==='SP'?'SP':'RP';return `<div class="stats">${statBox(q.era,TR('防禦率','ERA'),0,T(g,'era',q,1))}${statBox(q.ip,TR('局數','IP'),0,T(g,'ip',q))}${statBox(q.w+'-'+q.l,TR('勝-敗','W-L'),0,T(g,'w',q))}${statBox(q.so,TR('三振','SO'),0,T(g,'so',q))}${statBox(q.whip,'WHIP',0,T(g,'whip',q,1))}${statBox(pct(q.rk??q.r.k),'K%',0,T(g,'kr',q))}</div>`};
   return `<div class="card" role="dialog" aria-modal="true" aria-label="${esc(nm(p))}">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
    <div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
    <div class="meta"><span class="pos">${p.twp?'DH ＋ SP':p.pos}</span>${(p.alt||[]).map(k=>`<span class="pos">${k}</span>`).join('')}<span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}</span>${p.t?`<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>`:''}${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}<span>· ${TR(`得標價 $${r.price}`,`paid $${r.price}`)}</span></div>
+   ${legendNote(p)}
    ${p.type==='H'?`<div class="stats">${statBox(p.avg,TR('打擊率','AVG'),0,T('H','avg',p))}${statBox(p.obp,TR('上壘率','OBP'),0,T('H','obp',p))}${statBox(p.slg,TR('長打率','SLG'),0,T('H','slg',p))}${statBox(p.ops,'OPS',0,T('H','ops',p))}${statBox(p.hr,TR('全壘打','HR'),0,T('H','hr',p))}${statBox(p.sb,TR('盜壘','SB'),0,T('H','sb',p))}${statBox((p.def>0?'+':'')+(p.def||0).toFixed(1),TR('守備指數','Defense'),1)}</div>`:pit(p)}
    ${p.twp?`<div class="statlabel">${TR('投手成績','Pitching')}</div>`+pit({...p.twp}):''}
    ${moveSection(i,r)}
@@ -1138,17 +1156,18 @@ function dexGameBlock(p){
 }
 function dexList(){
   const f=DEX.f,q=f.q.trim().toLowerCase();
-  let a=POOL.filter(p=>(f.k==='all'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
+  let a=(f.k==='LG'?LEGENDS[S.league]||[]:POOL).filter(p=>(f.k==='all'||f.k==='LG'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
     &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
   const key=DEX_SORT[f.s][1];a=a.map(p=>[key(p),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
   const shown=a.slice(0,DEX.n);
   return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
-   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${esc(nm(p))}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
+   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${p.yr?'🌟 ':''}${esc(nm(p))}${p.yr?` <small class="dexyr">${p.yr}</small>`:''}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
    ${a.length>shown.length?`<button class="ghost" id="dexmore" style="align-self:center">${TR(`再顯示 ${Math.min(100,a.length-shown.length)} 位`,`Show ${Math.min(100,a.length-shown.length)} more`)}</button>`:''}`;
 }
 function dexDetail(p){
   return `<div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
    <div class="meta">${p.alt&&p.alt.length?`<span>${TR('主守位','Main')}</span>`:''}<span class="pos">${p.twp?'DH ＋ SP':p.pos}</span><span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}${p.alt&&p.alt.length&&playedAt(p,p.pos)?` ${playedAt(p,p.pos)}${p.pinn?TR(' 局',' inn'):TR(' 場',' G')}`:''}</span>${p.alt&&p.alt.length?`<span>${TR('副守位 ','also plays ')}${p.alt.map(k=>`<span class="pos">${k}</span> ${p.pinn?p.pinn[k]+TR(' 局',' inn'):p.poss[k]+TR(' 場',' G')}${p.defAt&&p.defAt[k]!=null?TR(`（守備 ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)}）`,` (fielding ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)})`):''}`).join(' ')}</span>`:''}<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}</div>
+   ${legendNote(p)}
    ${dexGameBlock(p)}
    ${p.type==='H'?hitterStats(p):pitcherStats(p)}
    ${p.twp?pitcherStats({...p.twp},TR('投手成績','Pitching')):''}`;
@@ -1157,11 +1176,11 @@ function dexPaint(){
   const w=$('#pvwrap');if(!w||!DEX)return;const f=DEX.f,body=$('#dexbody');
   if(DEX.p){body.innerHTML=`<button class="ghost" id="dexback" style="align-self:flex-start">← ${TR('回到列表','Back to the list')}</button>${dexDetail(DEX.p)}`;
     $('#dexback').onclick=()=>{DEX.p=null;dexPaint();body.scrollIntoView&&w.querySelector('.card').scrollTo(0,DEX.y||0)};return}
-  const teams=[...new Set(POOL.map(p=>p.t))].sort((x,y)=>(TEAMZH[x]||x).localeCompare(TEAMZH[y]||y,'zh-Hant'));
-  const pos=f.k==='SP'||f.k==='RP'?[]:['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+  const teams=[...new Set((f.k==='LG'?LEGENDS[S.league]||[]:POOL).map(p=>p.t))].sort((x,y)=>(TEAMZH[x]||x).localeCompare(TEAMZH[y]||y,'zh-Hant'));
+  const pos=f.k==='SP'||f.k==='RP'||f.k==='LG'?[]:['C','1B','2B','3B','SS','LF','CF','RF','DH'];
   body.innerHTML=`<div class="dexctl">
     <input id="dexq" type="search" placeholder="${TR('搜尋名字或球隊','Search a name or team')}" value="${esc(f.q)}" autocomplete="off" aria-label="${TR('搜尋','Search')}">
-    <div class="seg" role="group" aria-label="${TR('種類','Kind')}">${[['all',TR('全部','All')],['H',TR('打者','Hitters')],['SP',TR('先發','SP')],['RP',TR('後援','RP')]].map(([k,l])=>`<button data-dexk="${k}" aria-pressed="${f.k===k}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="${TR('種類','Kind')}">${[['all',TR('全部','All')],['H',TR('打者','Hitters')],['SP',TR('先發','SP')],['RP',TR('後援','RP')],...((LEGENDS[S.league]||[]).length?[['LG','🌟'+TR('傳奇','Legends')]]:[])].map(([k,l])=>`<button data-dexk="${k}" aria-pressed="${f.k===k}">${l}</button>`).join('')}</div>
     <div class="row" style="gap:8px">
      ${pos.length?`<select id="dexpos" aria-label="${TR('守位','Position')}"><option value="all">${TR('所有守位','All positions')}</option>${pos.map(k=>`<option value="${k}" ${f.pos===k?'selected':''}>${k} ${POSZH[k]}</option>`).join('')}</select>`:''}
      <select id="dext" aria-label="${TR('球隊','Team')}"><option value="all">${TR('所有球隊','All teams')}</option>${teams.map(t=>`<option value="${esc(t)}" ${f.t===t?'selected':''}>${esc(TR(TEAMZH[t]||t,TEAM_EN[t]||t))}</option>`).join('')}</select>
@@ -1171,7 +1190,7 @@ function dexPaint(){
   const bindRes=()=>{if($('#dexmore'))$('#dexmore').onclick=()=>{DEX.n+=100;$('#dexres').innerHTML=dexList();bindRes()}};
   bindRes();
   $('#dexq').oninput=e=>{f.q=e.target.value;again()};
-  body.querySelectorAll('[data-dexk]').forEach(b=>b.onclick=()=>{f.k=b.dataset.dexk;if(f.k==='SP'||f.k==='RP')f.pos='all';DEX.n=100;dexPaint()});
+  body.querySelectorAll('[data-dexk]').forEach(b=>b.onclick=()=>{if((f.k==='LG')!==(b.dataset.dexk==='LG'))f.t='all';f.k=b.dataset.dexk;if(f.k==='SP'||f.k==='RP'||f.k==='LG')f.pos='all';DEX.n=100;dexPaint()});
   if($('#dexpos'))$('#dexpos').onchange=e=>{f.pos=e.target.value;again()};
   $('#dext').onchange=e=>{f.t=e.target.value;again()};
   $('#dexs').onchange=e=>{f.s=e.target.value;again()};
@@ -1188,8 +1207,8 @@ function openDex(){
    <div id="dexbody" style="display:flex;flex-direction:column;gap:10px"></div></div>`;
   document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
   w.querySelectorAll('[data-dexlg]').forEach(b=>b.onclick=()=>{if(S.league===b.dataset.dexlg)return;setLeague(b.dataset.dexlg);
-    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all'});dexPaint();dexLoad()});
-  w.addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(!b)return;const p=POOL.find(x=>String(x.id)===b.dataset.dex);if(!p)return;
+    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all',k:DEX.f.k==='LG'?'all':DEX.f.k});dexPaint();dexLoad()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(!b)return;const p=BYID.get(b.dataset.dex)||POOL.find(x=>String(x.id)===b.dataset.dex);if(!p)return;
     DEX.y=w.querySelector('.card').scrollTop;DEX.p=p;dexPaint();w.querySelector('.card').scrollTo(0,0)});
   dexPaint();$('#pvx').focus();dexLoad();
 }
@@ -2884,8 +2903,16 @@ function verWarn(){
   return `<span class="warn">⚠ ${TR('對手的網頁版本和你不同，比賽結果可能對不上。請雙方都重新整理頁面。','Your opponent is on a different version of the page, so results may not match. Both of you, please reload.')}</span>`;
 }
 const NET={on:false,status:'loading',msg:'',db:null,user:null,uid:null,ref:null,code:null,seat:null,doc:null,pending:null,unsub:null,err:''};
-const BYID=new Map([...POOLS.MLB,...POOLS.CPBL].map(p=>[p.id,p]));
+const BYID=new Map([...POOLS.MLB,...POOLS.CPBL,...LEGENDS.CPBL].map(p=>[p.id,p]));
 const isMine=i=>S.ai?i!==S.ai.seat:(!NET.on||NET.seat===i);
+// a ranked CPBL draft: 1 legend (20%), 2 (40%) or 3 (40%), each at a random spot among the first 40 lots,
+// so they come up within the 50. The deck's order goes to both players (deck0), so both see the same lots.
+function addLegends(){
+  const L=LEGENDS[S.league];if(!L||!L.length)return;
+  const u=Math.random(),n=Math.min(L.length,u<.2?1:u<.6?2:3),pick=L.slice();
+  for(let i=pick.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}
+  pick.slice(0,n).forEach(p=>S.deck.splice(Math.floor(Math.random()*Math.min(40,S.deck.length+1)),0,p));
+}
 function newDeckOrder(){S.deck0=S.deck.map(p=>p.id);S.deckKey=Math.random().toString(36).slice(2,8);S.tail=[]}
 // the remaining draw as a small diff against the order sent at draft start
 function deckDiff(){const cur=new Set(S.deck.map(p=>sid(p.id)));return {deckKey:S.deckKey,deckGone:(S.deck0||[]).filter(id=>!cur.has(sid(id))),deckTail:S.tail||[]}}
@@ -3778,6 +3805,7 @@ async function startAIRanked(){
   S.teams.forEach((t,i)=>{t.name=i?TR(`電腦（${TIERS[tierIdx(p.rating)][2]}）`,`Computer (${TIERS[tierIdx(p.rating)][3]})`):p.name;t.park=i?Math.floor(Math.random()*PARKS.length):(homeOf(p,S.league)??Math.floor(Math.random()*PARKS.length));t.budget=RANKED.budget;t.roster=[];t.done=false});   // my home park when I set one
   S.deck=POOL.slice();
   for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
+  addLegends();
   newDeckOrder();S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
   await loadProfile();nextLot();
 }
@@ -4745,6 +4773,7 @@ function startOnlineDraft(){
   S.teams=[0,1].map(i=>({name:n[i],park:parks[i],budget:bud,roster:[],done:false}));
   S.deck=POOL.slice();
   for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
+  if(cf.ranked)addLegends();
     newDeckOrder();
   S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
   // the draw order goes out once; each bid afterwards only says which players are gone
