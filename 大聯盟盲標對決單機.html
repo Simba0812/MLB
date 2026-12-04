@@ -192,6 +192,23 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 #pvwrap .card,#afkwrap .card,#gonewrap .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
 #pvwrap .card.lbcard{width:min(460px,100%)}
+#pvwrap .card.dexcard{width:min(760px,100%);gap:10px}
+.dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dexctl{display:flex;flex-direction:column;gap:8px}
+.dexctl input{width:100%}
+.dexctl .row{flex-wrap:nowrap}
+.dexctl select{flex:1 1 0;min-width:0;max-width:220px}
+.dexlist{display:flex;flex-direction:column;border-top:1px solid #c9c2a8}
+.dexrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #c9c2a8;border-radius:0;padding:8px 4px;cursor:pointer;color:inherit;font:inherit}
+.dexrow:hover{background:rgba(29,42,58,.06)}
+.dexovr{flex:none;width:40px;font-family:var(--display);font-weight:900;font-size:24px;text-align:center}
+.dexmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dexnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dexsub{font-size:12px;color:var(--dim)}
+.dexsub .pos{font-size:11px}
+.dexkey{flex:none;display:flex;gap:10px;font-size:12px;color:var(--dim);font-family:var(--mono)}
+.dexkey b{color:var(--navy)}
+@media (max-width:600px){.dexctl select{font-size:14px;padding:6px 4px}.dexkey{flex-direction:column;gap:0;text-align:right;font-size:11px}.dexkey span:nth-child(3){display:none}}
 /* the leaderboard: the name on its own line, its titles as small framed chips under it */
 .lbn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .lbn .lbt{display:flex;flex-wrap:wrap;align-items:center}
@@ -1095,6 +1112,76 @@ function closeBrief(){const w=$('#pvwrap');if(w)w.remove()}
 // the roster panels are redrawn on every bid, so listen once at the document level
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pv]');if(b){const [i,id]=b.dataset.pv.split(',');openBrief(+i,id)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBrief();closeAcct()}});
+/* ---------- the player guide (圖鑑): every player in the pool, searchable, with the full draft-card numbers ---------- */
+// browsing the other league switches the pool for a moment; closing puts the league (and the roster sizes it clamps) back
+let DEX=null;
+const dexKind=p=>p.type==='H'?(p.twp?'TW':'H'):p.pos==='SP'?'SP':'RP';
+function dexKey(p){
+  if(p.type==='H')return `<span>${TR('打擊率','AVG')} <b>${p.avg}</b></span><span>OPS <b>${p.ops}</b></span><span>${TR('全壘打','HR')} <b>${p.hr}</b></span>`;
+  return `<span>${TR('防禦率','ERA')} <b>${p.era}</b></span><span>WHIP <b>${p.whip}</b></span><span>${p.pos==='SP'?TR('局數','IP')+` <b>${p.ip}</b>`:TR('救援','SV')+` <b>${p.sv}</b>`}</span>`;
+}
+const DEX_SORT={ovr:[TR('評價','Rating'),p=>-ovr(p)],
+  bat:[TR('OPS／防禦率','OPS / ERA'),p=>p.type==='H'?-num(p.ops):9+(num(p.era)??99)],
+  pow:[TR('全壘打／三振','HR / SO'),p=>-(p.type==='H'?p.hr:p.so)],
+  age:[TR('年紀小','Youngest'),p=>p.age||99]};
+function dexList(){
+  const f=DEX.f,q=f.q.trim().toLowerCase();
+  let a=POOL.filter(p=>(f.k==='all'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
+    &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
+  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(p),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
+  const shown=a.slice(0,DEX.n);
+  return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
+   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${esc(nm(p))}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span></span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
+   ${a.length>shown.length?`<button class="ghost" id="dexmore" style="align-self:center">${TR(`再顯示 ${Math.min(100,a.length-shown.length)} 位`,`Show ${Math.min(100,a.length-shown.length)} more`)}</button>`:''}`;
+}
+function dexDetail(p){
+  return `<div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
+   <div class="meta">${p.alt&&p.alt.length?`<span>${TR('主守位','Main')}</span>`:''}<span class="pos">${p.twp?'DH ＋ SP':p.pos}</span><span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}${p.alt&&p.alt.length&&playedAt(p,p.pos)?` ${playedAt(p,p.pos)}${p.pinn?TR(' 局',' inn'):TR(' 場',' G')}`:''}</span>${p.alt&&p.alt.length?`<span>${TR('副守位 ','also plays ')}${p.alt.map(k=>`<span class="pos">${k}</span> ${p.pinn?p.pinn[k]+TR(' 局',' inn'):p.poss[k]+TR(' 場',' G')}${p.defAt&&p.defAt[k]!=null?TR(`（守備 ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)}）`,` (fielding ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)})`):''}`).join(' ')}</span>`:''}<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}</div>
+   ${p.type==='H'?hitterStats(p):pitcherStats(p)}
+   ${p.twp?pitcherStats({...p.twp},TR('投手成績','Pitching')):''}`;
+}
+function dexPaint(){
+  const w=$('#pvwrap');if(!w||!DEX)return;const f=DEX.f,body=$('#dexbody');
+  if(DEX.p){body.innerHTML=`<button class="ghost" id="dexback" style="align-self:flex-start">← ${TR('回到列表','Back to the list')}</button>${dexDetail(DEX.p)}`;
+    $('#dexback').onclick=()=>{DEX.p=null;dexPaint();body.scrollIntoView&&w.querySelector('.card').scrollTo(0,DEX.y||0)};return}
+  const teams=[...new Set(POOL.map(p=>p.t))].sort((x,y)=>(TEAMZH[x]||x).localeCompare(TEAMZH[y]||y,'zh-Hant'));
+  const pos=f.k==='SP'||f.k==='RP'?[]:['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+  body.innerHTML=`<div class="dexctl">
+    <input id="dexq" type="search" placeholder="${TR('搜尋名字或球隊','Search a name or team')}" value="${esc(f.q)}" autocomplete="off" aria-label="${TR('搜尋','Search')}">
+    <div class="seg" role="group" aria-label="${TR('種類','Kind')}">${[['all',TR('全部','All')],['H',TR('打者','Hitters')],['SP',TR('先發','SP')],['RP',TR('後援','RP')]].map(([k,l])=>`<button data-dexk="${k}" aria-pressed="${f.k===k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:8px">
+     ${pos.length?`<select id="dexpos" aria-label="${TR('守位','Position')}"><option value="all">${TR('所有守位','All positions')}</option>${pos.map(k=>`<option value="${k}" ${f.pos===k?'selected':''}>${k} ${POSZH[k]}</option>`).join('')}</select>`:''}
+     <select id="dext" aria-label="${TR('球隊','Team')}"><option value="all">${TR('所有球隊','All teams')}</option>${teams.map(t=>`<option value="${esc(t)}" ${f.t===t?'selected':''}>${esc(TR(TEAMZH[t]||t,TEAM_EN[t]||t))}</option>`).join('')}</select>
+     <select id="dexs" aria-label="${TR('排序','Sort')}">${Object.entries(DEX_SORT).map(([k,v])=>`<option value="${k}" ${f.s===k?'selected':''}>${TR('排序：','Sort: ')}${v[0]}</option>`).join('')}</select>
+    </div></div><div id="dexres" style="display:flex;flex-direction:column;gap:8px">${dexList()}</div>`;
+  const again=()=>{DEX.n=100;$('#dexres').innerHTML=dexList();bindRes()};
+  const bindRes=()=>{if($('#dexmore'))$('#dexmore').onclick=()=>{DEX.n+=100;$('#dexres').innerHTML=dexList();bindRes()}};
+  bindRes();
+  $('#dexq').oninput=e=>{f.q=e.target.value;again()};
+  body.querySelectorAll('[data-dexk]').forEach(b=>b.onclick=()=>{f.k=b.dataset.dexk;if(f.k==='SP'||f.k==='RP')f.pos='all';DEX.n=100;dexPaint()});
+  if($('#dexpos'))$('#dexpos').onchange=e=>{f.pos=e.target.value;again()};
+  $('#dext').onchange=e=>{f.t=e.target.value;again()};
+  $('#dexs').onchange=e=>{f.s=e.target.value;again()};
+}
+function openDex(){
+  closeAcct();
+  const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
+  DEX={lg:S.league,slots:{...S.slots},p:null,n:100,y:0,f:{q:'',k:'all',pos:'all',t:'all',s:'ovr'}};
+  const lgs=Object.keys(POOLS).filter(k=>POOLS[k].length);
+  w.innerHTML=`<div class="card dexcard" role="dialog" aria-modal="true" aria-label="${TR('球員圖鑑','Player guide')}"><button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
+   <h2>📖 ${TR('球員圖鑑','Player guide')}</h2>
+   ${lgs.length>1?`<div class="seg" role="group" aria-label="${TR('聯盟','League')}" style="align-self:flex-start">${lgs.map(k=>`<button data-dexlg="${k}" aria-pressed="${S.league===k}">${k==='MLB'?TR('大聯盟','MLB'):TR('中華職棒','CPBL')}</button>`).join('')}</div>`:''}
+   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}</p>
+   <div id="dexbody" style="display:flex;flex-direction:column;gap:10px"></div></div>`;
+  document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
+  w.querySelectorAll('[data-dexlg]').forEach(b=>b.onclick=()=>{if(S.league===b.dataset.dexlg)return;setLeague(b.dataset.dexlg);
+    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all'});dexPaint()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(!b)return;const p=POOL.find(x=>String(x.id)===b.dataset.dex);if(!p)return;
+    DEX.y=w.querySelector('.card').scrollTop;DEX.p=p;dexPaint();w.querySelector('.card').scrollTo(0,0)});
+  dexPaint();$('#pvx').focus();
+}
+// closing the guide: back to the league the page was on, with its roster sizes as they were
+function dexDone(){if(!DEX)return;const d=DEX;DEX=null;if(S.league!==d.lg){setLeague(d.lg);Object.assign(S.slots,d.slots)}}
 /* ---------- moving a drafted hitter by hand: only to a spot he can play (his positions, DH, bench) ---------- */
 // online, only on your own turn to bid, so the move can't collide with the other player's bid
 const moveTurnOK=i=>!NET.on||!S.lot||S.lot.turn===i;
@@ -2764,7 +2851,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='22243d3c05';
+const BUILD='26d92b2915';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4134,6 +4221,7 @@ function renderHome(){
    <section class="panel"><h2>${TR('同一台輪流玩','Same device')}</h2><p class="hint" style="margin-top:6px">${TR('兩個人用同一台電腦或手機，輪流出價、輪流選先發。','Two people share one computer or phone and take turns.')}</p><button class="solid" id="local" style="margin-top:14px">${TR('開始','Start')}</button></section>
    ${window.OFFLINE?`<section class="panel soon"><h2>${TR('線上對戰','Online')}</h2><p class="hint" style="margin-top:6px">${TR('和朋友各用自己的裝置連線對戰，敬請期待。','Play a friend from your own devices. Coming soon.')}</p><button disabled style="margin-top:14px">${TR('敬請期待','Coming soon')}</button></section>`:`<section class="panel"><h2>${TR('線上對戰','Online')}</h2><p class="hint" style="margin-top:6px">${TR('你和朋友各用自己的裝置，同步看到同一場選秀和比賽，輪到誰誰才能出手。','You and a friend each use your own device and see the same draft and games; only the player whose turn it is can act.')}${window.STANDALONE?TR('把網址和房號傳給朋友就能一起玩，不用註冊。',' Send your friend the link and room code; no sign-up needed.'):TR('朋友需要登入 claude.ai，並被你從 Share 選單加為可以編輯的成員。',' Your friend needs a claude.ai account and Editor access from the Share menu.')}</p><div id="netbox" style="margin-top:14px"></div></section>`}
   </div>
+  <div class="dexbar"><button id="dexbtn">📖 ${TR('球員圖鑑','Player guide')}</button><span class="hint">${TR('所有球員的數據和評價，選秀前先做功課。','Every player\'s numbers and rating: do your homework before the draft.')}</span></div>
   <div id="histbox">${histPanel()}</div>
   <p class="statline" id="statline"></p>
   ${window.OFFLINE?'':`<div class="fbrow"><span>${TR('玩得怎麼樣？有 bug 或想要的功能都可以告訴我；LINE 社群找人對戰，Threads 看最新更新。','How was it? Tell me about bugs or ideas; find opponents on LINE, follow updates on Threads.')}</span><span id="fbhome"></span>${lineBtn()}${threadsBtn()}</div>`}
@@ -4143,6 +4231,7 @@ function renderHome(){
     const st=p.firstElementChild,rest=[...p.children].slice(1),b=document.createElement('div');b.className='tbody';rest.forEach(x=>b.appendChild(x));p.appendChild(b)});
   statLine();histSync();
   if($('#fbhome'))$('#fbhome').innerHTML=feedbackBtn('home');
+  $('#dexbtn').onclick=openDex;
   $('#local').onclick=()=>{S.ai=null;S.screen='setup';render()};
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
@@ -4395,7 +4484,7 @@ function openHome(){
     catch(e){$('#amsg').style.color='var(--red)';$('#amsg').textContent=TR('儲存失敗，請再試一次。','Could not save; try again.')}
     x.disabled=false};
 }
-function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove()}   // never the "stopped" boxes (#afkwrap, #gonewrap)
+function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove();dexDone()}   // never the "stopped" boxes (#afkwrap, #gonewrap)
 /* ---------- cup leaderboard: each finished cup's top three, entered by hand (cup rooms expire after 3 days) ---------- */
 // newest first; top: [champion, runner-up, third] as account ids, so a later rename still shows
 const CUPS=[
