@@ -1174,7 +1174,9 @@ function dexList(){
   const asP=p=>f.k==='SP'&&p.twp?{...p.twp,id:p.id,n:p.n,t:p.t,type:'P',pos:'SP'}:p;
   let a=(f.k==='LG'?LEGENDS[S.league]||[]:POOL).filter(p=>(f.k==='all'||f.k==='LG'||(f.k==='H'?p.type==='H':f.k==='SP'&&p.twp||dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
     &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
-  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(asP(p)),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
+  // equal ratings (the many legends capped at 99): hitters, then starters, closers, relievers, each strongest first
+  const tie=p=>{const q=asP(p),k=q.type==='H'?0:q.pos==='SP'?1:q.pos==='CL'?2:3;return [k,k?pitOvr(q):rawBat(q)]};
+  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(asP(p)),p,f.s==='ovr'?tie(p):[0,0]]).sort((x,y)=>x[0]-y[0]||x[2][0]-y[2][0]||y[2][1]-x[2][1]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
   const shown=a.slice(0,DEX.n);
   return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
    <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${p.yr?'🌟 ':''}${esc(nm(p))}${p.yr?` <small class="dexyr">${p.yr}</small>`:''}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(asP(p))}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
@@ -2903,7 +2905,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='26d732cb92';
+const BUILD='e20bff899e';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
