@@ -1184,7 +1184,7 @@ function openDex(){
   w.innerHTML=`<div class="card dexcard" role="dialog" aria-modal="true" aria-label="${TR('球員圖鑑','Player guide')}"><button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
    <h2>📖 ${TR('球員圖鑑','Player guide')}</h2>
    ${lgs.length>1?`<div class="seg" role="group" aria-label="${TR('聯盟','League')}" style="align-self:flex-start">${lgs.map(k=>`<button data-dexlg="${k}" aria-pressed="${S.league===k}">${k==='MLB'?TR('大聯盟','MLB'):TR('中華職棒','CPBL')}</button>`).join('')}</div>`:''}
-   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}${window.OFFLINE?'':TR(`🎮 是所有玩家比賽的合計，從 12/4 開始累積；打者滿 ${PST_MIN.pa} 打席、投手滿 ${PST_MIN.o/3} 局才算樣本夠。防禦率用失分算（模擬不分自責分）。`,` 🎮 lines add up everyone's games since Dec 4; ${PST_MIN.pa} PA for a hitter or ${PST_MIN.o/3} IP for a pitcher before it means much. ERA counts all runs (the games don't split earned runs).`)}</p>
+   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}${window.OFFLINE?'':TR(`🎮 是所有玩家比賽的合計，從 12/4 開始累積；打者滿 ${PST_MIN.pa} 打席、投手滿 ${PST_MIN.o/3} 局才算樣本夠。`,` 🎮 lines add up everyone's games since Dec 4; ${PST_MIN.pa} PA for a hitter or ${PST_MIN.o/3} IP for a pitcher before it means much.`)}</p>
    <div id="dexbody" style="display:flex;flex-direction:column;gap:10px"></div></div>`;
   document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
   w.querySelectorAll('[data-dexlg]').forEach(b=>b.onclick=()=>{if(S.league===b.dataset.dexlg)return;setLeague(b.dataset.dexlg);
@@ -1641,7 +1641,7 @@ function simGame(away,home,ctx){
     tm.order.forEach(h=>{if(h.fpos!=='DH')s.field[h.fpos]=h});
     s.hook=tm.hook==='early'?'early':'';
     s.cur={p:sp,pc:0,bf:0,outs:0,runs:0,starter:true,sta0:sta0(sp),E:capOf(sp)};
-    box[ti].pit.push({p:sp,outs:0,h:0,r:0,bb:0,k:0,hr:0,pc:0});
+    box[ti].pit.push({p:sp,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0,pc:0});
     return s;
   });
   const say=(t,c)=>ev.push({k:'pa',t,c});
@@ -1688,7 +1688,7 @@ function simGame(away,home,ctx){
     const s=st[dt],old=s.cur.p;
     s.used.add(np);
     s.cur={p:np,pc:0,bf:0,outs:0,runs:0,starter:false,enterLead:lead,sta0:s.sta0(np),E:capOf(np)};
-    box[dt].pit.push({p:np,outs:0,h:0,r:0,bb:0,k:0,hr:0,pc:0});
+    box[dt].pit.push({p:np,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0,pc:0});
     ev.push({k:'note',t:TR(`🔄 ${s.tm.name} 換投：${nm(old)} 退場，由${POSZH[np.pos]||'投手'} ${nm(np)} 上場（體力 ${s.sta0(np)}%）。`,`🔄 ${s.tm.name} pitching change: ${nm(old)} is done; ${POSZH[np.pos]||'pitcher'} ${nm(np)} comes in (stamina ${s.sta0(np)}%).`)});
   }
   function managePitcher(dt,inning,lead,mid,bases,outs,half){
@@ -1815,11 +1815,14 @@ function simGame(away,home,ctx){
       if(inning>=9 && half===1 && R[1]>R[0]){ line[1].push('X'); done=true; break;}
       ev.push({k:'half',t:TR(`${inning} 局${half?'下':'上'}　${st[bt].tm.name} 進攻`,`${half?'Bottom':'Top'} of the ${ord(inning)}: ${st[bt].tm.name} batting`),tac:[{...st[0].tac},{...st[1].tac}],inn:inning,half});
       let outs=0, runs=0; const bases=[null,null,null];
+      // earned runs (bookkeeping only, no draws): a runner who reached on an error (or was placed on second in extra
+      // innings) scores unearned, and so does every run once the outs plus the errors that should have been outs reach three
+      const ue=new Set();let eo=0;
       manageDefense(dt,inning,half);
       managePitcher(dt,inning,R[dt]-R[bt],false,bases,0,half);
-      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
+      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ue.add(bases[1]);ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
       const score=(runner,rbiTo)=>{runs++;R[bt]++;const b=box[bt].bat.find(x=>x.h===runner);if(b)b.r++;if(rbiTo)rbiTo.rbi++;
-        st[dt].cur.runs++;pbox(dt).r++;
+        st[dt].cur.runs++;pbox(dt).r++;if(!ue.has(runner)&&outs+eo<3)pbox(dt).er++;
         if(R[bt]===R[dt]+1){leadInfo={team:bt,pitcherW:st[bt].cur,pitcherL:st[dt].cur.p}}
       };
       while(outs<3){
@@ -1914,11 +1917,11 @@ function simGame(away,home,ctx){
           const who=fielder(dt,fpos), rob=flip==='rob';
           if(otype==='g'){
             const d=defAt(dt,fpos);
-            const k2=offK(dt,fpos);if(!rob&&rnd()<(k2>1?clamp(OFF_ERR-d*.0016,OFF_ERR,.1):clamp(.012-d*.0004,.004,.025))){E[dt]++;
+            const k2=offK(dt,fpos);if(!rob&&rnd()<(k2>1?clamp(OFF_ERR-d*.0016,OFF_ERR,.1):clamp(.012-d*.0004,.004,.025))){E[dt]++;eo++;
               // only a fielder out of position draws this extra number, so everyone else's games play as before
-              if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;
+              if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;ue.add(h);
                 say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，不熟這個位置的 ${who} 傳一壘暴傳！打者跑上二壘${R[bt]>before?'，跑者回來得分':''}。`,`❗ ${B} grounds to the ${POSZH[fpos]}; ${who}, out of position, throws it away! The batter takes second${R[bt]>before?' and runs score':''}.`),'err')}
-              else{[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err')}}
+              else{[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;ue.add(h);say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err')}}
             else if(bases[0]&&outs<2&&rnd()<.5-.08*spd+(defAt(dt,'SS')+defAt(dt,'2B'))*.003){outs+=2;dpF=true;s.cur.outs+=2;pb.outs+=2;
               // the runner from first and the batter are out; runners forced by them still had to run
               if(outs<3){const f2=!!bases[1],f3=f2&&!!bases[2];
@@ -2493,8 +2496,8 @@ function boxScore(res,ti){
   return `<section class="panel box"><h3>${esc(tm.name)}</h3>
    <table><thead><tr>${TR(['打者','守位','打數','得分','安打','全壘打','打點','保送','三振'],['Batter','Pos','AB','R','H','HR','RBI','BB','SO']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
    ${b.bat.map(x=>`<tr><td>${x.ph?TR('代打 ','PH '):''}${esc(nm(x.h))}</td><td>${x.h.fpos}</td><td>${x.ab}</td><td>${x.r}</td><td>${x.hits}</td><td>${x.hr}</td><td>${x.rbi}</td><td>${x.bb}</td><td>${x.k}</td></tr>`).join('')}</tbody></table>
-   <table style="margin-top:12px"><thead><tr>${TR(['投手','局數','用球數','安打','失分','保送','三振','被全壘打'],['Pitcher','IP','Pitches','H','R','BB','SO','HR']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
-   ${b.pit.map(x=>`<tr><td>${esc(nm(x.p))}${dec(x.p)}</td><td>${ip(x.outs)}</td><td>${x.pc}</td><td>${x.h}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.hr}</td></tr>`).join('')}</tbody></table></section>`;
+   <table style="margin-top:12px"><thead><tr>${TR(['投手','局數','用球數','安打','失分','自責','保送','三振','被全壘打'],['Pitcher','IP','Pitches','H','R','ER','BB','SO','HR']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+   ${b.pit.map(x=>`<tr><td>${esc(nm(x.p))}${dec(x.p)}</td><td>${ip(x.outs)}</td><td>${x.pc}</td><td>${x.h}</td><td>${x.r}</td><td>${x.er||0}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.hr}</td></tr>`).join('')}</tbody></table></section>`;
 }
 // MVP value in runs over an average player, the same yardstick for hitters and pitchers:
 // a hitter's runs created (H+BB)×TB/(AB+BB) less an average hitter's runs for that many trips to the plate;
@@ -2516,11 +2519,11 @@ function seriesStats(n){
     [r.away,r.home].forEach((tm,bi)=>{const b=r.box[bi],t=T[tm.i];
       b.bat.forEach(x=>{const k=sid(x.h.id),a=t.bat.get(k)||{p:x.h,g:0,ab:0,r:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0};
         a.g++;a.h+=x.hits;['ab','r','d2','d3','hr','rbi','bb','k'].forEach(f=>a[f]+=x[f]||0);t.bat.set(k,a)});
-      b.pit.forEach(x=>{const k=sid(x.p.id),a=t.pit.get(k)||{p:x.p,g:0,outs:0,h:0,r:0,bb:0,k:0,hr:0};
-        a.g++;['outs','h','r','bb','k','hr'].forEach(f=>a[f]+=x[f]);t.pit.set(k,a)});});}
+      b.pit.forEach(x=>{const k=sid(x.p.id),a=t.pit.get(k)||{p:x.p,g:0,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0};
+        a.g++;['outs','h','r','er','bb','k','hr'].forEach(f=>a[f]+=x[f]||0);t.pit.set(k,a)});});}
   return T.map(t=>({bat:[...t.bat.values()].map(a=>{const tb=a.h+a.d2+2*a.d3+3*a.hr;
       return {...a,avg:a.ab?a.h/a.ab:null,ops:a.ab?(a.h+a.bb)/(a.ab+a.bb)+tb/a.ab:null}}),
-    pit:[...t.pit.values()].map(a=>({...a,era:a.outs?a.r*27/a.outs:null}))}));
+    pit:[...t.pit.values()].map(a=>({...a,era:a.outs?a.er*27/a.outs:null}))}));
 }
 // same yardstick as the single-game MVP, summed over the series, from the winning team
 function seriesMvpPick(T,champ){
@@ -2541,8 +2544,8 @@ function seriesPanel(n,over){
     return `<section class="panel box"><h3>${tname(i)}</h3>
      <table><thead><tr>${TR(['打者','場','打數','安打','全壘打','打點','打擊率','OPS'],['Batter','G','AB','H','HR','RBI','AVG','OPS']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
      ${bat.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${x.ab}</td><td>${x.h}</td><td>${x.hr}</td><td>${x.rbi}</td><td>${d(x.avg)}</td><td>${d(x.ops)}</td></tr>`).join('')}</tbody></table>
-     <table style="margin-top:12px"><thead><tr>${TR(['投手','場','局數','安打','失分','保送','三振','防禦率'],['Pitcher','G','IP','H','R','BB','SO','ERA']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
-     ${pit.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${ip(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.era==null?'—':x.era.toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`};
+     <table style="margin-top:12px"><thead><tr>${TR(['投手','場','局數','安打','自責','保送','三振','防禦率'],['Pitcher','G','IP','H','ER','BB','SO','ERA']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+     ${pit.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${ip(x.outs)}</td><td>${x.h}</td><td>${x.er}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.era==null?'—':x.era.toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`};
   return `<h2 style="margin-top:20px">${over?TR('系列賽數據','Series stats'):TR(`系列賽累計數據（${n} 場）`,`Series stats so far (${n} game${n>1?'s':''})`)}</h2>
    <p class="hint">${TR('防禦率用失分計算（比賽沒有區分自責分），會比官方防禦率略高。','ERA here counts all runs allowed (the games don\'t separate earned runs), so it runs a little high.')}</p>
    <div class="grid2" style="margin-top:10px">${team(0)}${team(1)}</div>`;
@@ -3159,14 +3162,14 @@ function countGame(){
   try{pushPst(S.game.res)}catch(e){console.warn('pstats',e)}
 }
 /* ---------- in-game numbers for every player, summed over everyone's games (one document per league: pstats/MLB, pstats/CPBL) ----------
-   per player id — hitting: g games, ab, h hits, tb total bases, bb walks; pitching: pg games, o outs, ph hits, pb walks, r runs.
+   per player id — hitting: g games, ab, h hits, tb total bases, bb walks; pitching: pg games, o outs, ph hits, pb walks, er earned runs.
    counted once per game, on the same device as the game counter above */
 function pushPst(res){
   if(!NET.pst||!res||!res.box)return;
   const o={},add=(k,f,v)=>{if(!v)return;const a=o[k]||(o[k]={});a[f]=(a[f]||0)+v};
   res.box.forEach(b=>{
     b.bat.forEach(x=>{const k=String(x.h.id);if(!(o[k]&&o[k].g))add(k,'g',1);add(k,'ab',x.ab);add(k,'h',x.hits);add(k,'tb',x.hits+(x.d2||0)+2*(x.d3||0)+3*x.hr);add(k,'bb',x.bb)});
-    b.pit.forEach(x=>{const k=String(x.p.id);if(!(o[k]&&o[k].pg))add(k,'pg',1);add(k,'o',x.outs);add(k,'ph',x.h);add(k,'pb',x.bb);add(k,'r',x.r)});
+    b.pit.forEach(x=>{const k=String(x.p.id);if(!(o[k]&&o[k].pg))add(k,'pg',1);add(k,'o',x.outs);add(k,'ph',x.h);add(k,'pb',x.bb);add(k,'er',x.er||0)});
   });
   if(Object.keys(o).length)NET.pst(S.league,o);
 }
@@ -3183,7 +3186,7 @@ function pstOf(p){
   const c=PST[S.league],x=c&&c.d&&c.d[String(p.id)];if(!x)return null;
   const ab=x.ab||0,bb=x.bb||0,pa=ab+bb,h=x.h||0,o=x.o||0;
   return {g:x.g||0,pa,avg:ab?h/ab:null,ops:ab?(h+bb)/pa+(x.tb||0)/ab:null,qb:pa>=PST_MIN.pa,
-    pg:x.pg||0,o,era:o?(x.r||0)*27/o:null,whip:o?((x.ph||0)+(x.pb||0))*3/o:null,qp:o>=PST_MIN.o};
+    pg:x.pg||0,o,era:o?(x.er||0)*27/o:null,whip:o?((x.ph||0)+(x.pb||0))*3/o:null,qp:o>=PST_MIN.o};
 }
 const f3n=v=>v==null?'—':v.toFixed(3).replace(/^0/,'');
 const ipTxt=o=>`${Math.floor(o/3)}.${o%3}`;
