@@ -151,6 +151,16 @@ service cloud.firestore {
       allow create, update: if signedIn() && id.matches('^(all|d[0-9]{8})$') && countersOK();
     }
 
+    // In-game numbers per player, summed over everyone's games: pstats/MLB and pstats/CPBL, one field (a map of
+    // small counters) per player id. Anyone may read them; a signed-in page adds one game's lines at a time
+    // (both teams' box scores touch at most a few dozen players).
+    match /pstats/{lg} {
+      allow read: if true;
+      allow create, update: if signedIn() && lg in ['MLB', 'CPBL']
+        && request.resource.data.size() <= 3000
+        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().size() <= 60;
+    }
+
     // Feedback from players: anyone signed in may add a note; nobody can read, change or delete it from
     // the page (the owner reads them in the Firebase console).
     match /feedback/{id} {

@@ -186,6 +186,25 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 #pvwrap .card,#afkwrap .card,#gonewrap .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
 #pvwrap .card.lbcard{width:min(460px,100%)}
+#pvwrap .card.dexcard{width:min(760px,100%);gap:10px}
+.dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dexctl{display:flex;flex-direction:column;gap:8px}
+.dexctl input{width:100%}
+.dexctl .row{flex-wrap:nowrap}
+.dexctl select{flex:1 1 0;min-width:0;max-width:220px}
+.dexlist{display:flex;flex-direction:column;border-top:1px solid #c9c2a8}
+.dexrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #c9c2a8;border-radius:0;padding:8px 4px;cursor:pointer;color:inherit;font:inherit}
+.dexrow:hover{background:rgba(29,42,58,.06)}
+.dexovr{flex:none;width:40px;font-family:var(--display);font-weight:900;font-size:24px;text-align:center}
+.dexmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dexnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dexsub{font-size:12px;color:var(--dim)}
+.dexsub .pos{font-size:11px}
+.dexgame{font-size:12px;color:var(--navy);font-weight:700}
+.dexgame .few{font-style:normal;font-weight:400;color:var(--dim)}
+.dexkey{flex:none;display:flex;gap:10px;font-size:12px;color:var(--dim);font-family:var(--mono)}
+.dexkey b{color:var(--navy)}
+@media (max-width:600px){.dexctl select{font-size:14px;padding:6px 4px}.dexkey{flex-direction:column;gap:0;text-align:right;font-size:11px}.dexkey span:nth-child(3){display:none}}
 /* the leaderboard: the name on its own line, its titles as small framed chips under it */
 .lbn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .lbn .lbt{display:flex;flex-wrap:wrap;align-items:center}
@@ -1086,6 +1105,97 @@ function closeBrief(){const w=$('#pvwrap');if(w)w.remove()}
 // the roster panels are redrawn on every bid, so listen once at the document level
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pv]');if(b){const [i,id]=b.dataset.pv.split(',');openBrief(+i,id)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBrief();closeAcct()}});
+/* ---------- the player guide (圖鑑): every player in the pool, searchable, with the full draft-card numbers ---------- */
+// browsing the other league switches the pool for a moment; closing puts the league (and the roster sizes it clamps) back
+let DEX=null;
+const dexKind=p=>p.type==='H'?(p.twp?'TW':'H'):p.pos==='SP'?'SP':'RP';
+function dexKey(p){
+  if(p.type==='H')return `<span>${TR('打擊率','AVG')} <b>${p.avg}</b></span><span>OPS <b>${p.ops}</b></span><span>${TR('全壘打','HR')} <b>${p.hr}</b></span>`;
+  return `<span>${TR('防禦率','ERA')} <b>${p.era}</b></span><span>WHIP <b>${p.whip}</b></span><span>${p.pos==='SP'?TR('局數','IP')+` <b>${p.ip}</b>`:TR('救援','SV')+` <b>${p.sv}</b>`}</span>`;
+}
+const DEX_SORT={ovr:[TR('評價','Rating'),p=>-ovr(p)],
+  bat:[TR('OPS／防禦率','OPS / ERA'),p=>p.type==='H'?-num(p.ops):9+(num(p.era)??99)],
+  pow:[TR('全壘打／三振','HR / SO'),p=>-(p.type==='H'?p.hr:p.so)],
+  age:[TR('年紀小','Youngest'),p=>p.age||99],
+  game:[TR('遊戲內 OPS／防禦率','In-game OPS / ERA'),p=>{const g=pstOf(p);if(!g)return 2e6;
+    if(p.type==='H')return g.qb?-g.ops:1e6-g.pa;return g.qp?9+g.era:1e6-g.o}]};
+// one line under the name: how he has done in everyone's games
+function dexGame(p){
+  const g=pstOf(p);if(!g)return '';const few=`<i class="few">${TR(' 樣本少',' small sample')}</i>`;
+  if(p.type==='H')return g.pa?`<span class="dexgame" title="${TR('遊戲內成績','In-game')}">🎮 ${f3n(g.avg)} · OPS ${f3n(g.ops)} · ${TR(`${g.pa} 打席`,`${g.pa} PA`)}${g.qb?'':few}</span>`:'';
+  return g.o?`<span class="dexgame" title="${TR('遊戲內成績','In-game')}">🎮 ${TR('防禦率','ERA')} ${g.era.toFixed(2)} · WHIP ${g.whip.toFixed(2)} · ${TR(`${Math.floor(g.o/3)} 局`,`${Math.floor(g.o/3)} IP`)}${g.qp?'':few}</span>`:'';
+}
+// the block on a player's page
+function dexGameBlock(p){
+  const c=PST[S.league];if(!c)return '';
+  const head=`<div class="statlabel">🎮 ${TR('遊戲內成績（所有玩家的比賽合計）','In-game numbers (everyone\'s games added up)')}</div>`;
+  if(!c.d)return head+`<p class="hint" style="margin:0">${TR('目前讀不到遊戲內成績。','The in-game numbers can\'t be read right now.')}</p>`;
+  const g=pstOf(p),hit=p.type==='H',pit=p.type==='P'||p.twp;
+  if(!g||(!g.pa&&!g.o))return head+`<p class="hint" style="margin:0">${TR('還沒有人用他打過比賽。','Nobody has played a game with him yet.')}</p>`;
+  const few=n=>`<p class="hint" style="margin:0">${TR(`樣本還少（${n}），數字參考就好。`,`A small sample so far (${n}); take it lightly.`)}</p>`;
+  return head+(hit&&g.pa?`<div class="stats">${statBox(g.g,TR('出賽','G'))}${statBox(g.pa,TR('打席','PA'))}${statBox(f3n(g.avg),TR('打擊率','AVG'))}${statBox(f3n(g.ops),'OPS')}</div>${g.qb?'':few(TR(`未滿 ${PST_MIN.pa} 打席`,`under ${PST_MIN.pa} PA`))}`:'')
+    +(pit&&g.o?`<div class="stats">${statBox(g.pg,TR('出賽','G'))}${statBox(ipTxt(g.o),TR('局數','IP'))}${statBox(g.era.toFixed(2),TR('防禦率','ERA'))}${statBox(g.whip.toFixed(2),'WHIP')}</div>${g.qp?'':few(TR(`未滿 ${PST_MIN.o/3} 局`,`under ${PST_MIN.o/3} IP`))}`:'');
+}
+function dexList(){
+  const f=DEX.f,q=f.q.trim().toLowerCase();
+  let a=POOL.filter(p=>(f.k==='all'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
+    &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
+  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(p),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
+  const shown=a.slice(0,DEX.n);
+  return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
+   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${esc(nm(p))}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
+   ${a.length>shown.length?`<button class="ghost" id="dexmore" style="align-self:center">${TR(`再顯示 ${Math.min(100,a.length-shown.length)} 位`,`Show ${Math.min(100,a.length-shown.length)} more`)}</button>`:''}`;
+}
+function dexDetail(p){
+  return `<div class="row" style="align-items:flex-start"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="name">${esc(p.n)}</div></div><div class="ovr">${ovr(p)}<span>${TR('綜合評價','Rating')}</span></div></div>
+   <div class="meta">${p.alt&&p.alt.length?`<span>${TR('主守位','Main')}</span>`:''}<span class="pos">${p.twp?'DH ＋ SP':p.pos}</span><span>${p.twp?TR('二刀流','Two-way'):POSZH[p.pos]}${p.alt&&p.alt.length&&playedAt(p,p.pos)?` ${playedAt(p,p.pos)}${p.pinn?TR(' 局',' inn'):TR(' 場',' G')}`:''}</span>${p.alt&&p.alt.length?`<span>${TR('副守位 ','also plays ')}${p.alt.map(k=>`<span class="pos">${k}</span> ${p.pinn?p.pinn[k]+TR(' 局',' inn'):p.poss[k]+TR(' 場',' G')}${p.defAt&&p.defAt[k]!=null?TR(`（守備 ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)}）`,` (fielding ${p.defAt[k]>0?'+':''}${p.defAt[k].toFixed(1)})`):''}`).join(' ')}</span>`:''}<span>· ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}</span>${p.age?`<span>· ${TR(`${p.age} 歲`,`age ${p.age}`)}</span>`:''}</div>
+   ${dexGameBlock(p)}
+   ${p.type==='H'?hitterStats(p):pitcherStats(p)}
+   ${p.twp?pitcherStats({...p.twp},TR('投手成績','Pitching')):''}`;
+}
+function dexPaint(){
+  const w=$('#pvwrap');if(!w||!DEX)return;const f=DEX.f,body=$('#dexbody');
+  if(DEX.p){body.innerHTML=`<button class="ghost" id="dexback" style="align-self:flex-start">← ${TR('回到列表','Back to the list')}</button>${dexDetail(DEX.p)}`;
+    $('#dexback').onclick=()=>{DEX.p=null;dexPaint();body.scrollIntoView&&w.querySelector('.card').scrollTo(0,DEX.y||0)};return}
+  const teams=[...new Set(POOL.map(p=>p.t))].sort((x,y)=>(TEAMZH[x]||x).localeCompare(TEAMZH[y]||y,'zh-Hant'));
+  const pos=f.k==='SP'||f.k==='RP'?[]:['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+  body.innerHTML=`<div class="dexctl">
+    <input id="dexq" type="search" placeholder="${TR('搜尋名字或球隊','Search a name or team')}" value="${esc(f.q)}" autocomplete="off" aria-label="${TR('搜尋','Search')}">
+    <div class="seg" role="group" aria-label="${TR('種類','Kind')}">${[['all',TR('全部','All')],['H',TR('打者','Hitters')],['SP',TR('先發','SP')],['RP',TR('後援','RP')]].map(([k,l])=>`<button data-dexk="${k}" aria-pressed="${f.k===k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:8px">
+     ${pos.length?`<select id="dexpos" aria-label="${TR('守位','Position')}"><option value="all">${TR('所有守位','All positions')}</option>${pos.map(k=>`<option value="${k}" ${f.pos===k?'selected':''}>${k} ${POSZH[k]}</option>`).join('')}</select>`:''}
+     <select id="dext" aria-label="${TR('球隊','Team')}"><option value="all">${TR('所有球隊','All teams')}</option>${teams.map(t=>`<option value="${esc(t)}" ${f.t===t?'selected':''}>${esc(TR(TEAMZH[t]||t,TEAM_EN[t]||t))}</option>`).join('')}</select>
+     <select id="dexs" aria-label="${TR('排序','Sort')}">${Object.entries(DEX_SORT).map(([k,v])=>`<option value="${k}" ${f.s===k?'selected':''}>${TR('排序：','Sort: ')}${v[0]}</option>`).join('')}</select>
+    </div></div><div id="dexres" style="display:flex;flex-direction:column;gap:8px">${dexList()}</div>`;
+  const again=()=>{DEX.n=100;$('#dexres').innerHTML=dexList();bindRes()};
+  const bindRes=()=>{if($('#dexmore'))$('#dexmore').onclick=()=>{DEX.n+=100;$('#dexres').innerHTML=dexList();bindRes()}};
+  bindRes();
+  $('#dexq').oninput=e=>{f.q=e.target.value;again()};
+  body.querySelectorAll('[data-dexk]').forEach(b=>b.onclick=()=>{f.k=b.dataset.dexk;if(f.k==='SP'||f.k==='RP')f.pos='all';DEX.n=100;dexPaint()});
+  if($('#dexpos'))$('#dexpos').onchange=e=>{f.pos=e.target.value;again()};
+  $('#dext').onchange=e=>{f.t=e.target.value;again()};
+  $('#dexs').onchange=e=>{f.s=e.target.value;again()};
+}
+function openDex(){
+  closeAcct();
+  const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
+  DEX={lg:S.league,slots:{...S.slots},p:null,n:100,y:0,f:{q:'',k:'all',pos:'all',t:'all',s:'ovr'}};
+  const lgs=Object.keys(POOLS).filter(k=>POOLS[k].length);
+  w.innerHTML=`<div class="card dexcard" role="dialog" aria-modal="true" aria-label="${TR('球員圖鑑','Player guide')}"><button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
+   <h2>📖 ${TR('球員圖鑑','Player guide')}</h2>
+   ${lgs.length>1?`<div class="seg" role="group" aria-label="${TR('聯盟','League')}" style="align-self:flex-start">${lgs.map(k=>`<button data-dexlg="${k}" aria-pressed="${S.league===k}">${k==='MLB'?TR('大聯盟','MLB'):TR('中華職棒','CPBL')}</button>`).join('')}</div>`:''}
+   <p class="hint" style="margin:0">${TR('選秀卡上的完整數據，評價和選秀時一樣（與同聯盟同類球員比較）。','The full draft-card numbers; the rating is the same one the draft shows (vs. players of the same kind in that league).')}${window.OFFLINE?'':TR(`🎮 是所有玩家比賽的合計，從 12/4 開始累積；打者滿 ${PST_MIN.pa} 打席、投手滿 ${PST_MIN.o/3} 局才算樣本夠。`,` 🎮 lines add up everyone's games since Dec 4; ${PST_MIN.pa} PA for a hitter or ${PST_MIN.o/3} IP for a pitcher before it means much.`)}</p>
+   <div id="dexbody" style="display:flex;flex-direction:column;gap:10px"></div></div>`;
+  document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
+  w.querySelectorAll('[data-dexlg]').forEach(b=>b.onclick=()=>{if(S.league===b.dataset.dexlg)return;setLeague(b.dataset.dexlg);
+    w.querySelectorAll('[data-dexlg]').forEach(x=>x.setAttribute('aria-pressed',x===b));Object.assign(DEX,{p:null,n:100});Object.assign(DEX.f,{pos:'all',t:'all'});dexPaint();dexLoad()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(!b)return;const p=POOL.find(x=>String(x.id)===b.dataset.dex);if(!p)return;
+    DEX.y=w.querySelector('.card').scrollTop;DEX.p=p;dexPaint();w.querySelector('.card').scrollTo(0,0)});
+  dexPaint();$('#pvx').focus();dexLoad();
+}
+function dexLoad(){const lg=S.league;loadPst(lg).then(()=>{if(DEX&&S.league===lg&&$('#dexbody'))dexPaint()})}
+// closing the guide: back to the league the page was on, with its roster sizes as they were
+function dexDone(){if(!DEX)return;const d=DEX;DEX=null;if(S.league!==d.lg){setLeague(d.lg);Object.assign(S.slots,d.slots)}}
 /* ---------- moving a drafted hitter by hand: only to a spot he can play (his positions, DH, bench) ---------- */
 // online, only on your own turn to bid, so the move can't collide with the other player's bid
 const moveTurnOK=i=>!NET.on||!S.lot||S.lot.turn===i;
@@ -1531,7 +1641,7 @@ function simGame(away,home,ctx){
     tm.order.forEach(h=>{if(h.fpos!=='DH')s.field[h.fpos]=h});
     s.hook=tm.hook==='early'?'early':'';
     s.cur={p:sp,pc:0,bf:0,outs:0,runs:0,starter:true,sta0:sta0(sp),E:capOf(sp)};
-    box[ti].pit.push({p:sp,outs:0,h:0,r:0,bb:0,k:0,hr:0,pc:0});
+    box[ti].pit.push({p:sp,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0,pc:0});
     return s;
   });
   const say=(t,c)=>ev.push({k:'pa',t,c});
@@ -1578,7 +1688,7 @@ function simGame(away,home,ctx){
     const s=st[dt],old=s.cur.p;
     s.used.add(np);
     s.cur={p:np,pc:0,bf:0,outs:0,runs:0,starter:false,enterLead:lead,sta0:s.sta0(np),E:capOf(np)};
-    box[dt].pit.push({p:np,outs:0,h:0,r:0,bb:0,k:0,hr:0,pc:0});
+    box[dt].pit.push({p:np,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0,pc:0});
     ev.push({k:'note',t:TR(`🔄 ${s.tm.name} 換投：${nm(old)} 退場，由${POSZH[np.pos]||'投手'} ${nm(np)} 上場（體力 ${s.sta0(np)}%）。`,`🔄 ${s.tm.name} pitching change: ${nm(old)} is done; ${POSZH[np.pos]||'pitcher'} ${nm(np)} comes in (stamina ${s.sta0(np)}%).`)});
   }
   function managePitcher(dt,inning,lead,mid,bases,outs,half){
@@ -1705,11 +1815,14 @@ function simGame(away,home,ctx){
       if(inning>=9 && half===1 && R[1]>R[0]){ line[1].push('X'); done=true; break;}
       ev.push({k:'half',t:TR(`${inning} 局${half?'下':'上'}　${st[bt].tm.name} 進攻`,`${half?'Bottom':'Top'} of the ${ord(inning)}: ${st[bt].tm.name} batting`),tac:[{...st[0].tac},{...st[1].tac}],inn:inning,half});
       let outs=0, runs=0; const bases=[null,null,null];
+      // earned runs (bookkeeping only, no draws): a runner who reached on an error (or was placed on second in extra
+      // innings) scores unearned, and so does every run once the outs plus the errors that should have been outs reach three
+      const ue=new Set();let eo=0;
       manageDefense(dt,inning,half);
       managePitcher(dt,inning,R[dt]-R[bt],false,bases,0,half);
-      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
+      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ue.add(bases[1]);ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
       const score=(runner,rbiTo)=>{runs++;R[bt]++;const b=box[bt].bat.find(x=>x.h===runner);if(b)b.r++;if(rbiTo)rbiTo.rbi++;
-        st[dt].cur.runs++;pbox(dt).r++;
+        st[dt].cur.runs++;pbox(dt).r++;if(!ue.has(runner)&&outs+eo<3)pbox(dt).er++;
         if(R[bt]===R[dt]+1){leadInfo={team:bt,pitcherW:st[bt].cur,pitcherL:st[dt].cur.p}}
       };
       while(outs<3){
@@ -1804,11 +1917,11 @@ function simGame(away,home,ctx){
           const who=fielder(dt,fpos), rob=flip==='rob';
           if(otype==='g'){
             const d=defAt(dt,fpos);
-            const k2=offK(dt,fpos);if(!rob&&rnd()<(k2>1?clamp(OFF_ERR-d*.0016,OFF_ERR,.1):clamp(.012-d*.0004,.004,.025))){E[dt]++;
+            const k2=offK(dt,fpos);if(!rob&&rnd()<(k2>1?clamp(OFF_ERR-d*.0016,OFF_ERR,.1):clamp(.012-d*.0004,.004,.025))){E[dt]++;eo++;
               // only a fielder out of position draws this extra number, so everyone else's games play as before
-              if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;
+              if(k2>1&&rnd()<OFF_WILD){[2,1,0].forEach(j=>{if(bases[j]){if(j>=1)score(bases[j],null);else bases[2]=bases[j];bases[j]=null}});bases[1]=h;ue.add(h);
                 say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，不熟這個位置的 ${who} 傳一壘暴傳！打者跑上二壘${R[bt]>before?'，跑者回來得分':''}。`,`❗ ${B} grounds to the ${POSZH[fpos]}; ${who}, out of position, throws it away! The batter takes second${R[bt]>before?' and runs score':''}.`),'err')}
-              else{[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err')}}
+              else{[2,1,0].forEach(j=>{if(bases[j]){if(j===2)score(bases[j],null);else bases[j+1]=bases[j];bases[j]=null}});bases[0]=h;ue.add(h);say(TR(`❗ ${B} 打出${POSZH[fpos]}前滾地球，${who} 失誤！打者上壘。`,`❗ ${B} grounds to the ${POSZH[fpos]}: error by ${who}! The batter is safe.`),'err')}}
             else if(bases[0]&&outs<2&&rnd()<.5-.08*spd+(defAt(dt,'SS')+defAt(dt,'2B'))*.003){outs+=2;dpF=true;s.cur.outs+=2;pb.outs+=2;
               // the runner from first and the batter are out; runners forced by them still had to run
               if(outs<3){const f2=!!bases[1],f3=f2&&!!bases[2];
@@ -2383,8 +2496,8 @@ function boxScore(res,ti){
   return `<section class="panel box"><h3>${esc(tm.name)}</h3>
    <table><thead><tr>${TR(['打者','守位','打數','得分','安打','全壘打','打點','保送','三振'],['Batter','Pos','AB','R','H','HR','RBI','BB','SO']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
    ${b.bat.map(x=>`<tr><td>${x.ph?TR('代打 ','PH '):''}${esc(nm(x.h))}</td><td>${x.h.fpos}</td><td>${x.ab}</td><td>${x.r}</td><td>${x.hits}</td><td>${x.hr}</td><td>${x.rbi}</td><td>${x.bb}</td><td>${x.k}</td></tr>`).join('')}</tbody></table>
-   <table style="margin-top:12px"><thead><tr>${TR(['投手','局數','用球數','安打','失分','保送','三振','被全壘打'],['Pitcher','IP','Pitches','H','R','BB','SO','HR']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
-   ${b.pit.map(x=>`<tr><td>${esc(nm(x.p))}${dec(x.p)}</td><td>${ip(x.outs)}</td><td>${x.pc}</td><td>${x.h}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.hr}</td></tr>`).join('')}</tbody></table></section>`;
+   <table style="margin-top:12px"><thead><tr>${TR(['投手','局數','用球數','安打','失分','自責','保送','三振','被全壘打'],['Pitcher','IP','Pitches','H','R','ER','BB','SO','HR']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+   ${b.pit.map(x=>`<tr><td>${esc(nm(x.p))}${dec(x.p)}</td><td>${ip(x.outs)}</td><td>${x.pc}</td><td>${x.h}</td><td>${x.r}</td><td>${x.er||0}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.hr}</td></tr>`).join('')}</tbody></table></section>`;
 }
 // MVP value in runs over an average player, the same yardstick for hitters and pitchers:
 // a hitter's runs created (H+BB)×TB/(AB+BB) less an average hitter's runs for that many trips to the plate;
@@ -2406,11 +2519,11 @@ function seriesStats(n){
     [r.away,r.home].forEach((tm,bi)=>{const b=r.box[bi],t=T[tm.i];
       b.bat.forEach(x=>{const k=sid(x.h.id),a=t.bat.get(k)||{p:x.h,g:0,ab:0,r:0,h:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0};
         a.g++;a.h+=x.hits;['ab','r','d2','d3','hr','rbi','bb','k'].forEach(f=>a[f]+=x[f]||0);t.bat.set(k,a)});
-      b.pit.forEach(x=>{const k=sid(x.p.id),a=t.pit.get(k)||{p:x.p,g:0,outs:0,h:0,r:0,bb:0,k:0,hr:0};
-        a.g++;['outs','h','r','bb','k','hr'].forEach(f=>a[f]+=x[f]);t.pit.set(k,a)});});}
+      b.pit.forEach(x=>{const k=sid(x.p.id),a=t.pit.get(k)||{p:x.p,g:0,outs:0,h:0,r:0,er:0,bb:0,k:0,hr:0};
+        a.g++;['outs','h','r','er','bb','k','hr'].forEach(f=>a[f]+=x[f]||0);t.pit.set(k,a)});});}
   return T.map(t=>({bat:[...t.bat.values()].map(a=>{const tb=a.h+a.d2+2*a.d3+3*a.hr;
       return {...a,avg:a.ab?a.h/a.ab:null,ops:a.ab?(a.h+a.bb)/(a.ab+a.bb)+tb/a.ab:null}}),
-    pit:[...t.pit.values()].map(a=>({...a,era:a.outs?a.r*27/a.outs:null}))}));
+    pit:[...t.pit.values()].map(a=>({...a,era:a.outs?a.er*27/a.outs:null}))}));
 }
 // same yardstick as the single-game MVP, summed over the series, from the winning team
 function seriesMvpPick(T,champ){
@@ -2431,8 +2544,8 @@ function seriesPanel(n,over){
     return `<section class="panel box"><h3>${tname(i)}</h3>
      <table><thead><tr>${TR(['打者','場','打數','安打','全壘打','打點','打擊率','OPS'],['Batter','G','AB','H','HR','RBI','AVG','OPS']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
      ${bat.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${x.ab}</td><td>${x.h}</td><td>${x.hr}</td><td>${x.rbi}</td><td>${d(x.avg)}</td><td>${d(x.ops)}</td></tr>`).join('')}</tbody></table>
-     <table style="margin-top:12px"><thead><tr>${TR(['投手','場','局數','安打','失分','保送','三振','防禦率'],['Pitcher','G','IP','H','R','BB','SO','ERA']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
-     ${pit.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${ip(x.outs)}</td><td>${x.h}</td><td>${x.r}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.era==null?'—':x.era.toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`};
+     <table style="margin-top:12px"><thead><tr>${TR(['投手','場','局數','安打','自責','保送','三振','防禦率'],['Pitcher','G','IP','H','ER','BB','SO','ERA']).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+     ${pit.map(x=>`<tr><td>${esc(nm(x.p))}</td><td>${x.g}</td><td>${ip(x.outs)}</td><td>${x.h}</td><td>${x.er}</td><td>${x.bb}</td><td>${x.k}</td><td>${x.era==null?'—':x.era.toFixed(2)}</td></tr>`).join('')}</tbody></table></section>`};
   return `<h2 style="margin-top:20px">${over?TR('系列賽數據','Series stats'):TR(`系列賽累計數據（${n} 場）`,`Series stats so far (${n} game${n>1?'s':''})`)}</h2>
    <p class="hint">${TR('防禦率用失分計算（比賽沒有區分自責分），會比官方防禦率略高。','ERA here counts all runs allowed (the games don\'t separate earned runs), so it runs a little high.')}</p>
    <div class="grid2" style="margin-top:10px">${team(0)}${team(1)}</div>`;
@@ -2946,7 +3059,7 @@ async function claimCup(){
   if(!(oppGone()==='left'||Date.now()-NET.opp.seen>GONE_MS)||(NET.doc.rep||{})[me]){NET.ffAuto=false;return}
   const su=(NET.doc.setup||{})[1-me]||{};
   await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,r)));
-  clearDecTimers();clearTimeout(timer);NET.goneDone=true;{const gw=$('#gonewrap');if(gw)gw.remove()}
+  clearDecTimers();clearTimeout(timer);NET.goneDone=true;{const gw=$('#gonewrap');if(gw)gw.remove()}histForfeit(me);
   afkSign(TR('🏆 對手棄賽','🏆 Your opponent forfeited'),TR(`${esc((S.teams[1-me]||{}).name||'')} 離線超過 2 分鐘，判你獲勝，晉級！`,`${esc((S.teams[1-me]||{}).name||'')} has been gone over 3 minutes: the series is yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
 }
 // a cup series that ended on the field: each player notes the winner for the organizer's list
@@ -3018,16 +3131,18 @@ async function histSync(){
   }
   if(S.screen==='home'){const el=$('#histbox');if(el)el.innerHTML=histPanel()}
 }
-function saveHistory(champ,w){
+// ff: the series ended by a forfeit (someone left, timed out or went quiet); only the games played to the end count
+function saveHistory(champ,w,ff){
   if(!S.series||(NET.on&&NET.seat==null))return;
   const id=String(S.series.id||''),h=histGet();if(!id||h.some(x=>x.id===id))return;
-  const n=S.series.games.length;
+  const n=ff?(S.game?S.game.gnum+(S.game.finished?1:0):0):S.series.games.length;if(ff)w=winsThrough(n);
   const games=[...Array(n)].map((_,g)=>{const r=gameResult(g);return r.away.i===0?[r.R[0],r.R[1]]:[r.R[1],r.R[0]]});
-  let mvpTxt='';try{mvpTxt=seriesMvp(seriesStats(n),champ)}catch(e){}
+  let mvpTxt='';if(n)try{mvpTxt=seriesMvp(seriesStats(n),champ)}catch(e){}
   const me=S.ai?1-S.ai.seat:NET.on?NET.seat:null;
-  h.unshift({id,t:Date.now(),kind:gameKind(),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt});
+  h.unshift({id,t:Date.now(),kind:gameKind(),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt,...(ff?{ff:true}:{})});
   histPut(h.slice(0,HIST_MAX),true);
 }
+const histForfeit=winner=>{try{saveHistory(winner,null,true)}catch(e){console.error(e)}};
 function histPanel(){
   const h=histGet();
   if(!h.length)return `<section class="panel hist"><h2>📜 ${TR('最近對戰','Recent matches')}</h2><p class="hint" style="margin-top:4px">${TR(`還沒有紀錄。打完一場（單場或系列賽）就會出現在這裡，保留最近 ${HIST_MAX} 場${histUid()?'，跟著你的帳號':''}。`,`Nothing yet. Finish a game or series and it shows up here (last ${HIST_MAX}).`)}</p></section>`;
@@ -3036,7 +3151,7 @@ function histPanel(){
   return `<section class="panel hist"><h2>📜 ${TR('最近對戰','Recent matches')}</h2><p class="hint" style="margin-top:4px">${TR(histUid()?`最近 ${HIST_MAX} 場對戰（單場或系列賽），跟著你的帳號，換裝置也看得到。點一下看細節。`:`最近 ${HIST_MAX} 場對戰（單場或系列賽），存在這台裝置上；登入後會跟著帳號。點一下看細節。`,histUid()?`Your last ${HIST_MAX} matches, kept on your account. Tap one for details.`:`Your last ${HIST_MAX} matches on this device; sign in to keep them on your account. Tap one for details.`)}</p>
    ${h.map(x=>{const one=x.mode==='single'&&x.games.length===1,res=x.me==null?'':x.champ===x.me?`<span class="hw">${TR('勝','W')}</span>`:`<span class="hl">${TR('敗','L')}</span>`;
      const nm2=i=>`<span class="${i?'tb':'ta'}">${esc(x.names[i]||'')}</span>`;
-     return `<details class="hrow"><summary>${res}<span class="hmeta">${when(x.t)} · ${KIND[x.kind]||''} · ${x.lg==='CPBL'?TR('中職','CPBL'):'MLB'} · ${MODEZH[x.mode]||''}</span><span class="hsc">${nm2(0)} <b class="mono">${one?x.games[0][0]:x.w[0]}：${one?x.games[0][1]:x.w[1]}</b> ${nm2(1)}</span></summary>
+     return `<details class="hrow"><summary>${res}<span class="hmeta">${when(x.t)} · ${KIND[x.kind]||''}${x.ff?` · ${x.champ===x.me?TR('對手棄賽','Opponent forfeited'):TR('棄賽','Forfeited')}`:''} · ${x.lg==='CPBL'?TR('中職','CPBL'):'MLB'} · ${MODEZH[x.mode]||''}</span><span class="hsc">${nm2(0)} <b class="mono">${one?x.games[0][0]:x.w[0]}：${one?x.games[0][1]:x.w[1]}</b> ${nm2(1)}</span></summary>
        <div class="hdet">${one?'':`<span class="mono">${x.games.map((g,i)=>`G${i+1} ${g[0]}:${g[1]}`).join('　')}</span>`}${x.mvp?`<div>🏅 ${one?'MVP':TR('系列賽 MVP','Series MVP')}　${esc(x.mvp)}</div>`:''}</div></details>`}).join('')}</section>`;
 }
 const COUNTED=new Set();
@@ -3044,7 +3159,37 @@ const COUNTED=new Set();
 function countGame(){
   if(!S.series||!S.game||(NET.on&&NET.seat!==0))return;
   const k=(S.series.id||'')+'/'+S.game.gnum;if(COUNTED.has(k))return;COUNTED.add(k);bump('games',gameKind());
+  try{pushPst(S.game.res)}catch(e){console.warn('pstats',e)}
 }
+/* ---------- in-game numbers for every player, summed over everyone's games (one document per league: pstats/MLB, pstats/CPBL) ----------
+   per player id — hitting: g games, ab, h hits, tb total bases, bb walks; pitching: pg games, o outs, ph hits, pb walks, er earned runs.
+   counted once per game, on the same device as the game counter above */
+function pushPst(res){
+  if(!NET.pst||!res||!res.box)return;
+  const o={},add=(k,f,v)=>{if(!v)return;const a=o[k]||(o[k]={});a[f]=(a[f]||0)+v};
+  res.box.forEach(b=>{
+    b.bat.forEach(x=>{const k=String(x.h.id);if(!(o[k]&&o[k].g))add(k,'g',1);add(k,'ab',x.ab);add(k,'h',x.hits);add(k,'tb',x.hits+(x.d2||0)+2*(x.d3||0)+3*x.hr);add(k,'bb',x.bb)});
+    b.pit.forEach(x=>{const k=String(x.p.id);if(!(o[k]&&o[k].pg))add(k,'pg',1);add(k,'o',x.outs);add(k,'ph',x.h);add(k,'pb',x.bb);add(k,'er',x.er||0)});
+  });
+  if(Object.keys(o).length)NET.pst(S.league,o);
+}
+// read once per league every 5 minutes; null when it can't be read (offline page, no connection)
+const PST={};
+async function loadPst(lg){
+  if(!NET.db||window.OFFLINE)return null;const c=PST[lg];if(c&&Date.now()-c.at<300000)return c.d;
+  let d=null;try{const x=await NET.db.doc('pstats/'+lg).get();d=x.exists?x.data():{}}catch(e){}
+  PST[lg]={at:Date.now(),d};return d;
+}
+// in-game line for one player (null: never played); q = enough of a sample to read anything into it
+const PST_MIN={pa:30,o:30};
+function pstOf(p){
+  const c=PST[S.league],x=c&&c.d&&c.d[String(p.id)];if(!x)return null;
+  const ab=x.ab||0,bb=x.bb||0,pa=ab+bb,h=x.h||0,o=x.o||0;
+  return {g:x.g||0,pa,avg:ab?h/ab:null,ops:ab?(h+bb)/pa+(x.tb||0)/ab:null,qb:pa>=PST_MIN.pa,
+    pg:x.pg||0,o,era:o?(x.er||0)*27/o:null,whip:o?((x.ph||0)+(x.pb||0))*3/o:null,qp:o>=PST_MIN.o};
+}
+const f3n=v=>v==null?'—':v.toFixed(3).replace(/^0/,'');
+const ipTxt=o=>`${Math.floor(o/3)}.${o%3}`;
 async function statLine(){
   const el=$('#statline');if(!el||!NET.bump)return;
   try{if(!STAT_CACHE||Date.now()-STAT_CACHE.at>300000){const [a,t]=await Promise.all([NET.db.doc('stats/all').get(),NET.db.doc('stats/'+dayKey()).get()]);
@@ -3159,6 +3304,7 @@ async function forfeitCore(){
     NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(o),ff:true}}};
   }
   try{const code=NET.code,p=await loadProfile();if(p&&p.pend===code)await applyRanked(p,false);await loadProfile()}catch(e){}
+  histForfeit(o);
 }
 async function selfForfeit(){
   NET.ffDone=true;const me=NET.seat,o=1-me,rp=(NET.doc&&NET.doc.rep)||{};
@@ -3169,6 +3315,7 @@ async function selfForfeit(){
   }
   // the loss was booked when the draft started; clearing the pending series is all that is left
   try{const code=NET.code,p=await loadProfile();if(p&&p.pend===code)await applyRanked(p,false);await loadProfile()}catch(e){}
+  histForfeit(o);
   clearDecTimers();clearTimeout(timer);detachRoom();
   afkSign(TR('⛔ 已判定放棄比賽','⛔ Series forfeited'),TR(`你連續 ${AFK_MAX} 次沒有動作，${isCup()?'這場盃賽':'這場排位'}判定你放棄，算輸。`,`${AFK_MAX} turns in a row with no move: this ranked series counts as a loss.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();S.screen='home';render()});
 }
@@ -3176,7 +3323,7 @@ async function selfForfeit(){
 function oppForfeitSign(d){
   if(!(isRanked()||isCup())||NET.seat==null||NET.oppFfShown)return;const o=1-NET.seat,r=(d.rep||{})[o];
   if(!r||!r.ff||r.w!==String(NET.seat))return;
-  NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);
+  NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);histForfeit(NET.seat);
   afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開或連續 ${AFK_MAX} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
 }
 function afkWatch(){
@@ -3590,7 +3737,7 @@ async function rankCheck(){
   // the opponent claimed a forfeit win of their own and it was credited: I was the one judged gone
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
-    NET.rk={...NET.rk,state:'lostff'};return showRank()}
+    NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
   if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const sw=rankWinner()!=null&&swept();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
@@ -3608,6 +3755,7 @@ async function rankCheck(){
     if(!p||p.pend!==NET.code)return;
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
+    if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
     if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&r2[0].sw&&r2[1].sw){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
@@ -4044,6 +4192,8 @@ async function firebaseBackend(cfg){
     onSnapshot:(next,onErr)=>r.onSnapshot(x=>next(wrap(x)),e=>onErr&&onErr(err(e)))}}};
   // play statistics: add one to each named counter (firestore.rules allows exactly that)
   NET.del=()=>fb.firestore.FieldValue.delete();NET.now=()=>fb.firestore.FieldValue.serverTimestamp();
+  NET.pst=(lg,o)=>{const inc=fb.firestore.FieldValue.increment,d={};for(const k in o){d[k]={};for(const f in o[k])d[k][f]=inc(o[k][f])}
+    return fs.doc('pstats/'+lg).set(d,{merge:true}).catch(e=>console.warn('pstats',e&&e.code))};
   NET.bump=(path,keys)=>{const o={};keys.forEach(k=>o[k]=fb.firestore.FieldValue.increment(1));return fs.doc(path).set(o,{merge:true}).then(()=>true,e=>{console.warn('stats',e&&e.code);return false})};
   // accounts: a visitor plays on an anonymous account; signing up or in with Google turns that same
   // account permanent (so a ranked record carries over), or switches to an existing one. The page reloads
@@ -4120,6 +4270,7 @@ function renderHome(){
    <section class="panel"><h2>${TR('同一台輪流玩','Same device')}</h2><p class="hint" style="margin-top:6px">${TR('兩個人用同一台電腦或手機，輪流出價、輪流選先發。','Two people share one computer or phone and take turns.')}</p><button class="solid" id="local" style="margin-top:14px">${TR('開始','Start')}</button></section>
    ${window.OFFLINE?`<section class="panel soon"><h2>${TR('線上對戰','Online')}</h2><p class="hint" style="margin-top:6px">${TR('和朋友各用自己的裝置連線對戰，敬請期待。','Play a friend from your own devices. Coming soon.')}</p><button disabled style="margin-top:14px">${TR('敬請期待','Coming soon')}</button></section>`:`<section class="panel"><h2>${TR('線上對戰','Online')}</h2><p class="hint" style="margin-top:6px">${TR('你和朋友各用自己的裝置，同步看到同一場選秀和比賽，輪到誰誰才能出手。','You and a friend each use your own device and see the same draft and games; only the player whose turn it is can act.')}${window.STANDALONE?TR('把網址和房號傳給朋友就能一起玩，不用註冊。',' Send your friend the link and room code; no sign-up needed.'):TR('朋友需要登入 claude.ai，並被你從 Share 選單加為可以編輯的成員。',' Your friend needs a claude.ai account and Editor access from the Share menu.')}</p><div id="netbox" style="margin-top:14px"></div></section>`}
   </div>
+  <div class="dexbar"><button id="dexbtn">📖 ${TR('球員圖鑑','Player guide')}</button><span class="hint">${TR('所有球員的數據和評價，選秀前先做功課。','Every player\'s numbers and rating: do your homework before the draft.')}</span></div>
   <div id="histbox">${histPanel()}</div>
   <p class="statline" id="statline"></p>
   ${window.OFFLINE?'':`<div class="fbrow"><span>${TR('玩得怎麼樣？有 bug 或想要的功能都可以告訴我；LINE 社群找人對戰，Threads 看最新更新。','How was it? Tell me about bugs or ideas; find opponents on LINE, follow updates on Threads.')}</span><span id="fbhome"></span>${lineBtn()}${threadsBtn()}</div>`}
@@ -4129,6 +4280,7 @@ function renderHome(){
     const st=p.firstElementChild,rest=[...p.children].slice(1),b=document.createElement('div');b.className='tbody';rest.forEach(x=>b.appendChild(x));p.appendChild(b)});
   statLine();histSync();
   if($('#fbhome'))$('#fbhome').innerHTML=feedbackBtn('home');
+  $('#dexbtn').onclick=openDex;
   $('#local').onclick=()=>{S.ai=null;S.screen='setup';render()};
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
@@ -4381,7 +4533,7 @@ function openHome(){
     catch(e){$('#amsg').style.color='var(--red)';$('#amsg').textContent=TR('儲存失敗，請再試一次。','Could not save; try again.')}
     x.disabled=false};
 }
-function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove()}   // never the "stopped" boxes (#afkwrap, #gonewrap)
+function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove();dexDone()}   // never the "stopped" boxes (#afkwrap, #gonewrap)
 /* ---------- cup leaderboard: each finished cup's top three, entered by hand (cup rooms expire after 3 days) ---------- */
 // newest first; top: [champion, runner-up, third] as account ids, so a later rename still shows
 const CUPS=[
