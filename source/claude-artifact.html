@@ -187,7 +187,7 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 #pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
 #pvwrap .card.lbcard{width:min(460px,100%)}
 #pvwrap .card.dexcard{width:min(760px,100%);gap:10px}
-.dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dexbar[hidden]{display:none}
 .dexctl{display:flex;flex-direction:column;gap:8px}
 .dexctl input{width:100%}
 .dexctl .row{flex-wrap:nowrap}
@@ -1156,12 +1156,14 @@ function dexGameBlock(p){
 }
 function dexList(){
   const f=DEX.f,q=f.q.trim().toLowerCase();
-  let a=(f.k==='LG'?LEGENDS[S.league]||[]:POOL).filter(p=>(f.k==='all'||f.k==='LG'||(f.k==='H'?p.type==='H':dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
+  // a two-way player is listed with the hitters and, by his pitching, with the starters
+  const asP=p=>f.k==='SP'&&p.twp?{...p.twp,id:p.id,n:p.n,t:p.t,type:'P',pos:'SP'}:p;
+  let a=(f.k==='LG'?LEGENDS[S.league]||[]:POOL).filter(p=>(f.k==='all'||f.k==='LG'||(f.k==='H'?p.type==='H':f.k==='SP'&&p.twp||dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
     &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
-  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(p),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
+  const key=DEX_SORT[f.s][1];a=a.map(p=>[key(asP(p)),p]).sort((x,y)=>x[0]-y[0]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
   const shown=a.slice(0,DEX.n);
   return `<p class="hint" style="margin:0">${TR(`共 ${a.length} 位`,`${a.length} players`)}</p>
-   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${p.yr?'🌟 ':''}${esc(nm(p))}${p.yr?` <small class="dexyr">${p.yr}</small>`:''}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(p)}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
+   <div class="dexlist">${shown.map(p=>`<button class="dexrow" data-dex="${p.id}"><span class="dexovr">${ovr(p)}</span><span class="dexmain"><b class="dexnm">${p.yr?'🌟 ':''}${esc(nm(p))}${p.yr?` <small class="dexyr">${p.yr}</small>`:''}</b><span class="dexsub"><span class="pos">${p.twp?'DH＋SP':posTag(p)}</span> ${esc(TR(TEAMZH[p.t]||p.t,TEAM_EN[p.t]||p.t))}${p.age?` · ${TR(`${p.age} 歲`,`age ${p.age}`)}`:''}</span>${dexGame(p)}</span><span class="dexkey">${dexKey(asP(p))}</span></button>`).join('')||`<p class="hint">${TR('沒有符合的球員。','No players match.')}</p>`}</div>
    ${a.length>shown.length?`<button class="ghost" id="dexmore" style="align-self:center">${TR(`再顯示 ${Math.min(100,a.length-shown.length)} 位`,`Show ${Math.min(100,a.length-shown.length)} more`)}</button>`:''}`;
 }
 function dexDetail(p){
@@ -2887,7 +2889,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='78e1e9e804';
+const BUILD='d4fe522462';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4308,7 +4310,7 @@ function renderHome(){
     const st=p.firstElementChild,rest=[...p.children].slice(1),b=document.createElement('div');b.className='tbody';rest.forEach(x=>b.appendChild(x));p.appendChild(b)});
   statLine();histSync();
   if($('#fbhome'))$('#fbhome').innerHTML=feedbackBtn('home');
-  $('#dexbtn').onclick=openDex;
+  if($('#dexbtn'))$('#dexbtn').onclick=openDex;
   $('#local').onclick=()=>{S.ai=null;S.screen='setup';render()};
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
@@ -4389,8 +4391,10 @@ function autoRejoin(){if(LIVE_TRIED||!PROF.live||NET.on||S.screen!=='home')retur
 function renderRankBox(){
   histSync();   // the account may only just be known (sign-in, page load): bring its match list down
   const box=$('#rankbox');if(!box)return;
-  if(NET.status!=='ready'||!NET.acct){box.hidden=true;return}
-  box.hidden=false;
+  // the guide button sits in the ranked row when that panel shows, on its own line under the tickets otherwise
+  const dexHome=show=>{const d=$('.dexbar');if(d)d.hidden=!show};
+  if(NET.status!=='ready'||!NET.acct){box.hidden=true;dexHome(true);return}
+  box.hidden=false;dexHome(!PROF.loaded);   // still loading (or stuck): keep the home button
   if(!PROF.loaded){box.innerHTML=`<div></div><section class="rankpanel"><h2>🏆 ${TR('排位賽','Ranked')}</h2><p class="hint" style="margin-top:6px">${TR('讀取你的牌位…','Loading your tier…')}</p></section>`;
     loadProfile().then(settlePending).then(r=>{if(r)PROF.settled=r}).then(ensureSeason).then(async()=>{PROF.live=await findLive()}).then(()=>{if(S.screen==='home'){renderRankBox();autoRejoin()}},()=>{});return}
   const a=acctUser(),p=PROF.doc,ti=p?tierIdx(p.rating):-1,T=TIERS[Math.max(0,ti)];
@@ -4410,14 +4414,14 @@ function renderRankBox(){
   let body;
   if(!p){
     body=`<h2>🏆 ${TR('排位賽','Ranked')} ${seasonTag}</h2>${seasonLine}<p class="hint" style="margin-top:2px">${TR('和真人七戰四勝，贏積分、爬牌位。先發 4・中繼 4・終結者 2・板凳 2。','Best of seven against a real player: win points and climb the tiers. SP 4 · RP 4 · CL 2 · bench 2.')}</p>${path}
-      <div class="row" style="margin-top:auto;padding-top:16px"><button class="solid rankgo" id="rkgo">${!a||a.anon?TR('登入開始排位','Sign in to play'):TR('取暱稱開始排位','Pick a nickname')}</button><button id="lb">📊 ${TR('排行榜','Leaderboard')}</button></div>`;
+      <div class="row" style="margin-top:auto;padding-top:16px"><button class="solid rankgo" id="rkgo">${!a||a.anon?TR('登入開始排位','Sign in to play'):TR('取暱稱開始排位','Pick a nickname')}</button><button id="lb">📊 ${TR('排行榜','Leaderboard')}</button><button id="dexrk">📖 ${TR('圖鑑','Guide')}</button></div>`;
   }else{
     const next=TIERS[ti+1],lo=T[0]||1000,pct=next?Math.max(0,Math.min(100,(p.rating-lo)/(next[0]-lo)*100)):100,left=aiLeft(p);
     body=`<h2>🏆 ${TR('排位賽','Ranked')} ${seasonTag}</h2>${seasonLine}<p class="hint" style="margin-top:2px">${TR('和真人七戰四勝，贏積分、爬牌位。先發 4・中繼 4・終結者 2・板凳 2。','Best of seven against a real player: win points and climb the tiers. SP 4 · RP 4 · CL 2 · bench 2.')}</p>${path}
       <div class="tierbar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="rankline"><span>${TR('積分','Rating')} <b class="r">${p.rating}</b> · ${TR(`${p.wins} 勝 ${p.losses} 敗`,`${p.wins}-${p.losses}`)} · ${TR('勝率','win')} ${played?rate+'%':'—'}${p.streak>=2?` · 🔥 ${TR(`${p.streak} 連勝`,`${p.streak} straight`)}`:''}</span><span>${next?TR(`再 ${next[0]-p.rating} 分升上 ${next[1]} ${next[2]}`,`${next[0]-p.rating} to ${next[1]} ${next[3]}`):TR('已經是最高牌位！','Top tier!')}</span></div>
       ${past?`<div class="row" style="margin-top:12px;gap:6px"><span class="eyebrow">${TR('歷屆賽季','Past seasons')}</span>${past}</div>`:''}
-      <div class="row" style="margin-top:auto;padding-top:18px;gap:12px 14px"><button class="solid rankgo" id="rkgo">${TR('開始排位','Play ranked')}</button>${leagues}<button id="lb">📊 ${TR('排行榜','Leaderboard')}</button><button id="ttlbtn">🎖️ ${TR('稱號','Titles')} <span class="mono" style="font-size:13px">${TITLE_DEFS.filter(d=>d.ok(titleFacts(p))).length}/${TITLE_DEFS.length}</span></button><button id="rkhome">🏟️ ${TR('主場','Home parks')}</button><button id="rkshare">📤 ${TR('分享段位','Share my tier')}</button><button id="acct">${TR('帳號','Account')}</button></div>
+      <div class="row" style="margin-top:auto;padding-top:18px;gap:12px 14px"><button class="solid rankgo" id="rkgo">${TR('開始排位','Play ranked')}</button>${leagues}<button id="lb">📊 ${TR('排行榜','Leaderboard')}</button><button id="dexrk">📖 ${TR('圖鑑','Guide')}</button><button id="ttlbtn">🎖️ ${TR('稱號','Titles')} <span class="mono" style="font-size:13px">${TITLE_DEFS.filter(d=>d.ok(titleFacts(p))).length}/${TITLE_DEFS.length}</span></button><button id="rkhome">🏟️ ${TR('主場','Home parks')}</button><button id="rkshare">📤 ${TR('分享段位','Share my tier')}</button><button id="acct">${TR('帳號','Account')}</button></div>
       <p class="hint" style="margin-top:10px">${TR('勢均力敵贏一場 +50、輸一場 −38，連勝再加分，積分不會低於 1000；配不到人可以打電腦排位（±25','An even win is +50 and a loss −38, plus a streak bonus; your rating never drops below 1000. If nobody is around, play the computer (±25')}${p.rating<AI_RK.cap?TR(`，今天還剩 ${left} 場）。`,`, ${left} left today).`):TR('，大聯盟以上只能打真人）。',', people only from the major-league tier).')}</p>`;
   }
   if(PROF.live&&p&&p.pend===PROF.live)body=`<div class="livebar" role="alert"><p>⚠️ ${TR(`你有一場排位還沒打完（房號 ${esc(PROF.live)}）。對手會等你約 90 秒～2 分鐘，超過就會判你棄賽，請馬上回去。`,`You have a ranked series in progress (room ${esc(PROF.live)}). Your opponent waits about 90 s–2 minutes before it counts as a forfeit: go back now.`)}</p><button class="solid" id="rklive">↩ ${TR('回到比賽','Back to the game')}</button></div>`+body;
@@ -4433,6 +4437,7 @@ function renderRankBox(){
   if($('#rkhome'))$('#rkhome').onclick=openHome;
   if($('#rklive'))$('#rklive').onclick=()=>busy($('#rklive'),()=>rejoinLive(PROF.live));
   if($('#lb'))$('#lb').onclick=()=>openBoard();
+  if($('#dexrk'))$('#dexrk').onclick=openDex;
   if($('#rkshare'))$('#rkshare').onclick=()=>{const q=PROF.doc;if(!q)return;const t=TIERS[tierIdx(q.rating)];
     shareImage($('#rkshare'),tierCard(q),TR(`我在大聯盟盲標對決排位到了 ${t[1]} ${t[2]}（${q.rating} 分），來挑戰我！`,`I'm ${t[1]} ${t[3]} (${q.rating}) in MLB Blind Auction ranked. Come take me on!`),'blind-auction-tier.png')};
   if($('#acct'))$('#acct').onclick=()=>openAcct();
