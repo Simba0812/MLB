@@ -520,6 +520,9 @@ const POOLS = {MLB:/*POOL*/[], CPBL:/*POOL_CPBL*/[]};
 // CPBL legends from past seasons (legends_cpbl.json, built by fetch_legends.py): never in the pool itself, so the
 // league averages, ratings and defense scales stay today's; a ranked CPBL draft deals 1–3 of them into its deck
 const LEGENDS = {CPBL:/*LEGENDS_CPBL*/[]};
+// legend cards since taken out of the list (legends_cpbl_retired.json): never dealt again, but a game already
+// holding one (a series that was on when the list changed) still reads it by id, or its pages break on reload
+const RETIRED = {CPBL:/*LEGENDS_RETIRED*/[]};
 let POOL = POOLS.MLB;
 /* ---------- language: 中文 / English, remembered on this device ---------- */
 // ?lang=en / ?lang=zh wins, then the player's saved choice, otherwise Chinese (so search engines index the Chinese page)
@@ -694,7 +697,7 @@ function setAlt(pool,lg){pool.forEach(p=>{p.alt=p.type==='H'&&!p.twp?FIELDPOS.fi
 const posTag=p=>[p.pos,...(p.alt||[])].join('/');
 function setLeague(lg){
   if(!POOLS[lg]||!POOLS[lg].length) lg='MLB';
-  S.league=lg;POOL=POOLS[lg];PARKS=PARKSETS[lg];if(!POOL.defDone){const L=LEGENDS[lg]||[];computeDef(POOL,L);setAlt(POOL,lg);setAlt(L,lg);POOL.defDone=1}LG=computeLG();LGP=computeLGP();buildPRS();buildOvr();
+  S.league=lg;POOL=POOLS[lg];PARKS=PARKSETS[lg];if(!POOL.defDone){const L=[...(LEGENDS[lg]||[]),...(RETIRED[lg]||[])];computeDef(POOL,L);setAlt(POOL,lg);setAlt(L,lg);POOL.defDone=1}LG=computeLG();LGP=computeLGP();buildPRS();buildOvr();
   fixSlots();   // CPBL has fewer closers, so the allowed range can shrink
 }
 // traditional stats are ranked within role: hitters vs hitters, starters vs starters, relievers vs relievers
@@ -2905,7 +2908,7 @@ function verWarn(){
   return `<span class="warn">⚠ ${TR('對手的網頁版本和你不同，比賽結果可能對不上。請雙方都重新整理頁面。','Your opponent is on a different version of the page, so results may not match. Both of you, please reload.')}</span>`;
 }
 const NET={on:false,status:'loading',msg:'',db:null,user:null,uid:null,ref:null,code:null,seat:null,doc:null,pending:null,unsub:null,err:''};
-const BYID=new Map([...POOLS.MLB,...POOLS.CPBL,...LEGENDS.CPBL].map(p=>[p.id,p]));
+const BYID=new Map([...POOLS.MLB,...POOLS.CPBL,...LEGENDS.CPBL,...RETIRED.CPBL].map(p=>[p.id,p]));
 const isMine=i=>S.ai?i!==S.ai.seat:(!NET.on||NET.seat===i);
 // a ranked CPBL draft: 1 legend (20%), 2 (40%) or 3 (40%), each at a random spot among the first 40 lots,
 // so they come up within the 50. The deck's order goes to both players (deck0), so both see the same lots.

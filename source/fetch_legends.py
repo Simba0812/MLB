@@ -226,7 +226,9 @@ for e in LIST:
         missing.append(f"{e['n']} {e['y']}: not in that season's table")
         continue
     s = max(cand, key=lambda p: p['bf'] if pit else p['pa'])  # traded mid-season: the team with the most work
-    pid = f"L{e['y']}{s['a'] or zlib.crc32(e['n'].encode())}"
+    # an id names one exact card for good: a live game replays from it, so a card whose game data changes takes a new
+    # version ("v" in the list) and its old form goes on in legends_cpbl_retired.json
+    pid = f"L{e['y']}{s['a'] or zlib.crc32(e['n'].encode())}" + (f"v{e['v']}" if e.get('v') else '')
     if pit:
         bf, nonhr = s['bf'], s['h'] - s['hr']
         r = dict(k=s['so'] / bf, bb=s['bb'] / bf, hr=s['hr'] / bf, **{k: nonhr * then['split'][k] / bf for k in ('s1', 's2', 's3')})
@@ -257,7 +259,23 @@ for e in LIST:
         f"ERA {p['era']} FIP {p['fip']}  league {then['pb']:.2f} -> rated {p['nera']:.2f} (today {now['pb']:.2f})" if pit else
         f"{p['avg']}/{p['obp']}/{p['slg']} {p['pa']}PA  league {then['hb']:.3f} -> rated {p['nwoba']:.3f} (today {now['hb']:.3f})"))
 
-json.dump(out, open(os.path.join(SRC, 'legends_cpbl.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('wrote legends_cpbl.json', len(out), 'players')
+# A game in progress holds its cards by id and both phones replay it from them, so a shipped id must keep its game
+# data for good. (Changing 4 positions and dropping 3 ids broke the ranked series that were on during that deploy.)
+# A card dropped from the list moves to legends_cpbl_retired.json (readable, never dealt); a card whose game data
+# would change under the same id stops the run: give it "v" in the list instead.
+OUT, RET = os.path.join(SRC, 'legends_cpbl.json'), os.path.join(SRC, 'legends_cpbl_retired.json')
+DISPLAY = {'t', 'zh', 'pr', 'rk', 'rbb'}   # shown on the card only; the game never reads them
+game = lambda p: {k: v for k, v in p.items() if k not in DISPLAY}
+shipped = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else []
+retired = json.load(open(RET, encoding='utf-8')) if os.path.exists(RET) else []
+known = {p['id']: p for p in shipped + retired}
+clash = [p['n'] + ' ' + p['id'] for p in out if p['id'] in known and game(p) != game(known[p['id']])]
+if clash:
+    sys.exit('game data would change under a shipped id (add "v" to these in the list): ' + ', '.join(clash))
+ids = {p['id'] for p in out}
+retired += [p for p in shipped if p['id'] not in ids and p['id'] not in {q['id'] for q in retired}]
+json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump(retired, open(RET, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('wrote legends_cpbl.json', len(out), 'players;', len(retired), 'retired ids kept readable')
 if missing:
     print('missing:\n  ' + '\n  '.join(missing))
