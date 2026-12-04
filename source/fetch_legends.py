@@ -201,6 +201,8 @@ def now_base(pool):
 def team_name(t, y):
     if t == 'Lamigo':
         return 'La New熊' if y <= 2010 else 'Lamigo桃猿'
+    if t == '統一7-ELEVEn獅' and y < 2008:
+        return '統一獅'
     return {'兄弟': '兄弟象', '中信': '中信鯨', '興農': '興農牛', '誠泰': '誠泰COBRAS', '米迪亞': '米迪亞暴龍', '義大': '義大犀牛'}.get(t, t)
 
 
