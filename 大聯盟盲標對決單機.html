@@ -854,6 +854,8 @@ function randomName(){return LANG==='en'?pick(NAME_CITY_EN)+' '+pick(NAME_MASCOT
 function srcLine(){return S.league==='CPBL'
   ?`<div class="src">${TR('數據：','Data: ')}<a href="https://www.cpbl.com.tw/stats/recordall" target="_blank" rel="noopener">${TR('中華職棒官網','CPBL.com.tw')}</a> ${TR('例行賽與守備位置','stats and positions')}<br><a href="https://www.rebas.tw" target="_blank" rel="noopener">${TR('野球革命','Rebas')}</a> wOBA · wRC+ · FIP · ERA+ · ${TR('揮空率','Whiff%')}</div>`
   :`<div class="src">${TR('數據：','Data: ')}<a href="https://www.mlb.com/stats" target="_blank" rel="noopener">MLB.com</a> ${TR('例行賽統計','season stats')}<br><a href="https://baseballsavant.mlb.com" target="_blank" rel="noopener">Baseball Savant</a> xwOBA · xERA · ${TR('擊球初速 · 衝刺速度','exit velo · sprint speed')}</div>`}
+// a custom room's host can deal the league's legends in, as ranked does (off unless turned on)
+const legSeg=cf=>(LEGENDS[S.league]||[]).length?`<div class="row" style="margin-top:8px"><span class="eyebrow">${TR('傳奇球員','Legends')}</span><div class="seg" role="group" aria-label="${TR('傳奇球員','Legends')}">${[[0,TR('關','Off')],[1,TR('開','On')]].map(([k,l])=>`<button data-leg="${k}" aria-pressed="${!!cf.leg===!!k}">${l}</button>`).join('')}</div><span class="hint">${TR('開啟後每局隨機出現 1～3 位歷代傳奇','On: 1–3 legends from past seasons turn up each draft')}</span></div>`:'';
 const modeSeg=()=>`<div class="seg" role="group" aria-label="${TR('賽制','Format')}">${Object.entries(MODEZH).map(([k,l])=>`<button data-m="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div>`;
 const leagueSeg=dis=>`<div class="seg" role="group" aria-label="${TR('聯盟','League')}">${[['MLB',TR('美國職棒大聯盟','MLB')],['CPBL',TR('中華職棒','CPBL')]].map(([k,l])=>`<button data-lg="${k}" aria-pressed="${S.league===k}" ${dis||!POOLS[k].length?'disabled':''}>${l}</button>`).join('')}</div>`;
 const LOGO=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="12" fill="#c42f26"/><circle cx="32" cy="33" r="21" fill="#fffcf4"/><path d="M17.5 17.5 Q26 33 17.5 48.5 M46.5 17.5 Q38 33 46.5 48.5" fill="none" stroke="#c42f26" stroke-width="2.4" stroke-linecap="round"/><path d="M10 25 Q32 21 54 25 L54 35 Q32 31 10 35 Z" fill="#1d3557"/><path d="M52 27 Q57 22 60 18 M52 32 Q57 34 60 38" stroke="#1d3557" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>`;
@@ -2901,7 +2903,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='cc01dffa7e';
+const BUILD='26d732cb92';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4647,7 +4649,7 @@ function renderRoom(){
    <p class="hint">${TR('把這組房號傳給朋友。朋友打開同一個網頁，點「線上對戰」，輸入房號加入。','Send this code to your friend. They open the same page, choose "Online" and enter the code.')}${me==null?TR('這個房間已經滿了，你正在觀戰。',' This room is full; you are watching.'):''}</p></section>`}
   <div class="grid2">${seat(0)}${seat(1)}</div>
   <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或連續 3 次時間到沒有動作，會被判棄賽。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row, counts as a forfeit.')}</p>`
-    :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div></div>
+    :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div>${legSeg(d.cfg||{})}</div>
      <div class="row" style="align-items:flex-end;margin-top:12px"><label style="width:150px">${TR('每隊預算（$）','Budget per team ($)')}<input id="bud" type="number" min="30" max="1000" value="${cfg.budget}"></label><label style="width:150px">${TR(`總籤數（最少 ${lotsNeeded()}）`,`Total lots (min ${lotsNeeded()})`)}<input id="lots" type="number" min="${lotsNeeded()}" max="200" value="${Math.max(cfg.lotMax,lotsNeeded())}"></label></div></div>
      <div class="row" style="margin-top:14px"><button class="solid" id="go">${TR('開始選秀','Start draft')}</button><span class="hint" id="gowhy"></span></div>`
     :`<h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:6px" id="cfgtxt"></p>`}</section>`;
@@ -4674,6 +4676,9 @@ function renderRoom(){
       // update the local copy too, or the re-render below would read the old league back from it
       NET.doc={...(NET.doc||{}),cfg:{...((NET.doc&&NET.doc.cfg)||{}),league:lg}};
       dbWrite(()=>NET.ref.update({cfg:{league:lg}}));renderRoom()});
+    document.querySelectorAll('[data-leg]').forEach(b=>b.onclick=()=>{const on=b.dataset.leg==='1';
+      NET.doc={...(NET.doc||{}),cfg:{...((NET.doc&&NET.doc.cfg)||{}),leg:on}};
+      dbWrite(()=>NET.ref.update({cfg:{leg:on}}));renderRoom()});
   }
   updateRoom();
 }
@@ -4777,7 +4782,7 @@ function updateRoom(){
   const n=roomNames();
   const why=!seats[1]?TR('等待玩家 B 加入。','Waiting for Player B to join.'):(!n[0]||!n[1])?TR('兩隊都要先取好隊名。','Both teams need a name.'):n[0]===n[1]?TR('兩隊隊名不能相同。','The two teams need different names.'):'';
   if($('#go')){$('#go').disabled=!!why;$('#gowhy').textContent=why}
-  if($('#cfgtxt'))$('#cfgtxt').textContent=`${S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${MODEZH[S.mode]} · ${TR(`先發 ${S.slots.SP}・中繼 ${S.slots.RP}・終結者 ${S.slots.CL}`,`SP ${S.slots.SP} · RP ${S.slots.RP} · CL ${S.slots.CL}`)} · ${TR('每隊預算','Budget')} $${cfg.budget} · ${TR('總籤數','Lots')} ${Math.max(cfg.lotMax,lotsNeeded())}. ${why||(cfg.cup?TR('🏆 盃賽規則已鎖定。兩位選手都按「準備開始」就開始選秀。','🏆 Cup settings are fixed. The draft starts once both players press "Ready".'):TR('等待房主開始選秀。','Waiting for the host to start the draft.'))}`;
+  if($('#cfgtxt'))$('#cfgtxt').textContent=`${S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${MODEZH[S.mode]} · ${TR(`先發 ${S.slots.SP}・中繼 ${S.slots.RP}・終結者 ${S.slots.CL}`,`SP ${S.slots.SP} · RP ${S.slots.RP} · CL ${S.slots.CL}`)} · ${TR('每隊預算','Budget')} $${cfg.budget} · ${TR('總籤數','Lots')} ${Math.max(cfg.lotMax,lotsNeeded())}${cfg.leg&&!cfg.ranked&&(LEGENDS[S.league]||[]).length?TR(' · 傳奇球員：開',' · Legends on'):''}. ${why||(cfg.cup?TR('🏆 盃賽規則已鎖定。兩位選手都按「準備開始」就開始選秀。','🏆 Cup settings are fixed. The draft starts once both players press "Ready".'):TR('等待房主開始選秀。','Waiting for the host to start the draft.'))}`;
 }
 function startOnlineDraft(){
   const su=(NET.doc&&NET.doc.setup)||{},n=roomNames();
@@ -4790,7 +4795,7 @@ function startOnlineDraft(){
   S.teams=[0,1].map(i=>({name:n[i],park:parks[i],budget:bud,roster:[],done:false}));
   S.deck=POOL.slice();
   for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
-  if(cf.ranked)addLegends();
+  if(cf.ranked||(cf.leg&&!cf.cup))addLegends();   // ranked always; a custom room when its host turned legends on
     newDeckOrder();
   S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
   // the draw order goes out once; each bid afterwards only says which players are gone
