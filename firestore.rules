@@ -152,11 +152,12 @@ service cloud.firestore {
     }
 
     // In-game numbers per player, summed over everyone's games: pstats/MLB and pstats/CPBL, one field (a map of
-    // small counters) per player id. Anyone may read them; a signed-in page adds one game's lines at a time
-    // (both teams' box scores touch at most a few dozen players).
+    // small counters) per player id, plus the same for each week (pstats/CPBL_2026w49, Monday to Sunday, Taiwan
+    // time). Anyone may read them; a signed-in page adds one game's lines at a time (both teams' box scores touch
+    // at most a few dozen players).
     match /pstats/{lg} {
       allow read: if true;
-      allow create, update: if signedIn() && lg in ['MLB', 'CPBL']
+      allow create, update: if signedIn() && (lg in ['MLB', 'CPBL'] || lg.matches('^(MLB|CPBL)_[0-9]{4}w[0-9]{2}$'))
         && request.resource.data.size() <= 3000
         && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().size() <= 60;
     }
@@ -176,13 +177,16 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // a player's last five matches (shown on the home page): one small document, only its owner reads or writes it
+    // a player's last five matches (shown on the home page): one small document, only its owner reads or writes it.
+    // pstMLB / pstCPBL: that player's own numbers with each player they used (the same counters as pstats).
     match /players/{uid}/hist/{doc} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if request.auth != null && request.auth.uid == uid && doc == 'recent'
         && request.resource.data.keys().hasOnly(['list', 'at'])
         && request.resource.data.list is list && request.resource.data.list.size() <= 5
         && request.resource.data.at is number;
+      allow create, update: if request.auth != null && request.auth.uid == uid && doc in ['pstMLB', 'pstCPBL']
+        && request.resource.data.size() <= 3000;
     }
 
     // One record per account for ranked play. Only its owner writes it, and only in these steps:
