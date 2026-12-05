@@ -3341,8 +3341,12 @@ async function openStats(){
 /* ---------- emoji and quick phrases between the two players ---------- */
 // fixed choices only, so nothing anyone sends needs moderating
 const EMOS=['👍','😂','😱','🔥','😭','👏','🤔','😤','🙏','💸'];
-const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks')];
-const emoText=k=>k<EMOS.length?`<span class="big">${EMOS[k]}</span>`:esc(PHRASES()[k-EMOS.length]||'');
+const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks'),
+  // added later: always at the end, so an index means the same phrase on every page
+  '👎',TR('笑你不敢','Bet you won\'t'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
+// a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
+const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
+const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
 function emoUI(){
   const on=NET.on&&NET.seat!=null&&!!(NET.doc&&(NET.doc.seats||{})[1-NET.seat]);
   let b=$('#emobtn');
@@ -3350,7 +3354,8 @@ function emoUI(){
   if(b)return;
   b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';document.body.appendChild(b);
   b.onclick=()=>{let p=$('#emopal');if(p)return p.remove();p=document.createElement('div');p.id='emopal';
-    p.innerHTML=EMOS.map((e,k)=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+PHRASES().map((t,k)=>`<button data-emo="${EMOS.length+k}">${esc(t)}</button>`).join('');
+    const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]);
+    p.innerHTML=all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
     document.body.appendChild(p);p.onclick=e=>{const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
@@ -3364,7 +3369,8 @@ function watchEmo(d){
   if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;showEmo(o,e.k)}
 }
 function showEmo(seat,k){
-  const su=((NET.doc&&NET.doc.setup)||{})[seat]||{},name=(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
+  // ranked, before the draft: the opponent is still anonymous, so no name here either
+  const d=NET.doc||{},su=(d.setup||{})[seat]||{},name=oppMasked(d,seat)?TR('神秘對手','Mystery opponent'):(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
   const el=document.createElement('div');el.className='emobub';el.style.bottom=(seat===NET.seat?84:140)+'px';
   el.innerHTML=`${esc(name)}：${emoText(k)}`;document.body.appendChild(el);setTimeout(()=>el.remove(),3600);
 }
