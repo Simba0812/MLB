@@ -3343,7 +3343,7 @@ async function openStats(){
 const EMOS=['👍','😂','😱','🔥','😭','👏','🤔','😤','🙏','💸'];
 const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks'),
   // added later: always at the end, so an index means the same phrase on every page
-  '👎',TR('笑你不敢再加','Bet you won\'t go higher'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
+  '👎',TR('笑你不敢','Bet you won\'t'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
 // a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
 const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
 const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
