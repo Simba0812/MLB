@@ -182,6 +182,8 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 #emopal{position:fixed;right:14px;bottom:76px;z-index:40;background:var(--paper);border:2px solid var(--navy);color:var(--chalk);border-radius:8px;padding:10px;width:min(300px,calc(100vw - 28px));box-shadow:0 6px 20px rgba(0,0,0,.4);display:flex;flex-wrap:wrap;gap:6px}
 #emopal button{background:#fff;color:#10261d;border:1.5px solid #c9c2a8;border-radius:16px;padding:4px 10px;font-weight:700}
 #emopal button.e{font-size:22px;padding:2px 8px}
+#emopal button.mute{width:100%;border-radius:6px;background:var(--panel2);color:var(--chalk);border-color:var(--rule);font-weight:700}
+#emobtn.muted::after{content:'🔇';position:absolute;right:-6px;top:-6px;font-size:16px}
 .emobub{position:fixed;left:50%;transform:translateX(-50%);z-index:45;background:var(--paper);border:2px solid var(--navy);color:var(--chalk);border-radius:20px;padding:8px 16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:emoin .25s ease,emoout .4s ease 3.1s forwards;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .emobub .big{font-size:26px;vertical-align:middle}
 @keyframes emoin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -2476,10 +2478,17 @@ function play(){
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
-// only if the other phone looks asleep (no heartbeat for 45 s; one goes out every 30 s), or 60 s after its own clock as a last resort.
+// only if the other phone looks asleep (no heartbeat for 45 s; one goes out every 30 s), or 30 s after its own clock as a last resort.
 // Both write the same value, so it doesn't matter who gets there first.
-const DEC_SEC=45,DEC_BACKSTOP=60000;
+const DEC_SEC=45,DEC_BACKSTOP=30000;
 let decTimer=null,decTick=null;
+// when this phone started waiting on the other player's decision, kept across a reload: a player who reloaded a
+// screen that looked stuck restarted the wait each time and never reached the backstop (10+ minutes on one decision)
+function decWaitStart(g,di){
+  const k='decw:'+NET.code+':'+decKey(g)+':'+di,now=Date.now();
+  try{const v=+sessionStorage.getItem(k);if(v>now-30*60000&&v<=now)return v;sessionStorage.setItem(k,String(now))}catch(e){}
+  return now;
+}
 function clearDecTimers(){clearTimeout(decTimer);clearInterval(decTick);decTimer=decTick=null}
 function decCountdown(sec,onExpire,grace=0){
   clearDecTimers();const end=Date.now()+sec*1000;
@@ -2496,12 +2505,17 @@ function showDecision(){
     // the other player let the game manage their team: their answer is the suggestion, which this phone
     // computes too, so take it now instead of waiting a round trip for their phone to send it
     if(NET.on&&NET.seat!=null&&((NET.doc.setup||{})[q.team]||{}).auto)return submitDecision(q.suggest);
-    if(NET.on&&NET.seat!=null){const g=S.game.gnum,di=q.di,t0=Date.now();
+    if(NET.on&&NET.seat!=null){const g=S.game.gnum,di=q.di,t0=decWaitStart(g,di),end=t0+DEC_SEC*1000+DEC_BACKSTOP;
       const open=()=>S.game&&S.game.gnum===g&&S.game.res.paused&&decList(g).length===di;
       const fill=()=>{if(!open())return;NET.timerAct=true;try{submitDecision(q.suggest)}finally{NET.timerAct=false}};
       const asleep=()=>!NET.opp||NET.opp.left||Date.now()-NET.opp.seen>45000;
-      const wait=()=>{if(!open())return;if(asleep()||Date.now()-t0>=DEC_SEC*1000+DEC_BACKSTOP)return fill();decTimer=setTimeout(wait,2000)};
-      decCountdown(DEC_SEC,wait)}
+      // past the 45 s the other phone is still online but not answering: say how long until this phone answers for it
+      const wait=()=>{if(!open())return;if(asleep()||Date.now()>=end)return fill();
+        const el=$('#deccd'),left=Math.ceil((end-Date.now())/1000);
+        if(el)el.textContent=TR(`對手在線上但沒有回應，${left} 秒後自動幫他選建議（重新整理不會重新計時）`,`They're online but not answering; the suggestion is taken for them in ${left}s (reloading keeps the clock)`);
+        decTimer=setTimeout(wait,1000)};
+      const rest=Math.ceil((t0+DEC_SEC*1000-Date.now())/1000);
+      if(rest>0)decCountdown(rest,wait);else{clearDecTimers();wait()}}
     return}
   if(AUTO[q.team]&&!q.req){NET.timerAct=true;try{return submitDecision(q.suggest)}finally{NET.timerAct=false}}
   const sug=q.suggest, tag=v=>v===sug?`<span class="sugg">${TR('建議','Suggested')}</span>`:'';
@@ -2954,7 +2968,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='9f645bbf64';
+const BUILD='3a569f27b2';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3054,7 +3068,7 @@ function hydrate(o){
 }
 function onRoom(snap){
   if(!snap.exists){NET.err=TR('這個房間已經不存在。','This room no longer exists.');updateNetBadge();return}
-  const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);
+  const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
   if(NET.seat===0&&d.cfg&&d.cfg.mm&&(d.seats||{})[1]&&!NET.mmClosing){
     const g=(d.setup||{})[1]||{};
     if(!d.cfg.ranked)NET.mmClosing=true,dbWrite(()=>NET.ref.update({cfg:{mm:''}}));
@@ -3355,6 +3369,10 @@ const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('�
   // added later: always at the end, so an index means the same phrase on every page
   '👎',TR('笑你不敢','Bet you won\'t'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
 // a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
+// the player can turn off what the other player sends (someone spamming reactions); remembered on this device
+const emoMuted=()=>{try{return localStorage.getItem('mlbEmoMute')==='1'}catch(e){return false}};
+function setEmoMute(v){try{localStorage.setItem('mlbEmoMute',v?'1':'0')}catch(e){}
+  const b=$('#emobtn');if(b)b.classList.toggle('muted',v);if(v)document.querySelectorAll('.emobub.them').forEach(x=>x.remove())}
 const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
 const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
 function emoUI(){
@@ -3362,11 +3380,13 @@ function emoUI(){
   let b=$('#emobtn');
   if(!on){if(b)b.remove();const p=$('#emopal');if(p)p.remove();return}
   if(b)return;
-  b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';document.body.appendChild(b);
+  b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';b.classList.toggle('muted',emoMuted());document.body.appendChild(b);
   b.onclick=()=>{let p=$('#emopal');if(p)return p.remove();p=document.createElement('div');p.id='emopal';
     const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]);
-    p.innerHTML=all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
-    document.body.appendChild(p);p.onclick=e=>{const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
+    const m=emoMuted();
+    p.innerHTML=`<button class="mute" data-mute="${m?0:1}">${m?TR('🔔 開啟對手訊息（目前已關閉）','🔔 Show their reactions (now hidden)'):TR('🔇 關閉對手訊息','🔇 Hide their reactions')}</button>`+all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
+    document.body.appendChild(p);p.onclick=e=>{const mu=e.target.closest('[data-mute]');if(mu){setEmoMute(mu.dataset.mute==='1');p.remove();return}
+      const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
   if(!NET.on||NET.seat==null||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
@@ -3376,12 +3396,14 @@ function sendEmo(k){
 function watchEmo(d){
   if(NET.seat==null)return;const o=1-NET.seat,e=(d.emo||{})[o];
   if(NET.emoSeen===undefined){NET.emoSeen=e?e.n:null;return}   // an old message from before this page opened stays quiet
-  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;showEmo(o,e.k)}
+  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted())showEmo(o,e.k)}
 }
 function showEmo(seat,k){
   // ranked, before the draft: the opponent is still anonymous, so no name here either
   const d=NET.doc||{},su=(d.setup||{})[seat]||{},name=oppMasked(d,seat)?TR('神秘對手','Mystery opponent'):(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
-  const el=document.createElement('div');el.className='emobub';el.style.bottom=(seat===NET.seat?84:140)+'px';
+  // one bubble per player at a time: a new one replaces the last instead of piling up
+  document.querySelectorAll('.emobub.s'+seat).forEach(x=>x.remove());
+  const el=document.createElement('div');el.className='emobub s'+seat+(seat===NET.seat?'':' them');el.style.bottom=(seat===NET.seat?84:140)+'px';
   el.innerHTML=`${esc(name)}：${emoText(k)}`;document.body.appendChild(el);setTimeout(()=>el.remove(),3600);
 }
 
@@ -3464,6 +3486,16 @@ function oppForfeitSign(d){
   if(!r||!r.ff||r.w!==String(NET.seat))return;
   NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);histForfeit(NET.seat);
   afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開或連續 ${AFK_MAX} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
+}
+// back from a stretch away (screen off, another app) to find the opponent's forfeit claim against me already
+// standing: say so at once. Without this the page saw only that they had left since, counted down "they are gone,
+// you win", and claimed a win the rules then refused, before finally showing the loss.
+function lostByClaim(d){
+  if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state)||NET.rk.lostSeen)return;
+  const o=1-NET.seat,r=(d.rep||{})[o];
+  if(!r||!r.ff||r.w!==String(o)||claimStands(r)!==true)return;
+  NET.rk.lostSeen=true;NET.rk.tried=0;clearDecTimers();clearTimeout(timer);{const gw=$('#gonewrap');if(gw)gw.remove()}
+  if(NET.rk.state==='ffwait')NET.rk.state='on';rankCheck();
 }
 function afkWatch(){
   if(!(isRanked()||isCup())||NET.seat==null||S.screen!=='draft'||!S.lot||!(NET.doc&&(NET.doc.seats||{})[1])){afkStop();return}
