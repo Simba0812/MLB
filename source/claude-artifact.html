@@ -2944,7 +2944,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='7dae48d005';
+const BUILD='a34747c007';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3341,7 +3341,9 @@ async function openStats(){
 /* ---------- emoji and quick phrases between the two players ---------- */
 // fixed choices only, so nothing anyone sends needs moderating
 const EMOS=['👍','😂','😱','🔥','😭','👏','🤔','😤','🙏','💸'];
-const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks')];
+const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks'),
+  // added later: always at the end, so an index means the same phrase on every page
+  TR('👎 倒讚','👎 Thumbs down'),TR('笑你不敢再加','Bet you won\'t go higher'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
 const emoText=k=>k<EMOS.length?`<span class="big">${EMOS[k]}</span>`:esc(PHRASES()[k-EMOS.length]||'');
 function emoUI(){
   const on=NET.on&&NET.seat!=null&&!!(NET.doc&&(NET.doc.seats||{})[1-NET.seat]);
@@ -3364,7 +3366,8 @@ function watchEmo(d){
   if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;showEmo(o,e.k)}
 }
 function showEmo(seat,k){
-  const su=((NET.doc&&NET.doc.setup)||{})[seat]||{},name=(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
+  // ranked, before the draft: the opponent is still anonymous, so no name here either
+  const d=NET.doc||{},su=(d.setup||{})[seat]||{},name=oppMasked(d,seat)?TR('神秘對手','Mystery opponent'):(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
   const el=document.createElement('div');el.className='emobub';el.style.bottom=(seat===NET.seat?84:140)+'px';
   el.innerHTML=`${esc(name)}：${emoText(k)}`;document.body.appendChild(el);setTimeout(()=>el.remove(),3600);
 }
