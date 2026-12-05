@@ -1514,7 +1514,7 @@ const ENGINE=2;
 // own wild-pitch rate (per inning) and the catcher's passed-ball rate (per 9 innings caught), each pulled toward the
 // league over a few dozen innings. Someone who has never caught lets far more get by.
 const WPPB={MLB:{wp:.0155,pb:.0031,wpi:.268/9,pbi:.051},CPBL:{wp:.0155,pb:.0029,wpi:.277/9,pbi:.048}};   // 2026: WP and PB per 9 innings, pool pitchers / every catcher
-const OFF_PB=6;
+const OFF_PB=20;   // someone who has never caught: about one passed ball a game
 function wpFactor(p,lg){const L=WPPB[lg]||WPPB.MLB;if(p.wp==null||!p.ip)return 1;const ip=parseFloat(p.ip)||0;return clamp((p.wp+L.wpi*40)/(ip+40)/L.wpi,.35,3)}
 function pbFactor(c,lg,off){if(off)return OFF_PB;const L=WPPB[lg]||WPPB.MLB;if(!c||c.pb==null||!c.ci)return 1;return clamp((c.pb+L.pbi/9*150)/(c.ci+150)/(L.pbi/9),.35,3)}
 const OFF_PH=.08;   // how much worse a pinch-hitter who can't play the spot he takes over counts, in hitting terms
@@ -2949,7 +2949,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='eb79483a2d';
+const BUILD='b0d5d619ed';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
