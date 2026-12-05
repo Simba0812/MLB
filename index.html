@@ -182,6 +182,8 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 #emopal{position:fixed;right:14px;bottom:76px;z-index:40;background:var(--paper);border:2px solid var(--navy);color:var(--chalk);border-radius:8px;padding:10px;width:min(300px,calc(100vw - 28px));box-shadow:0 6px 20px rgba(0,0,0,.4);display:flex;flex-wrap:wrap;gap:6px}
 #emopal button{background:#fff;color:#10261d;border:1.5px solid #c9c2a8;border-radius:16px;padding:4px 10px;font-weight:700}
 #emopal button.e{font-size:22px;padding:2px 8px}
+#emopal button.mute{width:100%;border-radius:6px;background:var(--panel2);color:var(--chalk);border-color:var(--rule);font-weight:700}
+#emobtn.muted::after{content:'🔇';position:absolute;right:-6px;top:-6px;font-size:16px}
 .emobub{position:fixed;left:50%;transform:translateX(-50%);z-index:45;background:var(--paper);border:2px solid var(--navy);color:var(--chalk);border-radius:20px;padding:8px 16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:emoin .25s ease,emoout .4s ease 3.1s forwards;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .emobub .big{font-size:26px;vertical-align:middle}
 @keyframes emoin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -2966,7 +2968,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='75162e1f84';
+const BUILD='3a569f27b2';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3367,6 +3369,10 @@ const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('�
   // added later: always at the end, so an index means the same phrase on every page
   '👎',TR('笑你不敢','Bet you won\'t'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
 // a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
+// the player can turn off what the other player sends (someone spamming reactions); remembered on this device
+const emoMuted=()=>{try{return localStorage.getItem('mlbEmoMute')==='1'}catch(e){return false}};
+function setEmoMute(v){try{localStorage.setItem('mlbEmoMute',v?'1':'0')}catch(e){}
+  const b=$('#emobtn');if(b)b.classList.toggle('muted',v);if(v)document.querySelectorAll('.emobub.them').forEach(x=>x.remove())}
 const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
 const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
 function emoUI(){
@@ -3374,11 +3380,13 @@ function emoUI(){
   let b=$('#emobtn');
   if(!on){if(b)b.remove();const p=$('#emopal');if(p)p.remove();return}
   if(b)return;
-  b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';document.body.appendChild(b);
+  b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';b.classList.toggle('muted',emoMuted());document.body.appendChild(b);
   b.onclick=()=>{let p=$('#emopal');if(p)return p.remove();p=document.createElement('div');p.id='emopal';
     const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]);
-    p.innerHTML=all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
-    document.body.appendChild(p);p.onclick=e=>{const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
+    const m=emoMuted();
+    p.innerHTML=`<button class="mute" data-mute="${m?0:1}">${m?TR('🔔 開啟對手訊息（目前已關閉）','🔔 Show their reactions (now hidden)'):TR('🔇 關閉對手訊息','🔇 Hide their reactions')}</button>`+all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
+    document.body.appendChild(p);p.onclick=e=>{const mu=e.target.closest('[data-mute]');if(mu){setEmoMute(mu.dataset.mute==='1');p.remove();return}
+      const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
   if(!NET.on||NET.seat==null||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
@@ -3388,12 +3396,14 @@ function sendEmo(k){
 function watchEmo(d){
   if(NET.seat==null)return;const o=1-NET.seat,e=(d.emo||{})[o];
   if(NET.emoSeen===undefined){NET.emoSeen=e?e.n:null;return}   // an old message from before this page opened stays quiet
-  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;showEmo(o,e.k)}
+  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted())showEmo(o,e.k)}
 }
 function showEmo(seat,k){
   // ranked, before the draft: the opponent is still anonymous, so no name here either
   const d=NET.doc||{},su=(d.setup||{})[seat]||{},name=oppMasked(d,seat)?TR('神秘對手','Mystery opponent'):(S.teams[seat]&&S.teams[seat].name)||su.name||TR('玩家','Player');
-  const el=document.createElement('div');el.className='emobub';el.style.bottom=(seat===NET.seat?84:140)+'px';
+  // one bubble per player at a time: a new one replaces the last instead of piling up
+  document.querySelectorAll('.emobub.s'+seat).forEach(x=>x.remove());
+  const el=document.createElement('div');el.className='emobub s'+seat+(seat===NET.seat?'':' them');el.style.bottom=(seat===NET.seat?84:140)+'px';
   el.innerHTML=`${esc(name)}：${emoText(k)}`;document.body.appendChild(el);setTimeout(()=>el.remove(),3600);
 }
 
