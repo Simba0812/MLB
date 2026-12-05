@@ -2466,10 +2466,17 @@ function play(){
 }
 // online: a decision left unanswered for 45 seconds takes the suggestion, picked on the deciding player's own
 // phone (their clock starts when their play-by-play reaches it). The waiting phone shows the same 45 s and steps in
-// only if the other phone looks asleep (no heartbeat for 45 s; one goes out every 30 s), or 60 s after its own clock as a last resort.
+// only if the other phone looks asleep (no heartbeat for 45 s; one goes out every 30 s), or 30 s after its own clock as a last resort.
 // Both write the same value, so it doesn't matter who gets there first.
-const DEC_SEC=45,DEC_BACKSTOP=60000;
+const DEC_SEC=45,DEC_BACKSTOP=30000;
 let decTimer=null,decTick=null;
+// when this phone started waiting on the other player's decision, kept across a reload: a player who reloaded a
+// screen that looked stuck restarted the wait each time and never reached the backstop (10+ minutes on one decision)
+function decWaitStart(g,di){
+  const k='decw:'+NET.code+':'+decKey(g)+':'+di,now=Date.now();
+  try{const v=+sessionStorage.getItem(k);if(v>now-30*60000&&v<=now)return v;sessionStorage.setItem(k,String(now))}catch(e){}
+  return now;
+}
 function clearDecTimers(){clearTimeout(decTimer);clearInterval(decTick);decTimer=decTick=null}
 function decCountdown(sec,onExpire,grace=0){
   clearDecTimers();const end=Date.now()+sec*1000;
@@ -2486,12 +2493,17 @@ function showDecision(){
     // the other player let the game manage their team: their answer is the suggestion, which this phone
     // computes too, so take it now instead of waiting a round trip for their phone to send it
     if(NET.on&&NET.seat!=null&&((NET.doc.setup||{})[q.team]||{}).auto)return submitDecision(q.suggest);
-    if(NET.on&&NET.seat!=null){const g=S.game.gnum,di=q.di,t0=Date.now();
+    if(NET.on&&NET.seat!=null){const g=S.game.gnum,di=q.di,t0=decWaitStart(g,di),end=t0+DEC_SEC*1000+DEC_BACKSTOP;
       const open=()=>S.game&&S.game.gnum===g&&S.game.res.paused&&decList(g).length===di;
       const fill=()=>{if(!open())return;NET.timerAct=true;try{submitDecision(q.suggest)}finally{NET.timerAct=false}};
       const asleep=()=>!NET.opp||NET.opp.left||Date.now()-NET.opp.seen>45000;
-      const wait=()=>{if(!open())return;if(asleep()||Date.now()-t0>=DEC_SEC*1000+DEC_BACKSTOP)return fill();decTimer=setTimeout(wait,2000)};
-      decCountdown(DEC_SEC,wait)}
+      // past the 45 s the other phone is still online but not answering: say how long until this phone answers for it
+      const wait=()=>{if(!open())return;if(asleep()||Date.now()>=end)return fill();
+        const el=$('#deccd'),left=Math.ceil((end-Date.now())/1000);
+        if(el)el.textContent=TR(`對手在線上但沒有回應，${left} 秒後自動幫他選建議（重新整理不會重新計時）`,`They're online but not answering; the suggestion is taken for them in ${left}s (reloading keeps the clock)`);
+        decTimer=setTimeout(wait,1000)};
+      const rest=Math.ceil((t0+DEC_SEC*1000-Date.now())/1000);
+      if(rest>0)decCountdown(rest,wait);else{clearDecTimers();wait()}}
     return}
   if(AUTO[q.team]&&!q.req){NET.timerAct=true;try{return submitDecision(q.suggest)}finally{NET.timerAct=false}}
   const sug=q.suggest, tag=v=>v===sug?`<span class="sugg">${TR('建議','Suggested')}</span>`:'';
@@ -2944,7 +2956,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b850ca45cd';
+const BUILD='75162e1f84';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
