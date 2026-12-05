@@ -276,12 +276,13 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .pbp .pa{padding-left:12px;border-left:3px solid transparent}
 .pbp .pa.run{border-left-color:var(--good)}
 .pbp .pa.hr{border-left-color:var(--red);font-weight:700}
-.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.err{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
+.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
 .pbp .pa.sb{border-left-color:var(--sky);background:rgba(42,111,151,.1)}
 .pbp .pa.cs{border-left-color:var(--dim);background:rgba(107,98,85,.1)}
 .pbp .pa.err{border-left-color:var(--amber);background:rgba(184,86,28,.1)}
 .pbtag{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.06em;color:var(--paper);border-radius:3px;padding:1px 7px;margin-right:8px;vertical-align:1px}
-.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag{background:var(--dim)}.pa.err .pbtag{background:var(--amber)}
+.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag{background:var(--dim)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
+.pbp .pa.wp{border-left-color:var(--plum,#7a4a8c);background:rgba(122,74,140,.1)}
 .pbp .note{color:var(--dim);font-size:14px;padding-left:12px}
 .pbp .sc{font-family:var(--mono);font-size:12px;color:var(--good);margin-left:6px}
 .reveal{text-align:center;padding:28px 18px;border:3px solid var(--navy);border-radius:2px;background:var(--paper);box-shadow:6px 6px 0 var(--navy)}
@@ -1496,6 +1497,16 @@ function defOf(p,pos){
 const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; share of his errors that are wild throws
 // his error chance on a grounder: 3% at the least (a normal fielder is about 1%), up to 10% far from home (1B at SS: about 7.5%)
 const OFF_ERR=.03;
+// engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
+// at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
+const ENGINE=2;
+// a wild pitch or passed ball, per plate appearance with a runner on: the league's share of each, then the pitcher's
+// own wild-pitch rate (per inning) and the catcher's passed-ball rate (per 9 innings caught), each pulled toward the
+// league over a few dozen innings. Someone who has never caught lets far more get by.
+const WPPB={MLB:{wp:.019,pb:.0038,wpi:.39/9,pbi:.075},CPBL:{wp:.026,pb:.0055,wpi:.52/9,pbi:.11}};
+const OFF_PB=6;
+function wpFactor(p,lg){const L=WPPB[lg]||WPPB.MLB;if(p.wp==null||!p.ip)return 1;const ip=parseFloat(p.ip)||0;return clamp((p.wp+L.wpi*40)/(ip+40)/L.wpi,.35,3)}
+function pbFactor(c,lg,off){if(off)return OFF_PB;const L=WPPB[lg]||WPPB.MLB;if(!c||c.pb==null||!c.ci)return 1;return clamp((c.pb+L.pbi/9*150)/(c.ci+150)/(L.pbi/9),.35,3)}
 const OFF_PH=.08;   // how much worse a pinch-hitter who can't play the spot he takes over counts, in hitting terms
 function buildTeam(i,lu){
   const t=S.teams[i],line=lineupFor(i,lu),byId=new Map(teamHitters(i).map(r=>[sid(r.p.id),r.p]));
@@ -1764,6 +1775,9 @@ function simGame(away,home,ctx){
     // 20% at the start of an inning, under 10% within it) or has given up runs in this inning: three for a
     // starter, two for a reliever
     if(capped)ask=true;
+    // engine 2: a person's pitcher under 30% at the start of an inning is brought up every inning, even right after
+    // they chose to keep him, and the suggestion is to make the change
+    if(ctx.eng>=2&&ctx.human[s.tm.i]&&!forced&&!mid&&sta<30){ask=true;if(choice==='keep'){const r=pickReliever(s,inning,lead,sta<5);if(r)choice=sid(r.id)}}
     if(ctx.human[s.tm.i]&&!ask&&!forced){
       if(!kept&&(mid?sta<10||innRuns>=(c.starter?3:2):want&&sta<20))ask=true;else choice='keep';
     }
@@ -1888,6 +1902,16 @@ function simGame(away,home,ctx){
           last=ev[ev.length-1];last.ps=[pstat(st[0]),pstat(st[1])];last.bo=st[bt].bi+1;st[bt].bi=(st[bt].bi+1)%9;
           last.r=y<.88?'SAC':'1B';last.bat=sid(h.id);last.dt=dt;last.bip={k:'g',a:y<.88?-8:20,d:60};last.o=Math.min(outs,3);last.bs=bases.map(x=>x?1:0);continue;
         }
+        // engine 2: a wild pitch or passed ball moves every runner up a base (one draw, only with a runner on)
+        if(ctx.eng>=2&&(bases[0]||bases[1]||bases[2])){
+          const L=WPPB[S.league]||WPPB.MLB,cst=curSta(s.cur),tire=1+Math.max(0,40-cst)/100;
+          const pw=L.wp*wpFactor(s.cur.p,S.league)*tire,pp=L.pb*pbFactor(s.field.C,S.league,offK(dt,'C')>1),y=rnd();
+          if(y<pw+pp){const isPB=y>=pw,r3=bases[2],who=isPB?TR(`捕手 ${nm(s.field.C||{n:''})} 沒接住，捕逸`,`catcher ${nm(s.field.C||{n:''})} can't hold it: passed ball`):TR(`${nm(s.cur.p)} 暴投`,`wild pitch by ${nm(s.cur.p)}`);
+            bases[2]=bases[1];bases[1]=bases[0];bases[0]=null;
+            if(r3){if(isPB)ue.add(r3);score(r3,null)}
+            say(TR(`🌀 ${who}，跑者各推進一個壘包${r3?`，${nm(r3)} 跑回本壘得分！`:'。'}`,`🌀 ${who[0].toUpperCase()+who.slice(1)}; the runners move up${r3?`, and ${nm(r3)} scores!`:'.'}`),'wp');
+            const w=ev[ev.length-1];if(isPB)w.pbk=1;if(r3)w.sc=[...R];
+            if(inning>=9&&half===1&&R[1]>R[0])break;}}
         // stolen base attempt
         // a catcher who has never caught can hardly throw anyone out: runners go more often and are nearly always safe
         // (same random draws as before, so games with a real catcher play exactly as they did)
@@ -2048,7 +2072,7 @@ function renderPregame(){
     const coin=rnd()<.5?0:1;
     seriesNeed();   // ranked: puts the format back to best of seven before the schedule is drawn
     const sched=S.mode==='single'?[coin]:S.mode==='bo3'?[0,1,coin]:[coin,coin,1-coin,1-coin,1-coin,coin,coin];
-    S.series={id:Math.random().toString(36).slice(2,8),sched,coin,games:[]};
+    S.series={id:Math.random().toString(36).slice(2,8),sched,coin,games:[],eng:ENGINE};
     S.game={gnum:0};S.screen='pick';sync();render();window.scrollTo(0,0);
   };
 }
@@ -2067,13 +2091,13 @@ function decList(g){
 }
 function gameResult(g){
   const gm=S.series.games[g],dec=decList(g);
-  const key=[gm.seed,gm.sp.join('.'),JSON.stringify(gm.lu||[]),JSON.stringify(gm.tac||[]),JSON.stringify(gm.roles||[]),JSON.stringify(dec),JSON.stringify(gm.hook||[]),JSON.stringify(gm.req||[]),rosterKey(),S.ai?S.ai.seat:'-',LANG].join('/');
+  const key=[gm.seed,gm.sp.join('.'),JSON.stringify(gm.lu||[]),JSON.stringify(gm.tac||[]),JSON.stringify(gm.roles||[]),JSON.stringify(dec),JSON.stringify(gm.hook||[]),JSON.stringify(gm.req||[]),rosterKey(),S.ai?S.ai.seat:'-',LANG,S.series.eng||1].join('/');
   if(RES_CACHE.has(key)) return RES_CACHE.get(key);
   const tms=[0,1].map(i=>buildTeam(i,gm.lu&&gm.lu[i]));
   tms.forEach((tm,i)=>{tm.chosenSP=tm.sps.find(p=>sid(p.id)===sid(gm.sp[i]))||tm.sps[0];tm.sta0=staminaMap(i,g);tm.tac=gm.tac&&tacOK(gm.tac[i])?gm.tac[i]:{...TACT0};tm.roles=gm.roles&&gm.roles[i];tm.hook=gm.hook&&gm.hook[i]});
   const h=S.series.sched[g], old=rnd; rnd=mulberry32(gm.seed);
   let res;
-  try{res=simGame(tms[1-h],tms[h],{dec,req:NET.on?[]:gm.req||[],human:gm.human||[0,1].map(i=>!(S.ai&&S.ai.seat===i))})}
+  try{res=simGame(tms[1-h],tms[h],{eng:S.series.eng||1,dec,req:NET.on?[]:gm.req||[],human:gm.human||[0,1].map(i=>!(S.ai&&S.ai.seat===i))})}
   catch(e){if(!e||!e.pause)throw e;res={...e.partial,paused:e.pause}}
   finally{rnd=old}
   res.homeIdx=h; if(!res.paused) res.winIdx=(res.win?tms[h]:tms[1-h]).i;
@@ -2408,7 +2432,7 @@ function emit(){
   else if(e.k==='note'){d.className='note';d.textContent=e.t}
   else if(e.k==='end'){d.className='note';d.textContent=e.t;$('#ls').innerHTML=lineTable(G.res,e)}
   else {d.className='pa'+(e.c?' '+e.c:'');d.textContent=e.t;
-    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),err:TR('失誤','ERROR')}[e.c];
+    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
     if(tag)d.insertAdjacentHTML('afterbegin',`<span class="pbtag">${tag}</span>`);
     if(e.bo)d.insertAdjacentHTML('afterbegin',`<span class="bo">${TR(e.bo+' 棒','#'+e.bo)}</span>`);
     if(e.sc){const s=document.createElement('span');s.className='sc';s.textContent=`${G.res.away.name} ${e.sc[0]} : ${e.sc[1]} ${G.res.home.name}`;d.appendChild(s)}}
