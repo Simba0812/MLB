@@ -1502,7 +1502,9 @@ const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; shar
 const OFF_ERR=.03;
 // engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
 // at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
-const ENGINE=2;
+const ENGINE=3;
+// engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
+const WPPB_SCALE=e=>e>=3?.8:1;
 // a wild pitch or passed ball, per plate appearance with a runner on: the league's share of each, then the pitcher's
 // own wild-pitch rate (per inning) and the catcher's passed-ball rate (per 9 innings caught), each pulled toward the
 // league over a few dozen innings. Someone who has never caught lets far more get by.
@@ -1908,7 +1910,7 @@ function simGame(away,home,ctx){
         // engine 2: a wild pitch or passed ball moves every runner up a base (one draw, only with a runner on)
         if(ctx.eng>=2&&(bases[0]||bases[1]||bases[2])){
           const L=WPPB[S.league]||WPPB.MLB,cst=curSta(s.cur),tire=1+Math.max(0,40-cst)/100;
-          const pw=L.wp*wpFactor(s.cur.p,S.league)*tire,pp=L.pb*pbFactor(s.field.C,S.league,offK(dt,'C')>1),y=rnd();
+          const sc=WPPB_SCALE(ctx.eng),offC=offK(dt,'C')>1,pw=L.wp*sc*wpFactor(s.cur.p,S.league)*tire,pp=L.pb*(offC?1:sc)*pbFactor(s.field.C,S.league,offC),y=rnd();   // someone who has never caught keeps the full penalty
           if(y<pw+pp){const isPB=y>=pw,r3=bases[2],who=isPB?TR(`捕手 ${nm(s.field.C||{n:''})} 沒接住，捕逸`,`catcher ${nm(s.field.C||{n:''})} can't hold it: passed ball`):TR(`${nm(s.cur.p)} 暴投`,`wild pitch by ${nm(s.cur.p)}`);
             bases[2]=bases[1];bases[1]=bases[0];bases[0]=null;
             if(r3){if(isPB)ue.add(r3);score(r3,null)}
@@ -2942,7 +2944,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='2a58c2274e';
+const BUILD='7dae48d005';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
