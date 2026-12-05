@@ -682,7 +682,9 @@ const computeLGP=()=>{const keys=['k','bb','s1','s2','s3','hr'];const o={};let w
 /* ---------- Savant percentile ranks (vs. this player pool) ---------- */
 const num=v=>v==null||v===''||v==='-.--'?null:+v;
 const TGET={avg:p=>num(p.avg),obp:p=>num(p.obp),slg:p=>num(p.slg),ops:p=>num(p.ops),hr:p=>p.hr,rbi:p=>p.rbi,sb:p=>p.sb,kr:p=>p.r.k,bbr:p=>p.r.bb,
-  era:p=>num(p.era),ip:p=>num(p.ip),w:p=>p.w,so:p=>p.so,whip:p=>num(p.whip)};
+  era:p=>num(p.era),ip:p=>num(p.ip),w:p=>p.w,so:p=>p.so,whip:p=>num(p.whip),
+  wp9:p=>p.wp!=null&&num(p.ip)?p.wp/num(p.ip)*9:null};   // wild pitches per 9 innings
+const pb9=p=>p.pb!=null&&p.ci?p.pb/p.ci*9:null;   // a catcher's passed balls per 9 innings caught
 let PRS;
 function buildPRS(){
 PRS=(()=>{const H=POOL.filter(p=>p.type==='H'),P=[...POOL.filter(p=>p.type==='P'),...H.filter(h=>h.twp).map(h=>h.twp)];
@@ -692,12 +694,13 @@ PRS=(()=>{const H=POOL.filter(p=>p.type==='H'),P=[...POOL.filter(p=>p.type==='P'
           P:{xera:mk(P,'xera'),xwoba:mk(P,'xwoba'),woba:mk(P,'woba'),fip:mk(P,'fip'),erap:mk(P,'erap'),opsp:mk(P,'opsp'),whiff:mk(P,'whiff'),velo:mk(P,'velo')}}})();
 {const mk=(a,k)=>a.map(p=>p[k]).filter(v=>v!=null).sort((x,y)=>x-y);
 PRS.H.oaa=mk(POOL.filter(p=>p.type==='H'&&p.pos!=='C'),'oaa');PRS.H.frp=mk(POOL.filter(p=>p.type==='H'&&p.pos!=='C'),'frp');
-PRS.H.uzr=mk(POOL.filter(p=>p.type==='H'&&p.pos!=='C'),'uzr');PRS.H.frm=mk(POOL.filter(p=>p.type==='H'&&p.pos==='C'),'frm');}
+PRS.H.uzr=mk(POOL.filter(p=>p.type==='H'&&p.pos!=='C'),'uzr');PRS.H.frm=mk(POOL.filter(p=>p.type==='H'&&p.pos==='C'),'frm');
+PRS.H.pb9=POOL.filter(p=>p.type==='H'&&p.pos==='C').map(pb9).filter(v=>v!=null).sort((x,y)=>x-y);}
 (()=>{const H=POOL.filter(p=>p.type==='H'),P=[...POOL.filter(p=>p.type==='P'),...H.filter(h=>h.twp).map(h=>h.twp)];
   const mk=(a,k)=>a.map(TGET[k]).filter(v=>v!=null&&!isNaN(v)).sort((x,y)=>x-y);
   ['avg','obp','slg','ops','hr','rbi','sb','kr'].forEach(k=>PRS.H['t_'+k]=mk(H,k));
   PRS.SP={};PRS.RP={};
-  ['era','ip','w','so','whip','kr','bbr'].forEach(k=>{PRS.SP['t_'+k]=mk(P.filter(p=>p.pos==='SP'),k);PRS.RP['t_'+k]=mk(P.filter(p=>p.pos!=='SP'),k)});})();
+  ['era','ip','w','so','whip','kr','bbr','wp9'].forEach(k=>{PRS.SP['t_'+k]=mk(P.filter(p=>p.pos==='SP'),k);PRS.RP['t_'+k]=mk(P.filter(p=>p.pos!=='SP'),k)});})();
 }
 // secondary positions: besides his main position, where a hitter played at least 30 games (MLB)
 // or 150 innings (CPBL, where the numbers come as innings) last season
@@ -1076,7 +1079,7 @@ function rebasPit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.fip,2),'FIP',1,LPR(p
 function defBlock(p){
   if(p.yr)return `<div class="statlabel">${TR('守備','Defense')}</div><div class="stats">${statBox('—',TR('當年沒有守備數據，以平均守備計','No fielding data for that season: rated as average'),1,null,'wide')}</div>`;
   const box=p.pos==='DH'?statBox('—',TR('指定打擊不守備','DH: no fielding'),1)
-    :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prP(p,'H','frm',p.frm))
+    :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prP(p,'H','frm',p.frm))+(p.pb!=null?statBox(p.pb,TR(`捕逸（每 9 局 ${pb9(p).toFixed(2)}）`,`Passed balls (${pb9(p).toFixed(2)} per 9)`),1,prOf('H','pb9',pb9(p),1)):'')
     :S.league==='CPBL'?statBox(rf(p.uzr,1),'UZR',1,prP(p,'H','uzr',p.uzr))
     :statBox(p.oaa!=null?(p.oaa>0?'+':'')+p.oaa:'—','OAA',1,prP(p,'H','oaa',p.oaa))+statBox(rf(p.frp),TR('守備跑分','Fielding runs'),1,prP(p,'H','frp',p.frp));
   return `<div class="statlabel">${TR('守備','Defense')}（${S.league==='CPBL'?TR('野球革命','Rebas'):'Baseball Savant'}）${LEGEND}</div><div class="stats">${box}${statBox((p.def>0?'+':'')+(p.def||0).toFixed(1),TR('守備指數','Defense index'),1)}</div>`;
@@ -1095,7 +1098,7 @@ function hitterStatsBase(p){
 function pitcherStats(p,title){
   const g=p.pos==='SP'?'SP':'RP';
   return `<div class="statlabel">${title||lgLabel(p)}${LEGEND}<span class="legend">${TR(`（與${p.yr?'當年':''}其他${g==='SP'?'先發':'後援'}投手比較）`,`(vs. other ${g==='SP'?'starters':'relievers'}${p.yr?' that season':''})`)}</span></div><div class="stats">
-   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.rk??p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.rbb??p.r.bb),'BB%',0,T(g,'bbr',p,1))}</div>
+   ${statBox(p.era,TR('防禦率','ERA'),0,T(g,'era',p,1))}${statBox(p.ip,TR('局數','IP'),0,T(g,'ip',p))}${statBox(p.w+'-'+p.l,TR('勝-敗','W-L'),0,T(g,'w',p))}${statBox(p.pos==='SP'?p.gs:p.sv+'/'+p.hld,p.pos==='SP'?TR('先發','GS'):TR('救援/中繼','SV/HLD'))}${statBox(p.so,TR('三振','SO'),0,T(g,'so',p))}${statBox(p.whip,'WHIP',0,T(g,'whip',p,1))}${statBox(pct(p.rk??p.r.k),'K%',0,T(g,'kr',p))}${statBox(pct(p.rbb??p.r.bb),'BB%',0,T(g,'bbr',p,1))}${p.wp!=null?statBox(p.wp,TR('暴投','WP'),0,T(g,'wp9',p,1)):''}</div>
    ${S.league==='CPBL'?rebasPit(p):`<div class="statlabel">Baseball Savant${LEGEND}</div><div class="stats">
    ${statBox(veloTxt(p.velo),TR('直球均速','Fastball velo')+(p.velo?` · ${Math.round(p.velo*1.609)} km/h`:''),1,prOf('P','velo',p.velo),'wide')}${statBox(p.xera!=null?p.xera.toFixed(2):'—','xERA',1,prOf('P','xera',p.xera,1))}${statBox(f3(p.xwoba),TR('被 xwOBA','opp xwOBA'),1,prOf('P','xwoba',p.xwoba,1))}${statBox(f3(p.woba),TR('被 wOBA','opp wOBA'),1,prOf('P','woba',p.woba,1))}</div>`}`;
 }
@@ -2146,8 +2149,8 @@ function lineupEditor(i){
     return `<div class="lustat">${TR('本季','Season')} ${TR('打擊率','AVG')} ${esc(String(p.avg))} · OPS ${esc(String(p.ops))}${ser?`　｜　${TR('本系列','Series')} ${a&&a.ab?`${TR('打擊率','AVG')} ${f3s(a.avg)} · OPS ${f3s(a.ops)} <span style="opacity:.75">(${TR(`${a.ab} 打數 ${a.h} 安打`,`${a.h}-for-${a.ab}`)})</span>`:'—'}`:''}</div>`};
   const rows=lu.map((x,r)=>{const p=byId.get(sid(x.id)),alt=x.pos!=='DH'&&p.pos!==x.pos&&(p.alt||[]).includes(x.pos),off=x.pos!=='DH'&&p.pos!==x.pos&&!alt;
     return `<div class="lurow ${LUPICK&&LUPICK[0]===i&&LUPICK[1]===r?'picked':''}"><button class="lunum mono" data-pick="${i},${r}" aria-label="${TR(`第 ${r+1} 棒，點選後再點另一棒互換`,`Batting ${ord(r+1)}: tap, then tap another spot to swap`)}">${r+1}</button><span class="mono lupos">${x.pos}</span>
-      <div style="min-width:0"><select data-lu="${i},${r}" aria-label="${TR(`第 ${r+1} 棒`,`Batting ${ord(r+1)}`)}" style="width:100%">${hit.map(h=>`<option value="${h.id}" ${sid(h.id)===sid(x.id)?'selected':''}>${esc(nm(h))} (${posTag(h)} · ${TR('評價','rating')} ${ovr(h)})${lu.some(y=>sid(y.id)===sid(h.id))?'':TR(' 替補',' bench')}</option>`).join('')}</select>${line(p)}</div>
-      ${off?`<span class="warn">${TR('非本守位','out of position')}</span>`:alt?`<span class="hint">${TR('副守位','secondary')}</span>`:'<span></span>'}</div>`}).join('');
+      <div style="min-width:0"><select data-lu="${i},${r}" aria-label="${TR(`第 ${r+1} 棒`,`Batting ${ord(r+1)}`)}" style="width:100%">${hit.map(h=>`<option value="${h.id}" ${sid(h.id)===sid(x.id)?'selected':''}>${esc(nm(h))} (${posTag(h)} · ${TR('評價','rating')} ${ovr(h)})${lu.some(y=>sid(y.id)===sid(h.id))?'':TR(' 替補',' bench')}</option>`).join('')}</select>${line(p)}${off&&x.pos==='C'?`<div class="warn" style="font-size:12.5px;margin-top:2px;white-space:normal">${TR(S.series&&S.series.eng>=2?'他不是捕手：捕逸大增、配球變差、跑者盜壘幾乎必成功':'他不是捕手：配球變差、跑者盜壘幾乎必成功','Not a catcher: '+(S.series&&S.series.eng>=2?'many passed balls, ':'')+'poor framing, runners steal at will')}</div>`:''}</div>
+      ${off?`<span class="warn">${x.pos==='C'?TR('⚠️ 非捕手','⚠️ Not a C'):TR('非本守位','out of position')}</span>`:alt?`<span class="hint">${TR('副守位','secondary')}</span>`:'<span></span>'}</div>`}).join('');
   return `<div class="eyebrow" style="margin-top:14px">${TR('打序與守位','Batting order and positions')}</div><div class="lued">${rows}</div>
     <p class="hint" style="margin-top:6px">${TR('點一個棒次的號碼，再點另一個，兩人就會互換棒次。在下拉選單選板凳球員會換他上場；選打線上的球員，兩人會互換守位。放到副守位（上季在那裡守滿 30 場，中職是 150 局），用他在那個位置的真實守備數據；放到沒守過的位置，守備會差很多。','Tap one batting number, then another, to swap their spots. Picking a bench player in a menu puts him in; picking someone already in the lineup swaps their positions. At a secondary position (30+ games there last season; 150+ innings in the CPBL) he fields as his numbers there say; anywhere else, much worse.')}</p>
     <button class="ghost mini" data-lureset="${i}" style="margin-top:6px">${TR('恢復建議打序','Reset to suggested lineup')}</button>`;
@@ -2949,7 +2952,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b0d5d619ed';
+const BUILD='2a58c2274e';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
