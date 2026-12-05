@@ -3044,7 +3044,7 @@ function hydrate(o){
 }
 function onRoom(snap){
   if(!snap.exists){NET.err=TR('這個房間已經不存在。','This room no longer exists.');updateNetBadge();return}
-  const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);
+  const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
   if(NET.seat===0&&d.cfg&&d.cfg.mm&&(d.seats||{})[1]&&!NET.mmClosing){
     const g=(d.setup||{})[1]||{};
     if(!d.cfg.ranked)NET.mmClosing=true,dbWrite(()=>NET.ref.update({cfg:{mm:''}}));
@@ -3454,6 +3454,16 @@ function oppForfeitSign(d){
   if(!r||!r.ff||r.w!==String(NET.seat))return;
   NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);histForfeit(NET.seat);
   afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開或連續 ${AFK_MAX} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
+}
+// back from a stretch away (screen off, another app) to find the opponent's forfeit claim against me already
+// standing: say so at once. Without this the page saw only that they had left since, counted down "they are gone,
+// you win", and claimed a win the rules then refused, before finally showing the loss.
+function lostByClaim(d){
+  if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state)||NET.rk.lostSeen)return;
+  const o=1-NET.seat,r=(d.rep||{})[o];
+  if(!r||!r.ff||r.w!==String(o)||claimStands(r)!==true)return;
+  NET.rk.lostSeen=true;NET.rk.tried=0;clearDecTimers();clearTimeout(timer);{const gw=$('#gonewrap');if(gw)gw.remove()}
+  if(NET.rk.state==='ffwait')NET.rk.state='on';rankCheck();
 }
 function afkWatch(){
   if(!(isRanked()||isCup())||NET.seat==null||S.screen!=='draft'||!S.lot||!(NET.doc&&(NET.doc.seats||{})[1])){afkStop();return}
