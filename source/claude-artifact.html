@@ -2944,7 +2944,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='a34747c007';
+const BUILD='c8ea751391';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3343,8 +3343,10 @@ async function openStats(){
 const EMOS=['👍','😂','😱','🔥','😭','👏','🤔','😤','🙏','💸'];
 const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('這價錢太扯了','That price is crazy'),TR('讓給你吧','All yours'),TR('等我一下','One sec'),TR('再來一場？','Rematch?'),TR('GG','GG'),TR('謝謝指教','Good game, thanks'),
   // added later: always at the end, so an index means the same phrase on every page
-  TR('👎 倒讚','👎 Thumbs down'),TR('笑你不敢再加','Bet you won\'t go higher'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
-const emoText=k=>k<EMOS.length?`<span class="big">${EMOS[k]}</span>`:esc(PHRASES()[k-EMOS.length]||'');
+  '👎',TR('笑你不敢再加','Bet you won\'t go higher'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
+// a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
+const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
+const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
 function emoUI(){
   const on=NET.on&&NET.seat!=null&&!!(NET.doc&&(NET.doc.seats||{})[1-NET.seat]);
   let b=$('#emobtn');
@@ -3352,7 +3354,8 @@ function emoUI(){
   if(b)return;
   b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';document.body.appendChild(b);
   b.onclick=()=>{let p=$('#emopal');if(p)return p.remove();p=document.createElement('div');p.id='emopal';
-    p.innerHTML=EMOS.map((e,k)=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+PHRASES().map((t,k)=>`<button data-emo="${EMOS.length+k}">${esc(t)}</button>`).join('');
+    const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]);
+    p.innerHTML=all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
     document.body.appendChild(p);p.onclick=e=>{const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
