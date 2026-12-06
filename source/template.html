@@ -3456,22 +3456,30 @@ function afkAct(){NET.timerAct=true;try{if(mustBid())bid(S.lot.price+1);else pas
 /* ---------- three timeouts in a row forfeit a ranked series ---------- */
 // every turn the clock plays for you (a bid or a manager's call) is a strike; anything you do yourself clears them.
 // A phone that is closed or asleep stops its heartbeat instead, and the 3-minute rule covers that.
-const AFK_MAX=3;
+const AFK_MAX=3,AFK_TOTAL=5;
+// besides three in a row, five in the whole series (draft and games) forfeit too: someone who moves only every third
+// turn to clear the count can't stall a series forever. Kept per room on this device, so a reload doesn't clear it.
+const STK_KEY='mlbStrikes';
+function strikeTotal(add){
+  let m={};try{m=JSON.parse(localStorage.getItem(STK_KEY)||'{}')||{}}catch(e){}
+  const k=NET.code+':'+NET.seat,v=(m[k]&&m[k].n)||0;if(!add)return v;
+  m[k]={n:v+1,at:Date.now()};const ks=Object.keys(m).sort((a,b)=>m[b].at-m[a].at);ks.slice(20).forEach(x=>delete m[x]);
+  try{localStorage.setItem(STK_KEY,JSON.stringify(m))}catch(e){}return v+1}
 // an opponent counts as gone after this long without a heartbeat (heartbeats come every 30 s; firestore.rules uses the same)
 const LEFT_MS=90000,GONE_MS=120000;
 function strike(){
   if(!(isRanked()||isCup())||NET.seat==null||!NET.on||NET.ffDone)return;
   if(rankWinner()!=null)return;   // the series is decided: nothing can be forfeited any more
-  NET.strikes=(NET.strikes||0)+1;
-  if(NET.strikes>=AFK_MAX)selfForfeit();else afkSign();
+  NET.strikes=(NET.strikes||0)+1;const tot=strikeTotal(true);
+  if(NET.strikes>=AFK_MAX||tot>=AFK_TOTAL)selfForfeit();else afkSign();
 }
 function unstrike(){if(NET.strikes){NET.strikes=0;closeAfkSign()}}
 function closeAfkSign(){const w=$('#afkwrap');if(w)w.remove()}
 function afkSign(title,body,btn,onBtn){
-  closeAfkSign();const n=NET.strikes||0,w=document.createElement('div');w.id='afkwrap';w.className='acctwrap';
+  closeAfkSign();const n=NET.strikes||0,tot=strikeTotal(false),left=Math.min(AFK_MAX-n,AFK_TOTAL-tot),w=document.createElement('div');w.id='afkwrap';w.className='acctwrap';
   w.innerHTML=`<div class="card" role="alertdialog" aria-modal="true" style="gap:10px;border:4px solid var(--red)">
-    <h2 style="color:var(--red)">${title||TR(`⚠ 你已經連續 ${n} 次沒有動作`,`⚠ ${n} turn${n>1?'s':''} in a row with no move`)}</h2>
-    <p>${body||TR(`時間到時系統已經替你自動放棄或選擇建議。<b>再 ${AFK_MAX-n} 次沒有動作，就會判定你放棄這場排位（直接算輸）。</b>`,`The clock played for you. <b>${AFK_MAX-n} more and you forfeit this ranked series (a loss).</b>`)}</p>
+    <h2 style="color:var(--red)">${title||TR(`⚠ 你已經連續 ${n} 次沒有動作（這個系列賽累計 ${tot} 次）`,`⚠ ${n} turn${n>1?'s':''} in a row with no move (${tot} this series)`)}</h2>
+    <p>${body||TR(`時間到時系統已經替你自動放棄或選擇建議。<b>再 ${left} 次沒有動作，就會判定你放棄這場排位（直接算輸）。</b>連續 ${AFK_MAX} 次，或整個系列賽累計 ${AFK_TOTAL} 次，都會判棄賽。`,`The clock played for you. <b>${left} more and you forfeit this ranked series (a loss).</b> ${AFK_MAX} in a row, or ${AFK_TOTAL} in the whole series, forfeits.`)}</p>
     <div class="row"><button class="solid" id="afkok">${btn||TR('我還在！','I\'m here!')}</button></div></div>`;
   document.body.appendChild(w);$('#afkok').onclick=onBtn||(()=>unstrike());$('#afkok').focus();
 }
@@ -3518,14 +3526,14 @@ async function selfForfeit(){
   try{const code=NET.code,p=await loadProfile();if(p&&p.pend===code)await applyRanked(p,false);await loadProfile()}catch(e){}
   histForfeit(o);
   clearDecTimers();clearTimeout(timer);detachRoom();
-  afkSign(TR('⛔ 已判定放棄比賽','⛔ Series forfeited'),TR(`你連續 ${AFK_MAX} 次沒有動作，${isCup()?'這場盃賽':'這場排位'}判定你放棄，算輸。`,`${AFK_MAX} turns in a row with no move: this ranked series counts as a loss.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();S.screen='home';render()});
+  afkSign(TR('⛔ 已判定放棄比賽','⛔ Series forfeited'),TR(`你連續 ${AFK_MAX} 次或累計 ${AFK_TOTAL} 次沒有動作，${isCup()?'這場盃賽':'這場排位'}判定你放棄，算輸。`,`${AFK_MAX} turns in a row, or ${AFK_TOTAL} in the series, with no move: this ranked series counts as a loss.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();S.screen='home';render()});
 }
 // the other player forfeited by timeouts: tell this one once
 function oppForfeitSign(d){
   if(!(isRanked()||isCup())||NET.seat==null||NET.oppFfShown)return;const o=1-NET.seat,r=(d.rep||{})[o];
   if(!r||!r.ff||r.w!==String(NET.seat))return;
   NET.oppFfShown=true;clearDecTimers();clearTimeout(timer);histForfeit(NET.seat);
-  afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開或連續 ${AFK_MAX} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
+  afkSign(TR('🏆 對手放棄比賽','🏆 Your opponent forfeited'),TR(`${esc(S.teams[o].name)} 放棄了${isCup()?'這場盃賽':'這場排位'}（離開，或連續 ${AFK_MAX} 次／累計 ${AFK_TOTAL} 次沒有動作），算你贏。`,`${esc(S.teams[o].name)} gave up this ranked series (left, or no move ${AFK_MAX} turns in a row or ${AFK_TOTAL} in the series); it's yours.`),TR('回大廳','Back to the lobby'),()=>{closeAfkSign();leaveRoom()});
 }
 // back from a stretch away (screen off, another app) to find the opponent's forfeit claim against me already
 // standing: say so at once. Without this the page saw only that they had left since, counted down "they are gone,
@@ -4212,7 +4220,7 @@ function openCupMaker(){
   closeAcct();const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
   w.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${TR('開盃賽房','Open a cup room')}" style="gap:10px">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button><h2>🏆 ${TR('開盃賽房','Open a cup room')}</h2>
-   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200；離開或連續 3 次沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200; leaving or three timeouts in a row loses, with no rating change.')}</p>
+   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200；離開或連續 3 次（累計 5 次）沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200; leaving, or three timeouts in a row (five in all), loses, with no rating change.')}</p>
    <label style="color:var(--chalk)">${TR('盃賽／場次名稱','Cup / round name')}<input id="cn" maxlength="30" placeholder="${TR('例：第一屆盲標盃 八強 第1場','e.g. Blind Cup QF game 1')}" style="width:100%"></label>
    <p class="hint" style="color:var(--dim)">${TR('選手可以先指定（選填）：填了暱稱，那一席只留給那個帳號。不填的話，先進房的兩個人自由入座。之後你都可以在房間裡把人移到選手席或觀眾席。','Naming the players is optional: a named seat is kept for that account; otherwise the first two people in take the seats. Either way you can move people between the seats and the stands in the room.')}</p>
    <label style="color:var(--chalk)">${TR('選手 A 的暱稱（選填）','Player A\'s nickname (optional)')}<input id="ca" maxlength="16" style="width:100%"></label>
@@ -4846,7 +4854,7 @@ function renderRoom(){
    <div class="row" style="justify-content:space-between;margin-top:4px"><h2>${TR('房號','Room code')} <span class="mono ta" style="font-size:44px;letter-spacing:.08em">${NET.code}</span></h2><div class="row"><button class="solid" id="share">📤 ${TR('分享邀請','Share invite')}</button><button class="ghost" id="copy">${TR('複製房號','Copy code')}</button></div></div>
    <p class="hint">${TR('把這組房號傳給朋友。朋友打開同一個網頁，點「線上對戰」，輸入房號加入。','Send this code to your friend. They open the same page, choose "Online" and enter the code.')}${me==null?TR('這個房間已經滿了，你正在觀戰。',' This room is full; you are watching.'):''}</p></section>`}
   <div class="grid2">${seat(0)}${seat(1)}</div>
-  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或連續 3 次時間到沒有動作，會被判棄賽。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row, counts as a forfeit.')}</p>`
+  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit.')}</p>`
     :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div>${legSeg(d.cfg||{})}</div>
      <div class="row" style="align-items:flex-end;margin-top:12px"><label style="width:150px">${TR('每隊預算（$）','Budget per team ($)')}<input id="bud" type="number" min="30" max="1000" value="${cfg.budget}"></label><label style="width:150px">${TR(`總籤數（最少 ${lotsNeeded()}）`,`Total lots (min ${lotsNeeded()})`)}<input id="lots" type="number" min="${lotsNeeded()}" max="200" value="${Math.max(cfg.lotMax,lotsNeeded())}"></label></div></div>
      <div class="row" style="margin-top:14px"><button class="solid" id="go">${TR('開始選秀','Start draft')}</button><span class="hint" id="gowhy"></span></div>`
@@ -4944,11 +4952,11 @@ function readyPanel(d){
   if(rk&&!((d.setup||{})[NET.seat]||{}).ready)nrOpen(NET.code);
   const me=NET.seat,su=d.setup||{},st=i=>(su[i]||{}).ready?'✅ '+TR('已準備','Ready'):'⌛ '+TR('還沒準備','Not ready');
   if(!$('#rdybtn')&&(d.cfg||{}).cup)el.innerHTML=`<h2>🏆 ${TR('兩位選手都到了！','Both players are here!')}</h2>
-    <p class="hint" style="margin-top:6px">${TR('⚠ 規則比照排位：進行中離開超過 2 分鐘，或連續 3 次時間到沒有動作，會被判棄賽。兩邊都按「準備開始」就開始選秀。','⚠ Ranked rules: leaving for over 3 minutes, or letting the clock run out 3 turns in a row, forfeits. The draft starts once both press "Ready".')}</p>
+    <p class="hint" style="margin-top:6px">${TR('⚠ 規則比照排位：進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。兩邊都按「準備開始」就開始選秀。','⚠ Ranked rules: leaving for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), forfeits. The draft starts once both press "Ready".')}</p>
     <div class="row" style="margin-top:10px;gap:8px 24px;font-weight:700"><span id="rdy0"></span><span id="rdy1"></span></div>
     <div class="row" style="margin-top:12px"><button class="solid rankgo" id="rdybtn">${TR('準備開始','Ready')}</button></div>`;
   if(!$('#rdybtn'))el.innerHTML=`<h2>🤝 ${TR('找到對手了！','Opponent found!')}</h2>
-    <p class="hint" style="margin-top:6px">${(d.cfg||{}).ranked?TR('⚠ 排位賽是七戰四勝。進行中離開超過 2 分鐘，或連續 3 次時間到沒有動作，會被判棄賽。','⚠ Ranked is best of seven. Leaving for over 3 minutes, or letting the clock run out 3 turns in a row, counts as a forfeit.')+'<br>'+TR('⚠ 2 小時內 3 次配對到卻沒按準備，會暫停排位 10 分鐘。','⚠ Missing Ready 3 times in 2 hours pauses ranked for 10 minutes.')+'<br>':''}${TR(`${(d.cfg||{}).ranked?'排位賽':'隨機配對'}：兩邊都按「準備開始」就開始選秀。<b id="rdyleft">60</b> 秒內沒按的人會回到大廳。`,`${(d.cfg||{}).ranked?'Ranked':'Random match'}: the draft starts once both press "Ready". Whoever hasn't within <b id="rdyleft">60</b> s goes back to the lobby.`)}</p>
+    <p class="hint" style="margin-top:6px">${(d.cfg||{}).ranked?TR('⚠ 排位賽是七戰四勝。進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。','⚠ Ranked is best of seven. Leaving for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit.')+'<br>'+TR('⚠ 2 小時內 3 次配對到卻沒按準備，會暫停排位 10 分鐘。','⚠ Missing Ready 3 times in 2 hours pauses ranked for 10 minutes.')+'<br>':''}${TR(`${(d.cfg||{}).ranked?'排位賽':'隨機配對'}：兩邊都按「準備開始」就開始選秀。<b id="rdyleft">60</b> 秒內沒按的人會回到大廳。`,`${(d.cfg||{}).ranked?'Ranked':'Random match'}: the draft starts once both press "Ready". Whoever hasn't within <b id="rdyleft">60</b> s goes back to the lobby.`)}</p>
     <div class="row" style="margin-top:10px;gap:8px 24px;font-weight:700"><span id="rdy0"></span><span id="rdy1"></span></div>
     <div class="row" style="margin-top:12px"><button class="solid rankgo" id="rdybtn">${TR('準備開始','Ready')}</button></div>`;
   [0,1].forEach(i=>{const x=$('#rdy'+i);if(x)x.textContent=`${i===me?TR('你','You'):TR('對手','Opponent')}（${oppMasked(d,i)?TR('神秘對手','mystery'):(su[i]||{}).name||'—'}）：${st(i)}`});
