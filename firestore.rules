@@ -162,6 +162,22 @@ service cloud.firestore {
         && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().size() <= 60;
     }
 
+    // Reports on another player (stalling, idling, ...): one per reporter per room, written once; nobody reads,
+    // changes or deletes them from the page (the owner reads them in the console, and may suspend: players.ban)
+    match /reports/{id} {
+      allow create: if permanent() && id == request.resource.data.room + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['by', 'byName', 'who', 'whoName', 'room', 'why', 'text', 'at', 'evid', 'ver'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.who is string && request.resource.data.who != request.auth.uid
+        && request.resource.data.room is string && request.resource.data.room.matches('^[A-Z0-9]{4}$')
+        && request.resource.data.why is list && request.resource.data.why.size() <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && request.resource.data.get('byName', '') is string && request.resource.data.get('byName', '').size() <= 20
+        && request.resource.data.get('whoName', '') is string && request.resource.data.get('whoName', '').size() <= 20
+        && request.resource.data.at == request.time && request.resource.data.get('evid', {}) is map
+        && request.resource.data.get('evid', {}).size() <= 12;
+      allow read, update, delete: if false;
+    }
+
     // Feedback from players: anyone signed in may add a note; nobody can read, change or delete it from
     // the page (the owner reads them in the Firebase console).
     match /feedback/{id} {
@@ -203,7 +219,7 @@ service cloud.firestore {
       function od() { return resource.data; }
       function pchanged() { return nd().diff(od()).affectedKeys(); }
       function shape() {
-        return nd().keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom'])
+        return nd().keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy'])
           && nd().name is string && nd().name.size() >= 2 && nd().name.size() <= 16
           && nd().rating is int && nd().games is int && nd().wins is int && nd().losses is int
           && nd().pend is string && nd().pendAt is int && nd().pendD is int
@@ -211,6 +227,7 @@ service cloud.firestore {
           && nd().get('season', 1) is int && nd().get('hist', {}) is map && nd().get('pendW', 0) is int
           && nd().get('best', 0) is int && nd().get('sweeps', 0) is int && nd().get('swAt', 0) is int && nd().get('swRoom', '') is string
           && nd().get('revs', 0) is int && nd().get('rvAt', 0) is int && nd().get('rvRoom', '') is string
+          && (!('ban' in nd()) || nd().ban is timestamp) && nd().get('banWhy', '') is string
           && nd().get('title', '') is string && nd().get('title', '').size() <= 40
           && nd().get('home', {}) is map && nd().get('pw', {}) is map
           && nd().get('ptitle', '') is string && nd().get('ptitle', '').size() <= 8;
@@ -359,6 +376,9 @@ service cloud.firestore {
           && rep.get(s, {}).get('w', '') == s && rep.get(s, {}).get('rv', false) == true
           && rep.get(o, {}).get('w', '') == s && rep.get(o, {}).get('rv', false) == true;
       }
+      // a suspension: the site owner sets ban (a timestamp: until when) and banWhy in the console. No update path
+      // lets a player change either, and nobody suspended can start a ranked game until it has passed.
+      function notBanned() { return !('ban' in od()) || !(od().ban is timestamp) || od().ban <= request.time; }
       // the best win streak ever: it follows the streak up, never anything else (left as it was is fine too)
       function bestOK() {
         let b0 = od().get('best', 0);
@@ -369,7 +389,7 @@ service cloud.firestore {
 
       // cup titles (ctitles) are written by the site owner in the console only: a player can never set or change them
       allow create: if permanent() && request.auth.uid == uid && shape()
-        && !('ctitles' in nd()) && nd().get('best', 0) == 0 && nd().get('sweeps', 0) == 0 && nd().get('revs', 0) == 0
+        && !('ctitles' in nd()) && nd().get('best', 0) == 0 && nd().get('sweeps', 0) == 0 && nd().get('revs', 0) == 0 && !('ban' in nd()) && !('banWhy' in nd())
         && nd().rating == 1000 && nd().games == 0 && nd().wins == 0 && nd().losses == 0
         && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0 && nd().season == season();
 
@@ -377,11 +397,11 @@ service cloud.firestore {
         pchanged().hasOnly(['name'])
         || pchanged().hasOnly(['title'])
         || (pchanged().hasOnly(['home', 'ptitle']) && homeSetOK())
-        || (od().pend == '' && nd().pend != '' && nd().pend != 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && startOK())
+        || (od().pend == '' && nd().pend != '' && nd().pend != 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && startOK() && notBanned())
         || (od().pend != '' && od().pend != 'ai' && pchanged().hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'streak', 'best', 'pw']) && winOK() && pwOK())
         || (pchanged().hasOnly(['sweeps', 'swAt', 'swRoom']) && sweepCreditOK())
         || (pchanged().hasOnly(['revs', 'rvAt', 'rvRoom']) && revCreditOK())
-        || (od().pend == '' && nd().pend == 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK())
+        || (od().pend == '' && nd().pend == 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK() && notBanned())
         || (pchanged().hasOnly(['rating', 'games', 'wins', 'losses', 'streak', 'season', 'hist']) && rollOK())
         || (od().pend == 'ai' && pchanged().hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && aiWinOK())
         // dropping a pending game: one against a person was lost, so the streak ends (the computer's leaves it)
