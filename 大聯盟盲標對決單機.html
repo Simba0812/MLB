@@ -2967,7 +2967,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='e254ec11d8';
+const BUILD='f7dd1ad50b';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3068,6 +3068,7 @@ function hydrate(o){
 function onRoom(snap){
   if(!snap.exists){NET.err=TR('這個房間已經不存在。','This room no longer exists.');updateNetBadge();return}
   const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
+  if(NET.seat!=null&&NET.rdySince&&!NET.rdyChimed&&((d.cfg||{}).rnd||(d.cfg||{}).cup)&&bothReady(d)){NET.rdyChimed=true;readyChime()}
   if(NET.seat===0&&d.cfg&&d.cfg.mm&&(d.seats||{})[1]&&!NET.mmClosing){
     const g=(d.setup||{})[1]||{};
     if(!d.cfg.ranked)NET.mmClosing=true,dbWrite(()=>NET.ref.update({cfg:{mm:''}}));
@@ -3663,10 +3664,11 @@ function titleFacts(p){
   const w=(p.wins||0)+past.reduce((a,h)=>a+((h&&h.w)||0),0),l=(p.losses||0)+past.reduce((a,h)=>a+((h&&h.l)||0),0);
   const t0=hs[0];
   return {w,l,g:w+l,sw:p.wins||0,sl:p.losses||0,streak:p.streak||0,best:Math.max(p.best||0,p.streak||0),
-    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
+    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
 }
 // earned titles, best first; the everyday ones come last. how: [zh, en]
 const TITLE_DEFS=[
+  {t:'🧟 0：3 死而復生',how:['排位七戰四勝 0：3 落後，連勝四場逆轉 4：3','Come back from 0-3 down to win a ranked series 4-3'],ok:x=>x.revs>=1},
   {t:'⚡ 十連勝',how:['最佳連勝 10 場','A best streak of 10'],ok:x=>x.best>=10},
   {t:'🏆 百勝',how:['排位累計 100 勝','100 ranked wins'],ok:x=>x.w>=100},
   {t:'🔥 五連勝',how:['最佳連勝 5 場','A best streak of 5'],ok:x=>x.best>=5},
@@ -3806,6 +3808,8 @@ async function rankStart(){
 // the series winner once someone has four wins (the last game fully played), otherwise null
 // the series ended on the field 4-0
 function swept(){const n=S.series&&S.series.games.length;if(!n)return false;const w=winsThrough(n);return Math.min(w[0],w[1])===0&&Math.max(w[0],w[1])>=4}
+// the series ended on the field 4-3, won by the side that lost the first three
+function reversed(){const n=S.series&&S.series.games.length;if(n!==7||seriesNeed()!==4)return false;const w=rankWinner();return w!=null&&winsThrough(3)[w]===0}
 function rankWinner(){
   const n=S.series&&S.series.games.length;if(!n)return null;
   const r=gameResult(n-1);if(!r||r.paused)return null;
@@ -3816,7 +3820,10 @@ function rankWinner(){
 // a 4-0 sweep both players' reports agree on goes on the record once, after the win (firestore.rules checks it)
 async function creditSweep(code,d,me){
   const p=PROF.doc,rp=(d&&d.rep)||{},m=rp[me],o=rp[1-me];
-  if(!p||!m||!o||m.w!==String(me)||o.w!==String(me)||!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
+  if(!p||!m||!o||m.w!==String(me)||o.w!==String(me))return false;
+  // a 0-3 comeback, the same way (firestore.rules: revCreditOK)
+  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});await loadProfile();return true}catch(e){return false}}
+  if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
 async function applyRanked(p,won){
@@ -3892,7 +3899,7 @@ async function oppCredited(){
 }
 async function rankCheck(){
   if(isRanked()&&NET.seat!=null&&NET.rk&&NET.rk.state==='done'&&NET.rk.won&&!NET.rk.swDone&&NET.doc){const rp=NET.doc.rep||{};
-    if(rp[0]&&rp[1]&&rp[0].sw&&rp[1].sw){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
+    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
   if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state))return;
   if(NET.rk.state==='ffwait'&&Date.now()-(NET.rk.tried||0)<60000)return;   // a forfeit the rules refused: try again in a minute
   NET.rk.tried=Date.now();
@@ -3908,7 +3915,7 @@ async function rankCheck(){
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
     NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
-  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const sw=rankWinner()!=null&&swept();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw}}}).then(r,r)));return}
+  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
   if(!rp[o]&&!rp[me].ff&&!oppGone()&&rankWinner()==null)return;
@@ -3926,7 +3933,7 @@ async function rankCheck(){
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
-    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&r2[0].sw&&r2[1].sw){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
+    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
   showRank();
@@ -4076,6 +4083,16 @@ function mmChime(){
     [[0,880],[.18,1175],[.36,1568],[.9,880],[1.08,1175],[1.26,1568]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
       o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.45);
       o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.5)})}catch(e){}
+}
+// both players pressed Ready: a short fanfare (and the tab title, when the page is in the background)
+function readyChime(){
+  try{const a=MMAUD||(MMAUD=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
+    [[0,523],[.12,659],[.24,784],[.36,1047],[.36,784]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
+      o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.3,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+(d>=.36?.8:.25));
+      o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.85)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([120,60,120,60,300])}catch(e){}
+  if(document.hidden){const t0=document.title,msg=TR('⚾ 雙方準備完成，開始選秀！','⚾ Both ready: the draft is on!');let k=0;clearInterval(MMBLINK);
+    MMBLINK=setInterval(()=>{if(!document.hidden){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000)}
 }
 function mmAlert(){
   mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
@@ -4305,7 +4322,7 @@ if(TAB_CH)TAB_CH.onmessage=e=>{const m=e.data||{};
 function enterRoom(code,seat,mm){
   S.ai=null;S.rankAI=null;
   clearTimeout(NET.lgWait);
-  Object.assign(NET,{on:true,code,seat,ref:roomDoc(code),err:'',mmClosing:false,lgWait:null,mmScanAt:Date.now(),strikes:0,ffDone:false,ffAuto:false,oppFfShown:false,ttl:{},tr:{},pt:{},homeDone:false,ttlUid:{},goneShown:false,goneDone:false,goneDismissed:false,timerAct:false,pending:null,doc:null,drawn:false,autoGo:false,emoSeen:undefined,afk:null,myAfk:0,oppAfk:0,rdySince:0});closeReady();
+  Object.assign(NET,{on:true,code,seat,ref:roomDoc(code),err:'',mmClosing:false,lgWait:null,mmScanAt:Date.now(),strikes:0,ffDone:false,ffAuto:false,oppFfShown:false,ttl:{},tr:{},pt:{},homeDone:false,ttlUid:{},goneShown:false,goneDone:false,goneDismissed:false,timerAct:false,pending:null,doc:null,drawn:false,autoGo:false,emoSeen:undefined,afk:null,myAfk:0,oppAfk:0,rdySince:0,rdyChimed:false});closeReady();
   try{localStorage.setItem('mlbRoom',code)}catch(e){}
   S.rev=null;S.seq=0;S.screen='room';render();
   if(NET.unsub)NET.unsub();
