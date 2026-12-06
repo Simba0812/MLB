@@ -4479,9 +4479,8 @@ async function firebaseBackend(cfg){
    a timestamp, or text like "2026-12-01 23:59", Taiwan time), on (false hides it at once) */
 let ANN=null;
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
-const ANN_DEFAULT={id:'cup-2026-11-28',title:'MLB 盃賽報名中！',linkText:'前往報名',until:'2026-11-27 20:00',
-  link:'https://docs.google.com/forms/d/e/1FAIpQLSfAGTiyUFAGSeMZVs8k17c5X1K1chTAfCjN4_BgbteR2R9Mmg/viewform?usp=header',
-  body:'⚾ 比賽時間：2026/11/28（六）20:00（台灣時間）\n📝 報名截止：2026/11/27（五）20:00（台灣時間）'};
+const ANN_DEFAULT={id:'update-2026-12-06',title:'12/6 更新：傳奇球員、時間銀行、檢舉功能',until:'2026-12-13 23:59',
+  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 10 秒\n・每人整場選秀另有 2 分鐘備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n\n🧟 新稱號「0：3 死而復生」\n排位七戰四勝 0：3 落後，連勝四場逆轉 4：3 就能拿到，等你來解鎖！'};
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
