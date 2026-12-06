@@ -2960,7 +2960,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='08bf207930';
+const BUILD='38452e9c02';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3439,10 +3439,10 @@ const banText=p=>{const u=banUntil(p);if(!u)return '';const d=new Date(u),perm=u
 // (crashed, locked, app in the background) this phone makes that move for it 10 s after its clock runs out.
 const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
 // the time bank (drafts started on this page or later carry S.bank): each turn has a short clock, 15 s for the first
-// bid on a player and 13 s after that, and each player has 2 minutes for the whole draft on top, spent only by the
+// bid on a player and 13 s after that, and each player has 2.5 minutes for the whole draft on top, spent only by the
 // seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
 // game state: the player who moves writes what is left of their own, so both phones count the same.
-const BANK_MS=120000,BANK_FIRST=15000,BANK_NEXT=13000;
+const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000;
 function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
 // called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
 // gone (their clock and bank ran out) empties their bank
@@ -4486,7 +4486,7 @@ async function firebaseBackend(cfg){
 let ANN=null;
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'update-2026-12-06',title:'12/6 更新：傳奇球員、時間銀行、檢舉功能',until:'2026-12-13 23:59',
-  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 13 秒\n・每人整場選秀另有 2 分鐘備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n\n🧟 新稱號「0：3 死而復生」\n排位七戰四勝 0：3 落後，連勝四場逆轉 4：3 就能拿到，等你來解鎖！'};
+  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 13 秒\n・每人整場選秀另有 2 分 30 秒備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n\n🧟 新稱號「0：3 死而復生」\n排位七戰四勝 0：3 落後，連勝四場逆轉 4：3 就能拿到，等你來解鎖！'};
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
