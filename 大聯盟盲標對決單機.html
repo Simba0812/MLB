@@ -2969,7 +2969,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='60fc3f33b0';
+const BUILD='9930889057';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3447,11 +3447,11 @@ const banText=p=>{const u=banUntil(p);if(!u)return '';const d=new Date(u),perm=u
 // runs out the turn passes (or bids the minimum when the spot must be filled). If the other phone has stopped
 // (crashed, locked, app in the background) this phone makes that move for it 10 s after its clock runs out.
 const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
-// the time bank (drafts started on this page or later carry S.bank): each turn has a short clock, 20 s for the first
+// the time bank (drafts started on this page or later carry S.bank): each turn has a short clock, 15 s for the first
 // bid on a player and 10 s after that, and each player has 2 minutes for the whole draft on top, spent only by the
 // seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
 // game state: the player who moves writes what is left of their own, so both phones count the same.
-const BANK_MS=120000,BANK_FIRST=20000,BANK_NEXT=10000;
+const BANK_MS=120000,BANK_FIRST=15000,BANK_NEXT=10000;
 function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
 // called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
 // gone (their clock and bank ran out) empties their bank
@@ -3930,6 +3930,12 @@ async function settlePending(){
   // gave the series to me, by leaving or by timeouts): agree with it. Without the second case, pressing "Back to the
   // lobby" on "your opponent forfeited" before this page had noted the win turned it into a loss 20 minutes later.
   if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const sw=theirs===String(me)&&!!rp[1-me].sw;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw}}});mine=theirs;rp[me]={w:theirs,sw}}catch(e){return null}}
+  // nobody noted a result, but the series was under way and the opponent walked out first (left, or silent 2
+  // minutes, at least a minute before my own last sign): the series is mine. Stamped like a claim made on the spot,
+  // so the rules see they were gone; without this, both pages closing turned my series into a loss 20 minutes later.
+  if(mine==null&&theirs==null&&d.state){const so=(d.setup||{})[1-me]||{},sm=(d.setup||{})[me]||{};
+    if((so.left||Date.now()-(so.hb||0)>=GONE_MS)&&(so.hb||0)+60000<(sm.hb||0)){
+      try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:so.hb||0,ol:!!so.left}}});mine=String(me);rp[me]={w:mine,ff:true,at:Date.now(),oh:so.hb||0,ol:!!so.left}}catch(e){return null}}}
   if(mine==null){
     // the opponent's forfeit claim against me went through (it stands, or their record moved on): final
     if(theirs===String(1-me)&&rp[1-me].ff){if(claimStands(rp[1-me]))return lost();
