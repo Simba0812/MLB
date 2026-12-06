@@ -2960,7 +2960,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='2af5e16d4f';
+const BUILD='14154dc98d';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3719,12 +3719,13 @@ function titleFacts(p){
   const w=(p.wins||0)+past.reduce((a,h)=>a+((h&&h.w)||0),0),l=(p.losses||0)+past.reduce((a,h)=>a+((h&&h.l)||0),0);
   const t0=hs[0];
   return {w,l,g:w+l,sw:p.wins||0,sl:p.losses||0,streak:p.streak||0,best:Math.max(p.best||0,p.streak||0),
-    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
+    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,g7s:p.g7s||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
 }
 // earned titles, best first; the everyday ones come last. how: [zh, en]
 const TITLE_DEFS=[
   {t:'🧟 0：3 死而復生',how:['排位七戰四勝 0：3 落後，連勝四場逆轉 4：3','Come back from 0-3 down to win a ranked series 4-3'],ok:x=>x.revs>=1},
   {t:'⚡ 十連勝',how:['最佳連勝 10 場','A best streak of 10'],ok:x=>x.best>=10},
+  {t:'⚔️ 搶七之王',how:['排位七戰四勝打到第七戰並獲勝，累計 5 次','Win 5 ranked series in game 7 (4-3)'],ok:x=>x.g7s>=5},
   {t:'🏆 百勝',how:['排位累計 100 勝','100 ranked wins'],ok:x=>x.w>=100},
   {t:'🔥 五連勝',how:['最佳連勝 5 場','A best streak of 5'],ok:x=>x.best>=5},
   {t:'🎖️ 五十勝',how:['排位累計 50 勝','50 ranked wins'],ok:x=>x.w>=50},
@@ -3863,6 +3864,8 @@ async function rankStart(){
 // the series winner once someone has four wins (the last game fully played), otherwise null
 // the series ended on the field 4-0
 function swept(){const n=S.series&&S.series.games.length;if(!n)return false;const w=winsThrough(n);return Math.min(w[0],w[1])===0&&Math.max(w[0],w[1])>=4}
+// the series went the distance: won 4-3 in game 7
+function game7(){const n=S.series&&S.series.games.length;return n===7&&seriesNeed()===4&&rankWinner()!=null}
 // the series ended on the field 4-3, won by the side that lost the first three
 function reversed(){const n=S.series&&S.series.games.length;if(n!==7||seriesNeed()!==4)return false;const w=rankWinner();return w!=null&&winsThrough(3)[w]===0}
 function rankWinner(){
@@ -3876,8 +3879,11 @@ function rankWinner(){
 async function creditSweep(code,d,me){
   const p=PROF.doc,rp=(d&&d.rep)||{},m=rp[me],o=rp[1-me];
   if(!p||!m||!o||m.w!==String(me)||o.w!==String(me))return false;
-  // a 0-3 comeback, the same way (firestore.rules: revCreditOK)
-  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});await loadProfile();return true}catch(e){return false}}
+  // a game-7 win, then a 0-3 comeback (which is a game-7 win too), the same way (firestore.rules: g7CreditOK, revCreditOK)
+  let done=false;
+  if(m.g7&&o.g7&&d.created>(p.g7At||0)){try{await profRef().update({g7s:(p.g7s||0)+1,g7At:d.created,g7Room:code});done=true}catch(e){}}
+  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});done=true}catch(e){}}
+  if(done){await loadProfile();return true}
   if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
@@ -3920,7 +3926,7 @@ async function settlePending(){
   // my page closed before it noted the result, but the other one did (a plain report, or their own forfeit: they
   // gave the series to me, by leaving or by timeouts): agree with it. Without the second case, pressing "Back to the
   // lobby" on "your opponent forfeited" before this page had noted the win turned it into a loss 20 minutes later.
-  if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const sw=theirs===String(me)&&!!rp[1-me].sw;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw}}});mine=theirs;rp[me]={w:theirs,sw}}catch(e){return null}}
+  if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const ok=theirs===String(me),sw=ok&&!!rp[1-me].sw,rv=ok&&!!rp[1-me].rv,g7=ok&&!!rp[1-me].g7;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw,rv,g7}}});mine=theirs;rp[me]={w:theirs,sw,rv,g7}}catch(e){return null}}
   // nobody noted a result, but the series was under way and the opponent walked out first (left, or silent 2
   // minutes, at least a minute before my own last sign): the series is mine. Stamped like a claim made on the spot,
   // so the rules see they were gone; without this, both pages closing turned my series into a loss 20 minutes later.
@@ -3960,7 +3966,7 @@ async function oppCredited(){
 }
 async function rankCheck(){
   if(isRanked()&&NET.seat!=null&&NET.rk&&NET.rk.state==='done'&&NET.rk.won&&!NET.rk.swDone&&NET.doc){const rp=NET.doc.rep||{};
-    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
+    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv)||(rp[0].g7&&rp[1].g7))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
   if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state))return;
   if(NET.rk.state==='ffwait'&&Date.now()-(NET.rk.tried||0)<60000)return;   // a forfeit the rules refused: try again in a minute
   NET.rk.tried=Date.now();
@@ -3976,7 +3982,7 @@ async function rankCheck(){
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
     NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
-  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv}}}).then(r,r)));return}
+  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed(),g7=fin&&game7();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv,g7}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
   if(!rp[o]&&!rp[me].ff&&!oppGone()&&rankWinner()==null)return;
@@ -3994,7 +4000,7 @@ async function rankCheck(){
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
-    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
+    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv)||(r2[0].g7&&r2[1].g7))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
   showRank();
