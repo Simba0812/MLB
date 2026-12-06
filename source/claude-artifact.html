@@ -1026,6 +1026,7 @@ function advanceAuto(){ // skip players who cannot act
 function bid(amount){
   const L=S.lot,i=L.turn,t=S.teams[i];
   if(!(amount>L.price&&amount<=maxBid(t,L.p))) return;
+  bankCharge();
   L.price=amount;L.high=i;L.turn=1-i;L.fresh=false;
   S.log.unshift(`<b class="${i?'tb':'ta'}">${esc(t.name)}</b> ${TR('出價','bids')} $${amount}`);
   advanceAuto();render();
@@ -1033,6 +1034,7 @@ function bid(amount){
 function mustBid(){const L=S.lot,t=S.teams[L.turn];if(!L||L.high!=null||S.lotNo<=S.lotMax)return false;const sl=openSlotsFor(t,L.p);return needsCovered(t,L.p,sl)>0}
 function pass(){
   if(mustBid()) return;
+  bankCharge();
   const L=S.lot,i=L.turn;L.passed[i]=true;L.fresh=false;
   S.log.unshift(`<b class="${i?'tb':'ta'}">${esc(S.teams[i].name)}</b> ${TR('放棄加價','passes')}`);
   if(L.high!=null) return award();
@@ -2497,7 +2499,7 @@ function showDecision(){
     if(NET.on&&NET.seat!=null&&((NET.doc.setup||{})[q.team]||{}).auto)return submitDecision(q.suggest);
     if(NET.on&&NET.seat!=null){const g=S.game.gnum,di=q.di,t0=decWaitStart(g,di),end=t0+DEC_SEC*1000+DEC_BACKSTOP;
       const open=()=>S.game&&S.game.gnum===g&&S.game.res.paused&&decList(g).length===di;
-      const fill=()=>{if(!open())return;NET.timerAct=true;try{submitDecision(q.suggest)}finally{NET.timerAct=false}};
+      const fill=()=>{if(!open())return;if(NET.ev)NET.ev.dec++;else NET.ev={n:0,sum:0,slow:0,max:0,to:0,dec:1};NET.timerAct=true;try{submitDecision(q.suggest)}finally{NET.timerAct=false}};
       const asleep=()=>!NET.opp||NET.opp.left||Date.now()-NET.opp.seen>45000;
       // past the 45 s the other phone is still online but not answering: say how long until this phone answers for it
       const wait=()=>{if(!open())return;if(asleep()||Date.now()>=end)return fill();
@@ -2958,7 +2960,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='e254ec11d8';
+const BUILD='0a298e81a0';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3043,7 +3045,7 @@ function dehydrate(){return {v:1,league:S.league,slots:S.slots,screen:S.screen,m
   teams:S.teams.map(t=>({name:t.name,park:t.park,budget:t.budget,done:!!t.done,roster:t.roster.map(e=>({id:e.p.id,price:e.price,slot:e.slot,slot2:e.slot2||null,traded:!!e.traded}))})),
   ...deckDiff(),lotNo:S.lotNo,lot:S.lot?{p:S.lot.p.id,price:S.lot.price,high:S.lot.high,turn:S.lot.turn,passed:S.lot.passed}:null,
   log:S.log.slice(0,20),trade:S.trade?{left:S.trade.left,prop:S.trade.prop,pending:S.trade.pending,t0:S.trade.t0||0,log:S.trade.log.slice(0,15),done:S.trade.done||[false,false]}:null,
-  series:S.series||null,gnum:S.game?S.game.gnum:0,rev:S.rev,seq:S.seq||0,ts:Date.now()}}
+  series:S.series||null,gnum:S.game?S.game.gnum:0,rev:S.rev,seq:S.seq||0,ts:Date.now(),...(S.bank?{bank:S.bank}:{})}}
 function hydrate(o){
   const prevSel=S.trade&&S.trade.sel;
   // rebuilding the league tables takes a phone tens of milliseconds, so only when the league actually changes
@@ -3054,11 +3056,12 @@ function hydrate(o){
   S.teams=o.teams.map(t=>({name:t.name,park:t.park,budget:t.budget,done:t.done,roster:t.roster.map(e=>({p:BYID.get(e.id),price:e.price,slot:e.slot,slot2:e.slot2||undefined,traded:e.traded}))}));
   S.deckKey=o.deckKey;S.tail=(o.deckTail||[]).slice();S.deck=deckFrom(o);S.lotNo=o.lotNo;S.lot=o.lot?{...o.lot,p:BYID.get(o.lot.p)}:null;
   S.log=o.log||[];S.trade=o.trade?{...o.trade,sel:prevSel||[[],[]]}:null;
-  S.series=o.series;S.game={gnum:o.gnum||0};S.rev=o.rev;S.seq=o.seq||0;
+  S.series=o.series;S.game={gnum:o.gnum||0};S.rev=o.rev;S.seq=o.seq||0;S.bank=Array.isArray(o.bank)?o.bank.slice():null;
 }
 function onRoom(snap){
   if(!snap.exists){NET.err=TR('這個房間已經不存在。','This room no longer exists.');updateNetBadge();return}
   const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
+  if(NET.seat!=null&&NET.rdySince&&!NET.rdyChimed&&((d.cfg||{}).rnd||(d.cfg||{}).cup)&&bothReady(d)){NET.rdyChimed=true;readyChime()}
   if(NET.seat===0&&d.cfg&&d.cfg.mm&&(d.seats||{})[1]&&!NET.mmClosing){
     const g=(d.setup||{})[1]||{};
     if(!d.cfg.ranked)NET.mmClosing=true,dbWrite(()=>NET.ref.update({cfg:{mm:''}}));
@@ -3111,9 +3114,9 @@ $('#followbtn').onclick=()=>{const d=NET.pending;NET.pending=null;$('#follow').h
 function netBadge(){
   if(!NET.on) return '';
   const me=NET.seat==null?TR('你正在觀戰','You are watching'):`${TR('你是 玩家 ','You are Player ')}${NET.seat?'B':'A'}${S.teams[NET.seat]&&S.teams[NET.seat].name&&S.screen!=='room'?' ('+esc(S.teams[NET.seat].name)+')':''}`;
-  return `<span class="dot" aria-hidden="true"></span><span>${TR('線上房間','Room')} <b class="mono">${NET.code}</b></span><span>${me}</span>${NET.pend?`<span class="sync">${TR('傳送中…','Sending…')}</span>`:NET.lag!=null?`<span class="sync ok">${TR(`已同步 · 送出 ${(NET.lag/1000).toFixed(1)} 秒`,`Synced · sent in ${(NET.lag/1000).toFixed(1)}s`)}</span>`:''}${NET.rx!=null?`<span class="sync ${NET.rx>=1500?'slow':'ok'}" title="${TR('對手出手到你看到的時間（兩台裝置的時鐘可能有些微誤差）','From the other player\'s move to your screen (the two clocks may differ slightly)')}">${TR(`收到對手動作 ${(NET.rx/1000).toFixed(1)} 秒`,`Their move arrived in ${(NET.rx/1000).toFixed(1)}s`)}</span>`:''}${NET.err?`<span class="warn">⚠ ${esc(NET.err)}</span>`:''}${verWarn()}${oppWarn()}${watchWarn()}${isRanked()&&NET.rk&&rankText()&&!(S.screen==='game'&&S.game&&S.game.res&&S.game.pos<S.game.res.ev.length)?`<span class="sync">${rankText()}</span>`:''}<button class="ghost" id="leave" style="margin-left:auto;padding:4px 10px">${TR('離開房間','Leave room')}</button>`;
+  return `<span class="dot" aria-hidden="true"></span><span>${TR('線上房間','Room')} <b class="mono">${NET.code}</b></span><span>${me}</span>${NET.pend?`<span class="sync">${TR('傳送中…','Sending…')}</span>`:NET.lag!=null?`<span class="sync ok">${TR(`已同步 · 送出 ${(NET.lag/1000).toFixed(1)} 秒`,`Synced · sent in ${(NET.lag/1000).toFixed(1)}s`)}</span>`:''}${NET.rx!=null?`<span class="sync ${NET.rx>=1500?'slow':'ok'}" title="${TR('對手出手到你看到的時間（兩台裝置的時鐘可能有些微誤差）','From the other player\'s move to your screen (the two clocks may differ slightly)')}">${TR(`收到對手動作 ${(NET.rx/1000).toFixed(1)} 秒`,`Their move arrived in ${(NET.rx/1000).toFixed(1)}s`)}</span>`:''}${NET.err?`<span class="warn">⚠ ${esc(NET.err)}</span>`:''}${verWarn()}${oppWarn()}${watchWarn()}${isRanked()&&NET.rk&&rankText()&&!(S.screen==='game'&&S.game&&S.game.res&&S.game.pos<S.game.res.ev.length)?`<span class="sync">${rankText()}</span>`:''}${canReport()?`<button class="ghost" id="rptbtn" style="margin-left:auto;padding:4px 10px">🚩 ${TR('檢舉','Report')}</button>`:''}<button class="ghost" id="leave" style="${canReport()?'':'margin-left:auto;'}padding:4px 10px">${TR('離開房間','Leave room')}</button>`;
 }
-function updateNetBadge(){emoUI();const b=$('#netbar');if(!b)return;b.innerHTML=netBadge();b.hidden=!NET.on;const l=$('#leave');if(l)l.onclick=()=>rankedLive()?quitRanked():leaveRoom();const t=$('#takeover');if(t)t.onclick=takeOver;const ff=$('#ffclaim');if(ff)ff.onclick=()=>{ff.disabled=true;ff.textContent=TR('判定中…','Checking…');claimForfeit()};
+function updateNetBadge(){emoUI();const b=$('#netbar');if(!b)return;b.innerHTML=netBadge();b.hidden=!NET.on;const l=$('#leave');if(l)l.onclick=()=>rankedLive()?quitRanked():leaveRoom();const t=$('#takeover');if(t)t.onclick=takeOver;const rb=$('#rptbtn');if(rb)rb.onclick=openReport;const ff=$('#ffclaim');if(ff)ff.onclick=()=>{ff.disabled=true;ff.textContent=TR('判定中…','Checking…');claimForfeit()};
   // ranked: once the opponent is gone, claim the win on its own (the rules accept it once they left, or after
   // 2 minutes without a heartbeat; rankCheck retries each minute until then)
   if(isRanked()&&rankedLive()&&oppGone()&&!NET.ffAuto){NET.ffAuto=true;claimForfeit()}
@@ -3397,11 +3400,58 @@ function showEmo(seat,k){
   el.innerHTML=`${esc(name)}：${emoText(k)}`;document.body.appendChild(el);setTimeout(()=>el.remove(),3600);
 }
 
+/* ---------- reporting a player ---------- */
+// ranked and cup games, once the opponent is known: one report per room, read by the site owner in the console
+// (reports/{room}_{uid}), who can suspend an account from ranked play (players/{uid}: ban, banWhy).
+// What this page saw of the opponent goes along: how long their draft turns took, and how often the clock or this
+// page had to move for them.
+const RPT_WHY=()=>[['stall',TR('競標故意拖到最後一秒','Stalls every bid to the last second')],['idle',TR('掛機、故意不動','Idles / won\'t move')],['spam',TR('表情或訊息洗版','Spams reactions')],['other',TR('其他','Something else')]];
+const canReport=()=>!!((isRanked()||isCup())&&NET.seat!=null&&NET.doc&&NET.doc.state&&(NET.doc.seats||{})[1-NET.seat]&&PROF.doc);
+function openReport(){
+  const o=1-NET.seat,name=(S.teams[o]&&S.teams[o].name)||(((NET.doc.setup||{})[o]||{}).name)||'';
+  const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
+  w.innerHTML=`<div class="card" role="dialog" aria-modal="true" style="gap:10px"><h2>🚩 ${TR('檢舉','Report')} ${esc(name)}</h2>
+    <p class="hint">${TR('檢舉會送給站長人工審查，確認是惡意的會停權排位。這場比賽你看到的對手出手時間會一起附上。每場只能檢舉一次。','Reports go to the site owner, who reviews them and can suspend ranked play. What this page saw of their timing goes along. One report per game.')}</p>
+    ${RPT_WHY().map(([k,l])=>`<label style="display:flex;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;font-weight:700;text-align:left;margin:0"><input type="checkbox" value="${k}" style="width:20px;height:20px;margin:0;flex:none"><span>${l}</span></label>`).join('')}
+    <textarea id="rpttext" maxlength="300" rows="3" placeholder="${TR('補充說明（選填）','Anything to add (optional)')}" style="width:100%"></textarea>
+    <p class="hint" id="rptmsg" role="alert"></p>
+    <div class="row"><button class="solid" id="rptgo">${TR('送出檢舉','Send report')}</button><button class="ghost" id="rptno">${TR('取消','Cancel')}</button></div></div>`;
+  document.body.appendChild(w);$('#rptno').onclick=()=>w.remove();
+  $('#rptgo').onclick=async()=>{const why=[...w.querySelectorAll('input:checked')].map(x=>x.value),msg=$('#rptmsg');
+    if(!why.length){msg.textContent=TR('請至少勾一個原因。','Tick at least one reason.');return}
+    $('#rptgo').disabled=true;const e=NET.ev||{n:0,sum:0,slow:0,max:0,to:0,dec:0};
+    const evid={turns:e.n,avgSec:e.n?Math.round(e.sum/e.n/100)/10:0,slow20:e.slow,maxSec:Math.round(e.max/1000),timedOut:e.to,decAuto:e.dec,
+      bankLeft:S.bank?Math.round((S.bank[o]||0)/1000):-1,screen:S.screen,game:S.series?S.series.games.length:0};
+    try{await NET.db.doc('reports/'+NET.code+'_'+NET.uid).set({by:NET.uid,byName:(PROF.doc.name||'').slice(0,20),who:NET.doc.seats[o],whoName:String(name).slice(0,20),
+        room:NET.code,why,text:$('#rpttext').value.trim().slice(0,300),at:NET.now(),evid,ver:BUILD});
+      msg.style.color='var(--good)';msg.textContent=TR('✅ 已送出，謝謝。站長會盡快處理。','✅ Sent, thanks. The site owner will look into it.');setTimeout(()=>w.remove(),1800)}
+    catch(err){msg.textContent=TR('送不出去：這場可能已經檢舉過了。','Could not send it: you may have reported this game already.');$('#rptgo').disabled=false}};
+}
+// suspended from ranked play (the owner set players/{uid}.ban to a time in the future): until when, or 0
+const banUntil=p=>{const b=p&&p.ban,ms=b&&(b.toMillis?b.toMillis():typeof b==='number'?b:0);return ms>Date.now()?ms:0};
+const banText=p=>{const u=banUntil(p);if(!u)return '';const d=new Date(u),perm=u-Date.now()>5*365*86400000;
+  return TR(`⛔ 你的帳號${perm?'已被永久停權排位':`排位停權到 ${d.toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}`}${p.banWhy?`，原因：${esc(p.banWhy)}`:''}。有問題請聯絡站長。`,
+    `⛔ Your account is suspended from ranked play ${perm?'permanently':'until '+d.toLocaleString()}${p.banWhy?': '+esc(p.banWhy):''}. Contact the site owner if this is a mistake.`)};
+
 /* ---------- the bid clock in ranked drafts ---------- */
 // Ranked games only. 45 s for the first bid on a player (time to read the card), 30 s after that; when it
 // runs out the turn passes (or bids the minimum when the spot must be filled). If the other phone has stopped
 // (crashed, locked, app in the background) this phone makes that move for it 10 s after its clock runs out.
 const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
+// the time bank (drafts started on this page or later carry S.bank): each turn has a short clock, 20 s for the first
+// bid on a player and 10 s after that, and each player has 2 minutes for the whole draft on top, spent only by the
+// seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
+// game state: the player who moves writes what is left of their own, so both phones count the same.
+const BANK_MS=120000,BANK_FIRST=20000,BANK_NEXT=10000;
+function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
+// called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
+// gone (their clock and bank ran out) empties their bank
+function bankCharge(){
+  const a=NET.afk,L=S.lot;if(!NET.on||!S.bank||!a||!L||a.turn!==L.turn)return;
+  const t=L.turn;if(t===NET.seat){const over=Math.max(0,Date.now()-a.since-a.base);S.bank=S.bank.slice();S.bank[t]=Math.max(0,S.bank[t]-over)}
+  else if(NET.timerAct){S.bank=S.bank.slice();S.bank[t]=0}
+}
+const mss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function afkAct(){NET.timerAct=true;try{if(mustBid())bid(S.lot.price+1);else pass();sync()}finally{NET.timerAct=false}}
 /* ---------- three timeouts in a row forfeit a ranked series ---------- */
 // every turn the clock plays for you (a bid or a manager's call) is a strike; anything you do yourself clears them.
@@ -3490,7 +3540,9 @@ function lostByClaim(d){
 function afkWatch(){
   if(!(isRanked()||isCup())||NET.seat==null||S.screen!=='draft'||!S.lot||!(NET.doc&&(NET.doc.seats||{})[1])){afkStop();return}
   const L=S.lot,key=[S.lotNo,L.turn,L.price,L.passed.join()].join('|');
-  if(!NET.afk||NET.afk.key!==key)NET.afk={key,turn:L.turn,since:Date.now(),limit:L.high==null?BID_FIRST:BID_NEXT,done:false};
+  if(NET.afk&&NET.afk.key!==key&&NET.afk.turn!==NET.seat){const e=NET.ev||(NET.ev={n:0,sum:0,slow:0,max:0,to:0,dec:0}),t=Date.now()-NET.afk.since;
+    if(t<10*60000){e.n++;e.sum+=t;if(t>=20000)e.slow++;e.max=Math.max(e.max,t)}}
+  if(!NET.afk||NET.afk.key!==key){const base=bidBase(L);NET.afk={key,turn:L.turn,since:Date.now(),base,limit:base+(S.bank?S.bank[L.turn]||0:0),done:false}}
   drawBidClock();
   if(!NET.afkTick)NET.afkTick=setInterval(afkTick,250);
 }
@@ -3498,11 +3550,16 @@ function afkStop(){clearInterval(NET.afkTick);NET.afkTick=null}
 function drawBidClock(){
   const a=NET.afk,box=document.querySelector('.bidbox');if(!a||!box)return;
   let el=$('#bidclock');if(!el){box.insertAdjacentHTML('afterbegin','<div id="bidclock" class="bidclock"><div class="bar"><i></i></div><span class="txt"></span></div>');el=$('#bidclock')}
-  const left=Math.max(0,a.limit-(Date.now()-a.since)),sec=Math.ceil(left/1000),mine=a.turn===NET.seat;
+  const used=Date.now()-a.since,left=Math.max(0,a.limit-used),sec=Math.ceil(left/1000),mine=a.turn===NET.seat;
+  // with a time bank: the short clock first, then the bank (the bar shows whichever is running)
+  const bank=S.bank?Math.max(0,a.limit-a.base):0,inBank=S.bank&&used>=a.base,bl=inBank?left:bank,frac=inBank?(bank?left/bank:0):Math.max(0,a.base-used)/a.base;
   // the bar shrinks with a transform (no page layout), and the text changes only once a second:
   // redrawing the page four times a second kept phones busy while they should be answering taps
-  el.classList.toggle('low',sec<=5);el.querySelector('i').style.transform=`scaleX(${(left/a.limit).toFixed(3)})`;
-  const txt=mine?TR(`⏱ 你還有 ${sec} 秒`,`⏱ ${sec}s left for you`):TR(`⏱ 對手還有 ${sec} 秒`,`⏱ ${sec}s left for your opponent`);
+  el.classList.toggle('low',S.bank?inBank||a.base-used<=5000:sec<=5);el.querySelector('i').style.transform=`scaleX(${frac.toFixed(3)})`;
+  const bs=Math.ceil(Math.max(0,a.base-used)/1000);
+  const txt=!S.bank?(mine?TR(`⏱ 你還有 ${sec} 秒`,`⏱ ${sec}s left for you`):TR(`⏱ 對手還有 ${sec} 秒`,`⏱ ${sec}s left for your opponent`))
+    :inBank?(mine?TR(`⏳ 你在用備用時間：剩 ${mss(bl)}`,`⏳ Your time bank: ${mss(bl)} left`):TR(`⏳ 對手在用備用時間：剩 ${mss(bl)}`,`⏳ Opponent on their time bank: ${mss(bl)} left`))
+    :(mine?TR(`⏱ 你還有 ${bs} 秒 · 備用 ${mss(bl)}`,`⏱ ${bs}s left · bank ${mss(bl)}`):TR(`⏱ 對手還有 ${bs} 秒 · 備用 ${mss(bl)}`,`⏱ Opponent ${bs}s · bank ${mss(bl)}`));
   const te=el.querySelector('.txt');if(te.textContent!==txt)te.textContent=txt;
 }
 function afkTick(){
@@ -3510,7 +3567,7 @@ function afkTick(){
   drawBidClock();
   const t=Date.now()-a.since;if(a.done)return;
   if(a.turn===NET.seat&&t>=a.limit){a.done=true;afkAct();strike()}
-  else if(a.turn!==NET.seat&&t>=a.limit+BID_REMOTE_GRACE){a.done=true;
+  else if(a.turn!==NET.seat&&t>=a.limit+BID_REMOTE_GRACE){a.done=true;if(NET.ev)NET.ev.to++;
     S.log.unshift(TR(`⏱ ${esc(S.teams[a.turn].name)} 沒有連線，時間到自動放棄。`,`⏱ ${esc(S.teams[a.turn].name)} isn't connected; their turn passes.`));afkAct()}
 }
 
@@ -3654,10 +3711,11 @@ function titleFacts(p){
   const w=(p.wins||0)+past.reduce((a,h)=>a+((h&&h.w)||0),0),l=(p.losses||0)+past.reduce((a,h)=>a+((h&&h.l)||0),0);
   const t0=hs[0];
   return {w,l,g:w+l,sw:p.wins||0,sl:p.losses||0,streak:p.streak||0,best:Math.max(p.best||0,p.streak||0),
-    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
+    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
 }
 // earned titles, best first; the everyday ones come last. how: [zh, en]
 const TITLE_DEFS=[
+  {t:'🧟 0：3 死而復生',how:['排位七戰四勝 0：3 落後，連勝四場逆轉 4：3','Come back from 0-3 down to win a ranked series 4-3'],ok:x=>x.revs>=1},
   {t:'⚡ 十連勝',how:['最佳連勝 10 場','A best streak of 10'],ok:x=>x.best>=10},
   {t:'🏆 百勝',how:['排位累計 100 勝','100 ranked wins'],ok:x=>x.w>=100},
   {t:'🔥 五連勝',how:['最佳連勝 5 場','A best streak of 5'],ok:x=>x.best>=5},
@@ -3797,6 +3855,8 @@ async function rankStart(){
 // the series winner once someone has four wins (the last game fully played), otherwise null
 // the series ended on the field 4-0
 function swept(){const n=S.series&&S.series.games.length;if(!n)return false;const w=winsThrough(n);return Math.min(w[0],w[1])===0&&Math.max(w[0],w[1])>=4}
+// the series ended on the field 4-3, won by the side that lost the first three
+function reversed(){const n=S.series&&S.series.games.length;if(n!==7||seriesNeed()!==4)return false;const w=rankWinner();return w!=null&&winsThrough(3)[w]===0}
 function rankWinner(){
   const n=S.series&&S.series.games.length;if(!n)return null;
   const r=gameResult(n-1);if(!r||r.paused)return null;
@@ -3807,7 +3867,10 @@ function rankWinner(){
 // a 4-0 sweep both players' reports agree on goes on the record once, after the win (firestore.rules checks it)
 async function creditSweep(code,d,me){
   const p=PROF.doc,rp=(d&&d.rep)||{},m=rp[me],o=rp[1-me];
-  if(!p||!m||!o||m.w!==String(me)||o.w!==String(me)||!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
+  if(!p||!m||!o||m.w!==String(me)||o.w!==String(me))return false;
+  // a 0-3 comeback, the same way (firestore.rules: revCreditOK)
+  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});await loadProfile();return true}catch(e){return false}}
+  if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
 async function applyRanked(p,won){
@@ -3883,7 +3946,7 @@ async function oppCredited(){
 }
 async function rankCheck(){
   if(isRanked()&&NET.seat!=null&&NET.rk&&NET.rk.state==='done'&&NET.rk.won&&!NET.rk.swDone&&NET.doc){const rp=NET.doc.rep||{};
-    if(rp[0]&&rp[1]&&rp[0].sw&&rp[1].sw){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
+    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
   if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state))return;
   if(NET.rk.state==='ffwait'&&Date.now()-(NET.rk.tried||0)<60000)return;   // a forfeit the rules refused: try again in a minute
   NET.rk.tried=Date.now();
@@ -3899,7 +3962,7 @@ async function rankCheck(){
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
     NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
-  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const sw=rankWinner()!=null&&swept();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw}}}).then(r,r)));return}
+  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
   if(!rp[o]&&!rp[me].ff&&!oppGone()&&rankWinner()==null)return;
@@ -3917,7 +3980,7 @@ async function rankCheck(){
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
-    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&r2[0].sw&&r2[1].sw){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
+    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
   showRank();
@@ -4068,6 +4131,16 @@ function mmChime(){
       o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.45);
       o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.5)})}catch(e){}
 }
+// both players pressed Ready: a short fanfare (and the tab title, when the page is in the background)
+function readyChime(){
+  try{const a=MMAUD||(MMAUD=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
+    [[0,523],[.12,659],[.24,784],[.36,1047],[.36,784]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
+      o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.3,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+(d>=.36?.8:.25));
+      o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.85)})}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([120,60,120,60,300])}catch(e){}
+  if(document.hidden){const t0=document.title,msg=TR('⚾ 雙方準備完成，開始選秀！','⚾ Both ready: the draft is on!');let k=0;clearInterval(MMBLINK);
+    MMBLINK=setInterval(()=>{if(!document.hidden){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000)}
+}
 function mmAlert(){
   mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   if(!document.hidden)return;
@@ -4076,6 +4149,7 @@ function mmAlert(){
   MMBLINK=setInterval(()=>{if(!document.hidden||S.screen!=='room'){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000);
 }
 async function quickMatch(kind){
+  if(kind==='ranked'&&banUntil(PROF.doc))throw new Error(banText(PROF.doc).replace(/<[^>]+>/g,''));
   if(kind==='ranked'){const r=nrState();if(r.until){const m=Math.ceil((r.until-Date.now())/60000);
     throw new Error(TR(`你在 2 小時內有 ${r.n} 次配對到卻沒按準備，排位暫停中，約 ${m} 分鐘後可以再排。`,`You missed Ready ${r.n} times in 2 hours, so ranked is paused for about ${m} more minute${m>1?'s':''}.`))}}
   mmArm();
@@ -4296,7 +4370,7 @@ if(TAB_CH)TAB_CH.onmessage=e=>{const m=e.data||{};
 function enterRoom(code,seat,mm){
   S.ai=null;S.rankAI=null;
   clearTimeout(NET.lgWait);
-  Object.assign(NET,{on:true,code,seat,ref:roomDoc(code),err:'',mmClosing:false,lgWait:null,mmScanAt:Date.now(),strikes:0,ffDone:false,ffAuto:false,oppFfShown:false,ttl:{},tr:{},pt:{},homeDone:false,ttlUid:{},goneShown:false,goneDone:false,goneDismissed:false,timerAct:false,pending:null,doc:null,drawn:false,autoGo:false,emoSeen:undefined,afk:null,myAfk:0,oppAfk:0,rdySince:0});closeReady();
+  Object.assign(NET,{on:true,code,seat,ref:roomDoc(code),err:'',mmClosing:false,lgWait:null,mmScanAt:Date.now(),strikes:0,ffDone:false,ffAuto:false,oppFfShown:false,ttl:{},tr:{},pt:{},homeDone:false,ttlUid:{},goneShown:false,goneDone:false,goneDismissed:false,timerAct:false,pending:null,doc:null,drawn:false,autoGo:false,emoSeen:undefined,afk:null,myAfk:0,oppAfk:0,rdySince:0,rdyChimed:false,ev:null});closeReady();
   try{localStorage.setItem('mlbRoom',code)}catch(e){}
   S.rev=null;S.seq=0;S.screen='room';render();
   if(NET.unsub)NET.unsub();
@@ -4561,6 +4635,7 @@ function renderRankBox(){
       <div class="row" style="margin-top:auto;padding-top:18px;gap:12px 14px"><button class="solid rankgo" id="rkgo">${TR('開始排位','Play ranked')}</button>${leagues}<button id="lb">📊 ${TR('排行榜','Leaderboard')}</button><button id="dexrk">📖 ${TR('圖鑑','Guide')}</button><button id="ttlbtn">🎖️ ${TR('稱號','Titles')} <span class="mono" style="font-size:13px">${TITLE_DEFS.filter(d=>d.ok(titleFacts(p))).length}/${TITLE_DEFS.length}</span></button><button id="rkhome">🏟️ ${TR('主場','Home parks')}</button><button id="rkshare">📤 ${TR('分享段位','Share my tier')}</button><button id="acct">${TR('帳號','Account')}</button></div>
       <p class="hint" style="margin-top:10px">${TR('勢均力敵贏一場 +50、輸一場 −38，連勝再加分，積分不會低於 1000；配不到人可以打電腦排位（±25','An even win is +50 and a loss −38, plus a streak bonus; your rating never drops below 1000. If nobody is around, play the computer (±25')}${p.rating<AI_RK.cap?TR(`，今天還剩 ${left} 場）。`,`, ${left} left today).`):TR('，大聯盟以上只能打真人）。',', people only from the major-league tier).')}</p>`;
   }
+  if(banUntil(p))body=`<div class="livebar" role="alert"><p>${banText(p)}</p></div>`+body;
   if(PROF.live&&p&&p.pend===PROF.live)body=`<div class="livebar" role="alert"><p>⚠️ ${TR(`你有一場排位還沒打完（房號 ${esc(PROF.live)}）。對手會等你約 90 秒～2 分鐘，超過就會判你棄賽，請馬上回去。`,`You have a ranked series in progress (room ${esc(PROF.live)}). Your opponent waits about 90 s–2 minutes before it counts as a forfeit: go back now.`)}</p><button class="solid" id="rklive">↩ ${TR('回到比賽','Back to the game')}</button></div>`+body;
   if(p&&p.pend&&p.pend!=='ai'&&PROF.settling&&PROF.live!==p.pend)body=`<div class="offday" id="rksettle" role="status" style="margin:0 0 12px">⏳ ${TR('上一場排位正在結算：等對手的結果回報，或確認對手已經離開（最多約 2 分鐘）。結算完成前顯示的積分是開打時先預扣的，贏的話會加回來。','Your last ranked series is over and being settled: waiting for the other side\'s report, or for them to have left (about 3 minutes at most). Until then the rating shown has the stake taken out; a win puts it back.')}</div>`+body;
   const st=PROF.settled;PROF.settled=null;
@@ -4944,6 +5019,7 @@ function startOnlineDraft(){
   if(cf.ranked||(cf.leg&&!cf.cup))addLegends();   // ranked always; a custom room when its host turned legends on
     newDeckOrder();
   S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
+  S.bank=cf.ranked||cf.cup?[BANK_MS,BANK_MS]:null;   // the time bank: ranked and cup drafts
   // the draw order goes out once; each bid afterwards only says which players are gone
   {const deck0={k:S.deckKey,ids:S.deck0};NET.doc={...(NET.doc||{}),deck0};dbWrite(()=>NET.ref.update({deck0}))}
   nextLot();sync();
