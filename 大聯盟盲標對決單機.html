@@ -2969,7 +2969,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='2af5e16d4f';
+const BUILD='38452e9c02';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3448,10 +3448,10 @@ const banText=p=>{const u=banUntil(p);if(!u)return '';const d=new Date(u),perm=u
 // (crashed, locked, app in the background) this phone makes that move for it 10 s after its clock runs out.
 const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
 // the time bank (drafts started on this page or later carry S.bank): each turn has a short clock, 15 s for the first
-// bid on a player and 10 s after that, and each player has 2 minutes for the whole draft on top, spent only by the
+// bid on a player and 13 s after that, and each player has 2.5 minutes for the whole draft on top, spent only by the
 // seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
 // game state: the player who moves writes what is left of their own, so both phones count the same.
-const BANK_MS=120000,BANK_FIRST=15000,BANK_NEXT=10000;
+const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000;
 function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
 // called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
 // gone (their clock and bank ran out) empties their bank
@@ -3728,12 +3728,13 @@ function titleFacts(p){
   const w=(p.wins||0)+past.reduce((a,h)=>a+((h&&h.w)||0),0),l=(p.losses||0)+past.reduce((a,h)=>a+((h&&h.l)||0),0);
   const t0=hs[0];
   return {w,l,g:w+l,sw:p.wins||0,sl:p.losses||0,streak:p.streak||0,best:Math.max(p.best||0,p.streak||0),
-    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
+    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,g7s:p.g7s||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
 }
 // earned titles, best first; the everyday ones come last. how: [zh, en]
 const TITLE_DEFS=[
   {t:'🧟 0：3 死而復生',how:['排位七戰四勝 0：3 落後，連勝四場逆轉 4：3','Come back from 0-3 down to win a ranked series 4-3'],ok:x=>x.revs>=1},
   {t:'⚡ 十連勝',how:['最佳連勝 10 場','A best streak of 10'],ok:x=>x.best>=10},
+  {t:'⚔️ 搶七之王',how:['排位七戰四勝打到第七戰並獲勝，累計 5 次','Win 5 ranked series in game 7 (4-3)'],ok:x=>x.g7s>=5},
   {t:'🏆 百勝',how:['排位累計 100 勝','100 ranked wins'],ok:x=>x.w>=100},
   {t:'🔥 五連勝',how:['最佳連勝 5 場','A best streak of 5'],ok:x=>x.best>=5},
   {t:'🎖️ 五十勝',how:['排位累計 50 勝','50 ranked wins'],ok:x=>x.w>=50},
@@ -3872,6 +3873,8 @@ async function rankStart(){
 // the series winner once someone has four wins (the last game fully played), otherwise null
 // the series ended on the field 4-0
 function swept(){const n=S.series&&S.series.games.length;if(!n)return false;const w=winsThrough(n);return Math.min(w[0],w[1])===0&&Math.max(w[0],w[1])>=4}
+// the series went the distance: won 4-3 in game 7
+function game7(){const n=S.series&&S.series.games.length;return n===7&&seriesNeed()===4&&rankWinner()!=null}
 // the series ended on the field 4-3, won by the side that lost the first three
 function reversed(){const n=S.series&&S.series.games.length;if(n!==7||seriesNeed()!==4)return false;const w=rankWinner();return w!=null&&winsThrough(3)[w]===0}
 function rankWinner(){
@@ -3885,8 +3888,11 @@ function rankWinner(){
 async function creditSweep(code,d,me){
   const p=PROF.doc,rp=(d&&d.rep)||{},m=rp[me],o=rp[1-me];
   if(!p||!m||!o||m.w!==String(me)||o.w!==String(me))return false;
-  // a 0-3 comeback, the same way (firestore.rules: revCreditOK)
-  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});await loadProfile();return true}catch(e){return false}}
+  // a game-7 win, then a 0-3 comeback (which is a game-7 win too), the same way (firestore.rules: g7CreditOK, revCreditOK)
+  let done=false;
+  if(m.g7&&o.g7&&d.created>(p.g7At||0)){try{await profRef().update({g7s:(p.g7s||0)+1,g7At:d.created,g7Room:code});done=true}catch(e){}}
+  if(m.rv&&o.rv&&d.created>(p.rvAt||0)){try{await profRef().update({revs:(p.revs||0)+1,rvAt:d.created,rvRoom:code});done=true}catch(e){}}
+  if(done){await loadProfile();return true}
   if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
@@ -3929,7 +3935,7 @@ async function settlePending(){
   // my page closed before it noted the result, but the other one did (a plain report, or their own forfeit: they
   // gave the series to me, by leaving or by timeouts): agree with it. Without the second case, pressing "Back to the
   // lobby" on "your opponent forfeited" before this page had noted the win turned it into a loss 20 minutes later.
-  if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const sw=theirs===String(me)&&!!rp[1-me].sw;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw}}});mine=theirs;rp[me]={w:theirs,sw}}catch(e){return null}}
+  if(mine==null&&theirs!=null&&(!rp[1-me].ff||theirs===String(me))){const ok=theirs===String(me),sw=ok&&!!rp[1-me].sw,rv=ok&&!!rp[1-me].rv,g7=ok&&!!rp[1-me].g7;try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:theirs,sw,rv,g7}}});mine=theirs;rp[me]={w:theirs,sw,rv,g7}}catch(e){return null}}
   // nobody noted a result, but the series was under way and the opponent walked out first (left, or silent 2
   // minutes, at least a minute before my own last sign): the series is mine. Stamped like a claim made on the spot,
   // so the rules see they were gone; without this, both pages closing turned my series into a loss 20 minutes later.
@@ -3969,7 +3975,7 @@ async function oppCredited(){
 }
 async function rankCheck(){
   if(isRanked()&&NET.seat!=null&&NET.rk&&NET.rk.state==='done'&&NET.rk.won&&!NET.rk.swDone&&NET.doc){const rp=NET.doc.rep||{};
-    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
+    if(rp[0]&&rp[1]&&((rp[0].sw&&rp[1].sw)||(rp[0].rv&&rp[1].rv)||(rp[0].g7&&rp[1].g7))){NET.rk.swDone=true;creditSweep(NET.code,NET.doc,NET.seat)}}
   if(!isRanked()||NET.seat==null||!NET.rk||!['on','wait','ffwait'].includes(NET.rk.state))return;
   if(NET.rk.state==='ffwait'&&Date.now()-(NET.rk.tried||0)<60000)return;   // a forfeit the rules refused: try again in a minute
   NET.rk.tried=Date.now();
@@ -3985,7 +3991,7 @@ async function rankCheck(){
   if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
     NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
-  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv}}}).then(r,r)));return}
+  if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed(),g7=fin&&game7();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv,g7}}}).then(r,r)));return}
   // no report from the opponent: a series decided on the field is tried at once (the rules take it once they left,
   // or after 2 minutes without them; until then each snapshot tries again); a forfeit claim once they are gone
   if(!rp[o]&&!rp[me].ff&&!oppGone()&&rankWinner()==null)return;
@@ -4003,7 +4009,7 @@ async function rankCheck(){
     const bonus=await applyRanked(p,won);
     await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
-    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
+    if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv)||(r2[0].g7&&r2[1].g7))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
   finally{NET.rk&&(NET.rk.busy=false)}
   showRank();
@@ -4489,7 +4495,7 @@ async function firebaseBackend(cfg){
 let ANN=null;
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'update-2026-12-06',title:'12/6 更新：傳奇球員、時間銀行、檢舉功能',until:'2026-12-13 23:59',
-  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 10 秒\n・每人整場選秀另有 2 分鐘備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n\n🧟 新稱號「0：3 死而復生」\n排位七戰四勝 0：3 落後，連勝四場逆轉 4：3 就能拿到，等你來解鎖！'};
+  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 13 秒\n・每人整場選秀另有 2 分 30 秒備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n\n🧟 新稱號「0：3 死而復生」\n排位七戰四勝 0：3 落後，連勝四場逆轉 4：3 就能拿到，等你來解鎖！'};
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
@@ -4844,7 +4850,22 @@ function cupPanel(d){
    ${me==null?(host?TR('你是主辦（坐在觀眾席）：在下面的觀眾名單把人放上選手席，或在選手卡上把選手移到觀眾席。','You are the organizer (in the stands): put people in to play from the list below, or move a player to the stands from their card.'):TR('你正在觀戰。如果你是選手，請先登入報名時的帳號，再重新輸入房號。','You are watching. If you are a player, sign in with your entry account and enter the code again.')):''}</p></section>`;
 }
 let setupTimer=null;
+// redrawing the room replaced the team-name box under the player's fingers (the opponent coming in, the league
+// being settled): what they had typed and the cursor went with it. Keep both; while a Chinese input method is still
+// composing a word, wait for it to finish before redrawing.
+let TN_IME=false,TN_LATER=false;
+document.addEventListener('compositionstart',e=>{if(e.target&&e.target.id==='tn')TN_IME=true});
+document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='tn'){TN_IME=false;if(TN_LATER){TN_LATER=false;if(S.screen==='room')setTimeout(renderRoom,0)}}});
 function renderRoom(){
+  const t=$('#tn');
+  if(t&&TN_IME&&document.activeElement===t){TN_LATER=true;return}
+  const keep=t&&!t.readOnly?{v:t.value,f:document.activeElement===t,s:t.selectionStart,e:t.selectionEnd}:null;
+  renderRoomNow();
+  const n=$('#tn');if(!keep||!n||n.readOnly)return;
+  if(n.value!==keep.v)n.value=keep.v;
+  if(keep.f){n.focus();try{n.setSelectionRange(keep.s,keep.e)}catch(e){}}
+}
+function renderRoomNow(){
   // until the room's first snapshot arrives we don't know what kind of room it is (a friend's, random or ranked),
   // so show a plain "connecting" card instead of the friend-room layout with its invite buttons
   if(!NET.doc){NET.drawn=false;
