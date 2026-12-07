@@ -1506,9 +1506,10 @@ const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; shar
 const OFF_ERR=.03;
 // engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
 // at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
-const ENGINE=3;
+const ENGINE=4;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
+// engine 4: runs charged to the pitcher who put the runner on (see simGame), and the losing pitcher likewise
 // a wild pitch or passed ball, per plate appearance with a runner on: the league's share of each, then the pitcher's
 // own wild-pitch rate (per inning) and the catcher's passed-ball rate (per 9 innings caught), each pulled toward the
 // league over a few dozen innings. Someone who has never caught lets far more get by.
@@ -1612,10 +1613,15 @@ function adjH(h){const m=(h.woba&&h.xwoba)?(.5*h.woba+.5*h.xwoba)/h.woba:1;const
   const f=sampleF(h);if(f<1)['k','bb','s1','s2','s3','hr'].forEach(k=>r[k]=shrink(r[k],LG[k],f));return r}
 function adjP(p){const m=p.m!=null?p.m:(p.woba&&p.xwoba)?(.5*p.woba+.5*p.xwoba)/p.woba:1;const r={...p.r};['s1','s2','s3','hr'].forEach(k=>r[k]*=m);
   const f=p.type==='P'?sampleF(p):1;if(f<1)['k','bb','s1','s2','s3','hr'].forEach(k=>r[k]=shrink(r[k],LGP[k],f));return r}
+// the matchup's reference point. 0: the pitcher pool's own average (an average pool pitcher lets every hitter hit
+// his own line, so the pool's pitching edge over the real league is lost); 1: the hitter pool's average. Set per
+// engine; walks in the CPBL stay on the pitcher scale (the pitchers' walks there leave out hit batters)
+let L5W=e=>0,SIM_LW=0;
+const l5ref=k=>SIM_LW&&!(k==='bb'&&S.league==='CPBL')?LGP[k]+SIM_LW*(LG[k]-LGP[k]):LGP[k];
 function log5(b,p,l){const x=b*p/l, y=(1-b)*(1-p)/(1-l);return x/(x+y)}
 function paProbs(h,p,park,fat,cdef,to,tp){
   const hr=adjH(h),pr=adjP(p),o={};
-  ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),LGP[k])*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
+  ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),l5ref(k))*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
   o.hr*=park.hr/100*fat; o.s1*=Math.sqrt(park.r/100)*fat; o.s2*=park.r/100*fat; o.s3*=park.r/100; o.bb*=fat; o.k/=fat;
   o.k*=1+cdef*.004; o.bb*=1-cdef*.006;            // catcher framing steals or gives away strikes
   let s=o.k+o.bb+o.s1+o.s2+o.s3+o.hr; if(s>.8){Object.keys(o).forEach(k=>o[k]*=.8/s);s=.8}
@@ -1694,6 +1700,7 @@ function autoWantsChange(c,inning,lead,mid,early){
 }
 // ctx.dec: decisions already made in this game, in order; ctx.human[team]: does a person manage that team
 function simGame(away,home,ctx){
+  SIM_LW=L5W(ctx.eng||1);
   const park=home.park, ev=[], line=[[],[]], R=[0,0], H=[0,0], E=[0,0], WL=wallLean(park);
   const box=[away,home].map(tm=>({bat:tm.order.map(h=>({h,ab:0,r:0,hits:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0})),pit:[]}));
   let di=0;const paAt=[],reqUsed=new Set();
@@ -1888,18 +1895,22 @@ function simGame(away,home,ctx){
       // earned runs (bookkeeping only, no draws): a runner who reached on an error (or was placed on second in extra
       // innings) scores unearned, and so does every run once the outs plus the errors that should have been outs reach three
       const ue=new Set();let eo=0;
+      // engine 4: a run is charged to the pitcher who let that runner on base, not to whoever is pitching when he
+      // scores (a reliever no longer wears his predecessor's runners). Bookkeeping only: no draws, no decisions change
+      const rsp=new Map(),chg=r=>ctx.eng>=4&&rsp.get(r)||pbox(dt);
       manageDefense(dt,inning,half);
       managePitcher(dt,inning,R[dt]-R[bt],false,bases,0,half);
-      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ue.add(bases[1]);ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
+      if(inning>=10){const prev=(st[bt].bi+8)%9;bases[1]=st[bt].lu[prev].h;ue.add(bases[1]);rsp.set(bases[1],pbox(dt));ev.push({k:'note',t:TR(`延長賽規則：${nm(bases[1])} 站上二壘。`,`Extra-innings rule: ${nm(bases[1])} starts on second.`)})}
       const score=(runner,rbiTo)=>{runs++;R[bt]++;const b=box[bt].bat.find(x=>x.h===runner);if(b)b.r++;if(rbiTo)rbiTo.rbi++;
-        st[dt].cur.runs++;pbox(dt).r++;if(!ue.has(runner)&&outs+eo<3)pbox(dt).er++;
-        if(R[bt]===R[dt]+1){leadInfo={team:bt,pitcherW:st[bt].cur,pitcherL:st[dt].cur.p}}
+        const pr=chg(runner);st[dt].cur.runs++;pr.r++;if(!ue.has(runner)&&outs+eo<3)pr.er++;
+        if(R[bt]===R[dt]+1){leadInfo={team:bt,pitcherW:st[bt].cur,pitcherL:ctx.eng>=4?pr.p:st[dt].cur.p}}
       };
       while(outs<3){
         if(inning>=9&&half===1&&R[1]>R[0]) break; // walk-off
         managePitcher(dt,inning,R[dt]-R[bt],true,bases,outs,half);
         managePH(bt,inning,R[bt]-R[dt],bases,outs,half);
         const s=st[dt], bb=st[bt].lu[st[bt].bi], h=bb.h, to=st[bt].tac, tp=s.tac;
+        rsp.set(h,pbox(dt));   // if he reaches, he is this pitcher's runner
         if(ta(to,'off','bunt')&&bases[0]&&!bases[2]&&outs===0&&inning>=6&&Math.abs(R[bt]-R[dt])<=2&&hitBlend(h)<.33){
           const pb=pbox(dt),B=nm(h),y=rnd();s.cur.bf++;s.cur.pc+=3;pb.pc+=3;bb.ab++;
           if(y<.72){outs++;s.cur.outs++;pb.outs++;bb.ab--;if(bases[1]){bases[2]=bases[1]}bases[1]=bases[0];bases[0]=null;
@@ -2961,7 +2972,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='aa5f55f45b';
+const BUILD='7f72be736e';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
