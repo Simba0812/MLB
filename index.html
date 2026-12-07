@@ -284,12 +284,12 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .pbp .pa{padding-left:12px;border-left:3px solid transparent}
 .pbp .pa.run{border-left-color:var(--good)}
 .pbp .pa.hr{border-left-color:var(--red);font-weight:700}
-.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
+.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
 .pbp .pa.sb{border-left-color:var(--sky);background:rgba(42,111,151,.1)}
-.pbp .pa.cs{border-left-color:var(--dim);background:rgba(107,98,85,.1)}
+.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc{border-left-color:var(--dim);background:rgba(107,98,85,.1)}   /* the defense wins: one style */
 .pbp .pa.err{border-left-color:var(--amber);background:rgba(184,86,28,.1)}
 .pbtag{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.06em;color:var(--paper);border-radius:3px;padding:1px 7px;margin-right:8px;vertical-align:1px}
-.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag{background:var(--dim)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
+.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag,.pa.def .pbtag,.pa.defc .pbtag{background:var(--dim)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
 .pbp .pa.wp{border-left-color:var(--plum,#7a4a8c);background:rgba(122,74,140,.1)}
 .pbp .note{color:var(--dim);font-size:14px;padding-left:12px}
 .pbp .sc{font-family:var(--mono);font-size:12px;color:var(--good);margin-left:6px}
@@ -1738,6 +1738,7 @@ function simGame(away,home,ctx){
     return s;
   });
   const say=(t,c)=>ev.push({k:'pa',t,c});
+  const dnum=(ti,f)=>{const d=Math.round(defAt(ti,f));return d>0?TR(`（守備 +${d}）`,` (fielding +${d})`):''};
   let wp={W:null,L:null,S:null}, leadInfo={team:null,pitcherW:null,pitcherL:null};
   const pbox=ti=>box[ti].pit[box[ti].pit.length-1];
   const defAt=(ti,pos)=>st[ti].field[pos]?defOf(st[ti].field[pos],pos):0;
@@ -2002,7 +2003,7 @@ function simGame(away,home,ctx){
           if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5+arm)bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
           }
           bases[0]=h;
-          if(flip==='cut') say(TR(`${B} 擊出${DIRZH[fpos]}方向的強勁平飛球，${fielder(dt,fpos)} 快速補位攔下，只讓他上一壘。`,`${B} drives one into ${DIRZH[fpos]}; ${fielder(dt,fpos)} cuts it off quickly and holds him to a single.`));
+          if(flip==='cut') say(TR(`${B} 擊出${DIRZH[fpos]}方向的強勁平飛球，${fielder(dt,fpos)} 快速補位攔下，只讓他上一壘。`,`${B} drives one into ${DIRZH[fpos]}; ${fielder(dt,fpos)} cuts it off quickly and holds him to a single.`)+dnum(dt,fpos),'defc');
           else if(flip==='boot') say(TR(`😬 ${B} 的球飛向${fielder(dt,fpos)}，判斷失誤沒接到，形成一壘安打。`,`😬 ${B}'s ball heads toward ${fielder(dt,fpos)}, who misjudges it; it drops for a single.`),'err');
           else if(DIRZH[fpos]) say(pick(TR([`${B} 擊出${DIRZH[fpos]}方向的平飛球，一壘安打。`,`${B} 輕巧一推，${DIRZH[fpos]}前一壘安打。`],[`${B} lines a single to ${DIRZH[fpos]}.`,`${B} pokes a single into ${DIRZH[fpos]}.`])));
           else if(ifHit) say(pick(TR([`${B} 打成${POSZH[fpos]}前的內野高彈跳，跑出內野安打。`,`${B} 打成${POSZH[fpos]}方向的軟弱滾地球，全力衝刺跑出內野安打。`],[`${B} chops a high bouncer in front of the ${POSZH[fpos]} and beats it out.`,`${B} dribbles one toward the ${POSZH[fpos]} and legs out an infield hit.`])));
@@ -2057,11 +2058,11 @@ function simGame(away,home,ctx){
                 if(bases[2]&&(f3||rnd()<.45)){score(bases[2],bb);bases[2]=null}
                 if(bases[1]&&!bases[2]&&(f2||rnd()<.5)){bases[2]=bases[1];bases[1]=null}
                 if(bases[0]){bases[1]=bases[0];bases[0]=null} }
-              say((rob?TR(`${who} 美技！撲住 ${B} 的強勁滾地球，傳一壘出局。`,`${who} makes a diving stop on ${B}'s hard grounder and throws him out!`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''));}
+              say((rob?TR(`${who} 美技！撲住 ${B} 的強勁滾地球，傳一壘出局。`,`${who} makes a diving stop on ${B}'s hard grounder and throws him out!`)+dnum(dt,fpos):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''),rob?'def':undefined);}
           } else if(otype==='f'||otype==='l'){
             const liner=otype==='l'; outs++;s.cur.outs++;pb.outs++;
             if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;sfF=true;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
-            else say(rob?TR(`${who} 美技！一路狂奔接殺 ${B} 的強勁平飛球。`,`${who} races over and robs ${B} with a running catch!`):liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])));
+            else say(rob?TR(`${who} 美技！一路狂奔接殺 ${B} 的強勁平飛球。`,`${who} races over and robs ${B} with a running catch!`)+dnum(dt,fpos):liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])),rob?'def':undefined);
             if(outs<3&&bases[1]&&!bases[2]&&!liner&&rnd()<.3){bases[2]=bases[1];bases[1]=null}
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
@@ -2474,7 +2475,7 @@ function emit(){
   else if(e.k==='note'){d.className='note';d.textContent=e.t}
   else if(e.k==='end'){d.className='note';d.textContent=e.t;$('#ls').innerHTML=lineTable(G.res,e)}
   else {d.className='pa'+(e.c?' '+e.c:'');d.textContent=e.t;
-    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
+    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),def:TR('🧤 美技','🧤 WEB GEM'),defc:TR('🧤 補位','🧤 CUT OFF'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
     if(tag)d.insertAdjacentHTML('afterbegin',`<span class="pbtag">${tag}</span>`);
     if(e.bo)d.insertAdjacentHTML('afterbegin',`<span class="bo">${TR(e.bo+' 棒','#'+e.bo)}</span>`);
     if(e.sc){const s=document.createElement('span');s.className='sc';s.textContent=`${G.res.away.name} ${e.sc[0]} : ${e.sc[1]} ${G.res.home.name}`;d.appendChild(s)}}
@@ -2994,7 +2995,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='a5f238784f';
+const BUILD='1de946ba78';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
