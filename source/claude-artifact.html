@@ -1509,7 +1509,8 @@ const OFF_ERR=.03;
 const ENGINE=4;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
-// engine 4: runs charged to the pitcher who put the runner on (see simGame), and the losing pitcher likewise
+// engine 4: runs charged to the pitcher who put the runner on (see simGame), and the losing pitcher likewise;
+// the matchup is measured against the hitter pool's average (L5W), so the pitchers' edge is kept
 // a wild pitch or passed ball, per plate appearance with a runner on: the league's share of each, then the pitcher's
 // own wild-pitch rate (per inning) and the catcher's passed-ball rate (per 9 innings caught), each pulled toward the
 // league over a few dozen innings. Someone who has never caught lets far more get by.
@@ -1616,7 +1617,7 @@ function adjP(p){const m=p.m!=null?p.m:(p.woba&&p.xwoba)?(.5*p.woba+.5*p.xwoba)/
 // the matchup's reference point. 0: the pitcher pool's own average (an average pool pitcher lets every hitter hit
 // his own line, so the pool's pitching edge over the real league is lost); 1: the hitter pool's average. Set per
 // engine; walks in the CPBL stay on the pitcher scale (the pitchers' walks there leave out hit batters)
-let L5W=e=>0,SIM_LW=0;
+let L5W=e=>e>=4?1:0,SIM_LW=0;   // engine 4: the hitter pool's average (6-8% fewer runs than engine 3)
 const l5ref=k=>SIM_LW&&!(k==='bb'&&S.league==='CPBL')?LGP[k]+SIM_LW*(LG[k]-LGP[k]):LGP[k];
 function log5(b,p,l){const x=b*p/l, y=(1-b)*(1-p)/(1-l);return x/(x+y)}
 function paProbs(h,p,park,fat,cdef,to,tp){
@@ -2972,7 +2973,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='7f72be736e';
+const BUILD='de9e351b4b';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
