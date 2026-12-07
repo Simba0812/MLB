@@ -1518,6 +1518,10 @@ const OFF_ERR=.03;
 const ENGINE=4;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
+// engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
+// a single at d/CUT_DIV4. A whole team of the pool's best gloves then saves about as many runs as it costs to
+// field the worst, as in the majors
+const ROB_DIV4=170,CUT_DIV4=150;
 // engine 4: runs charged to the pitcher who put the runner on (see simGame), and the losing pitcher likewise;
 // the matchup is measured against the hitter pool's average (L5W), so the pitchers' edge is kept
 // a wild pitch or passed ball, per plate appearance with a runner on: the league's share of each, then the pitcher's
@@ -1626,11 +1630,15 @@ function adjP(p){const m=p.m!=null?p.m:(p.woba&&p.xwoba)?(.5*p.woba+.5*p.xwoba)/
 // the matchup's reference point. 0: the pitcher pool's own average (an average pool pitcher lets every hitter hit
 // his own line, so the pool's pitching edge over the real league is lost); 1: the hitter pool's average. Set per
 // engine; walks in the CPBL stay on the pitcher scale (the pitchers' walks there leave out hit batters)
-let L5W=e=>e>=4?1:0,SIM_LW=0;   // engine 4: the hitter pool's average (6-8% fewer runs than engine 3)
+let L5W=e=>e>=4?1:0,SIM_LW=0,SIM_ENG=1;   // engine 4: the hitter pool's average (6-8% fewer runs than engine 3)
 const l5ref=k=>SIM_LW&&!(k==='bb'&&S.league==='CPBL')?LGP[k]+SIM_LW*(LG[k]-LGP[k]):LGP[k];
 function log5(b,p,l){const x=b*p/l, y=(1-b)*(1-p)/(1-l);return x/(x+y)}
+// engine 4, CPBL pitchers: m is (ERA+FIP)/2 over ERA, a correction to runs. Run through every hit it double-counted
+// the homers (FIP is built on them) and overshot (runs grow faster than hits), so only its square root, on singles
+// to triples
+function adjP4(p){if(p.m==null)return adjP(p);const r=adjP({...p,m:1}),k=Math.sqrt(p.m);['s1','s2','s3'].forEach(x=>r[x]*=k);return r}
 function paProbs(h,p,park,fat,cdef,to,tp){
-  const hr=adjH(h),pr=adjP(p),o={};
+  const hr=adjH(h),pr=SIM_ENG>=4?adjP4(p):adjP(p),o={};
   ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),l5ref(k))*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
   o.hr*=park.hr/100*fat; o.s1*=Math.sqrt(park.r/100)*fat; o.s2*=park.r/100*fat; o.s3*=park.r/100; o.bb*=fat; o.k/=fat;
   o.k*=1+cdef*.004; o.bb*=1-cdef*.006;            // catcher framing steals or gives away strikes
@@ -1710,7 +1718,7 @@ function autoWantsChange(c,inning,lead,mid,early){
 }
 // ctx.dec: decisions already made in this game, in order; ctx.human[team]: does a person manage that team
 function simGame(away,home,ctx){
-  SIM_LW=L5W(ctx.eng||1);
+  SIM_LW=L5W(ctx.eng||1);SIM_ENG=ctx.eng||1;
   const park=home.park, ev=[], line=[[],[]], R=[0,0], H=[0,0], E=[0,0], WL=wallLean(park);
   const box=[away,home].map(tm=>({bat:tm.order.map(h=>({h,ab:0,r:0,hits:0,d2:0,d3:0,hr:0,rbi:0,bb:0,k:0})),pit:[]}));
   let di=0;const paAt=[],reqUsed=new Set();
@@ -1959,7 +1967,9 @@ function simGame(away,home,ctx){
         // a single the infield touches: about 4 in 10 die in the infield (beaten out, the runners hold), the rest
         // get through to the outfield and the runners move as on any single
         if(res==='s1'){const inf=rnd()<.3;fpos=inf?wpick(IFW):wpick(OFW);ifHit=inf&&rnd()<.4;const d=defAt(dt,fpos);
-          if(d>0&&rnd()<d/260){res='out';otype=inf?'g':'f';flip='rob'}}
+          if(d>0&&rnd()<d/(ctx.eng>=4?ROB_DIV4:260)){res='out';otype=inf?'g':'f';flip='rob'}}
+        // engine 4: a good outfielder runs some gap balls down and holds the batter to a single
+        else if(res==='s2'&&ctx.eng>=4){const f=wpick(OFW),d=defAt(dt,f);if(d>0&&rnd()<d/CUT_DIV4){res='s1';fpos=f;flip='cut'}}
         else if(res==='out'){const y=rnd(),g=clamp(.46*tf(to,'off','gb')*tf(tp,'pit','gb'),.25,.7),sc=(1-g)/.54;otype=y<g?'g':y<g+.32*sc?'f':y<g+.4*sc?'l':'p';
           fpos=otype==='g'?wpick(IFW):otype==='f'?wpick(OFW):otype==='l'?wpick([...IFW,...OFW].map(([k])=>[k,1/7])):wpick([...IFW,['C',.15]].map(([k,w])=>[k,w/1.15]));
           const d=defAt(dt,fpos);
@@ -1991,7 +2001,8 @@ function simGame(away,home,ctx){
           if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5+arm)bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
           }
           bases[0]=h;
-          if(flip==='boot') say(TR(`😬 ${B} 的球飛向${fielder(dt,fpos)}，判斷失誤沒接到，形成一壘安打。`,`😬 ${B}'s ball heads toward ${fielder(dt,fpos)}, who misjudges it; it drops for a single.`),'err');
+          if(flip==='cut') say(TR(`${B} 擊出${DIRZH[fpos]}方向的強勁平飛球，${fielder(dt,fpos)} 快速補位攔下，只讓他上一壘。`,`${B} drives one into ${DIRZH[fpos]}; ${fielder(dt,fpos)} cuts it off quickly and holds him to a single.`));
+          else if(flip==='boot') say(TR(`😬 ${B} 的球飛向${fielder(dt,fpos)}，判斷失誤沒接到，形成一壘安打。`,`😬 ${B}'s ball heads toward ${fielder(dt,fpos)}, who misjudges it; it drops for a single.`),'err');
           else if(DIRZH[fpos]) say(pick(TR([`${B} 擊出${DIRZH[fpos]}方向的平飛球，一壘安打。`,`${B} 輕巧一推，${DIRZH[fpos]}前一壘安打。`],[`${B} lines a single to ${DIRZH[fpos]}.`,`${B} pokes a single into ${DIRZH[fpos]}.`])));
           else if(ifHit) say(pick(TR([`${B} 打成${POSZH[fpos]}前的內野高彈跳，跑出內野安打。`,`${B} 打成${POSZH[fpos]}方向的軟弱滾地球，全力衝刺跑出內野安打。`],[`${B} chops a high bouncer in front of the ${POSZH[fpos]} and beats it out.`,`${B} dribbles one toward the ${POSZH[fpos]} and legs out an infield hit.`])));
           else say(TR(`${B} 敲出穿越${fielder(dt,fpos)}身邊的滾地安打，球滾進外野。`,`${B} rips a grounder past ${fielder(dt,fpos)} into the outfield for a single.`));
@@ -2982,7 +2993,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='de9e351b4b';
+const BUILD='4b14fcfd81';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
