@@ -3442,7 +3442,10 @@ const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
 // bid on a player and 13 s after that, and each player has 2.5 minutes for the whole draft on top, spent only by the
 // seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
 // game state: the player who moves writes what is left of their own, so both phones count the same.
-const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000;
+const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000,BANK_NET=3000;
+// apply what this phone measured of the other player's bank (see afkWatch); only ever lowers it
+function bankFloor(){const m=NET.bankMin;if(!S.bank||!m||m.code!==NET.code||S.lotNo<m.lot)return;
+  for(const o in m.v)if(S.bank[o]>m.v[o]){S.bank=S.bank.slice();S.bank[o]=m.v[o]}}
 function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
 // called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
 // gone (their clock and bank ran out) empties their bank
@@ -3549,8 +3552,16 @@ function afkWatch(){
   if(!(isRanked()||isCup())||NET.seat==null||S.screen!=='draft'||!S.lot||!(NET.doc&&(NET.doc.seats||{})[1])){afkStop();return}
   const L=S.lot,key=[S.lotNo,L.turn,L.price,L.passed.join()].join('|');
   if(NET.afk&&NET.afk.key!==key&&NET.afk.turn!==NET.seat){const e=NET.ev||(NET.ev={n:0,sum:0,slow:0,max:0,to:0,dec:0}),t=Date.now()-NET.afk.since;
-    if(t<10*60000){e.n++;e.sum+=t;if(t>=20000)e.slow++;e.max=Math.max(e.max,t)}}
-  if(!NET.afk||NET.afk.key!==key){const base=bidBase(L);NET.afk={key,turn:L.turn,since:Date.now(),base,limit:base+(S.bank?S.bank[L.turn]||0:0),done:false}}
+    if(t<10*60000){e.n++;e.sum+=t;if(t>=20000)e.slow++;e.max=Math.max(e.max,t)}
+    // the waiting phone measures the other player's turn too, and their bank is the lower of what they report and
+    // what this phone saw (less 3 s for the network): their own clock starts only when their phone hears of the
+    // turn and starts over on a reload, so a slow or reloaded phone used to keep its whole bank turn after turn.
+    // The lower figure is kept here (a bank only goes down) and travels with this player's next move.
+    const a=NET.afk;if(S.bank&&a.b0!=null){const o=a.turn,v=Math.max(0,a.b0-Math.max(0,t-a.base-BANK_NET));
+      if(!NET.bankMin||NET.bankMin.code!==NET.code||S.lotNo<NET.bankMin.lot)NET.bankMin={code:NET.code,lot:S.lotNo,v:{}};
+      NET.bankMin.lot=S.lotNo;NET.bankMin.v[o]=Math.min(NET.bankMin.v[o]??Infinity,v)}}
+  bankFloor();
+  if(!NET.afk||NET.afk.key!==key){const base=bidBase(L);NET.afk={key,turn:L.turn,since:Date.now(),base,limit:base+(S.bank?S.bank[L.turn]||0:0),b0:S.bank?S.bank[L.turn]||0:null,done:false}}
   drawBidClock();
   if(!NET.afkTick)NET.afkTick=setInterval(afkTick,250);
 }
