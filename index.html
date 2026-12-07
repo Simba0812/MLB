@@ -1631,7 +1631,7 @@ function adjP(p){const m=p.m!=null?p.m:(p.woba&&p.xwoba)?(.5*p.woba+.5*p.xwoba)/
 // the matchup's reference point. 0: the pitcher pool's own average (an average pool pitcher lets every hitter hit
 // his own line, so the pool's pitching edge over the real league is lost); 1: the hitter pool's average. Set per
 // engine; walks in the CPBL stay on the pitcher scale (the pitchers' walks there leave out hit batters)
-let L5W=e=>e>=4?1:0,SIM_LW=0,SIM_ENG=1;   // engine 4: the hitter pool's average (6-8% fewer runs than engine 3)
+let L5W=e=>e>=4?.75:0,SIM_LW=0,SIM_ENG=1;   // engine 4: three quarters of the way to the hitter pool's average
 const l5ref=k=>SIM_LW&&!(k==='bb'&&S.league==='CPBL')?LGP[k]+SIM_LW*(LG[k]-LGP[k]):LGP[k];
 function log5(b,p,l){const x=b*p/l, y=(1-b)*(1-p)/(1-l);return x/(x+y)}
 // engine 4, CPBL pitchers: m is (ERA+FIP)/2 over ERA, a correction to runs. Run through every hit it double-counted
@@ -2994,7 +2994,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='4b14fcfd81';
+const BUILD='a5f238784f';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
