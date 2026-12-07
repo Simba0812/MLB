@@ -2958,7 +2958,8 @@ function roomDoc(code){
     const stillWaiting=NET.code===code&&waiting(NET.doc)&&!(d.cfg&&d.cfg.mm==='')&&!(d.seats&&d.seats[1]);
     return stillWaiting?WAIT_TTL:ROOM_TTL};
   const r=NET.db.doc('rooms/'+code),stamp=d=>({...d,exp:Date.now()+ttl(d)});
-  return {get:()=>r.get(),getServer:()=>(r.getServer?r.getServer():r.get()),onSnapshot:(a,b)=>r.onSnapshot(a,b),acquire:o=>r.acquire(o),set:d=>r.set(stamp(d)),update:d=>r.update(stamp(d))};
+  return {get:()=>r.get(),getServer:()=>(r.getServer?r.getServer():r.get()),onSnapshot:(a,b)=>r.onSnapshot(a,b),acquire:o=>r.acquire(o),set:d=>r.set(stamp(d)),update:d=>r.update(stamp(d)),
+    ...(r.restUpdate?{restGet:()=>r.restGet(),restUpdate:d=>r.restUpdate(stamp(d))}:{})};
 }
 // opening the online menu clears out expired rooms, so old games don't pile up
 async function sweepRooms(){
@@ -2969,7 +2970,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='adabf1bd0c';
+const BUILD='aa5f55f45b';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3036,10 +3037,29 @@ function sync(){if(!NET.on||NET.seat==null)return;if(!NET.timerAct)unstrike();S.
 function commitRaw(){if(NET.pending&&(NET.pending.seq||0)<=(S.seq||0)){NET.pending=null;const f=$('#follow');if(f)f.hidden=true}
   S.seq=(S.seq||0)+1;const st=JSON.stringify(dehydrate()),rev=S.rev,seat=NET.seat,seq=S.seq;NET.beatAt=Date.now();
   // a refusal here is the numbering at work (the other player moved at the same moment), not a fault: catch up quietly
-  dbWrite(()=>NET.ref.update({state:st,rev,seq,...(seat!=null?{setup:{[seat]:{hb:Date.now(),left:false}}}:{})})
+  dbWrite(()=>{const body={state:st,rev,seq,...(seat!=null?{setup:{[seat]:{hb:Date.now(),left:false}}}:{})},ref=NET.ref;let fin=false;
+    const sdk=ref.update(body);sdk.catch(()=>{});   // (a late refusal of a move the backup already delivered is expected)
+    // not through in 3 s: send the same state again by the backup route. Whichever lands first counts; the
+    // other is then the same state (harmless) or an older number, which firestore.rules refuses
+    const viaRest=ref.restUpdate?new Promise(ok=>setTimeout(()=>{if(fin||NET.ref!==ref)return;NET.restW=(NET.restW||0)+1;
+      ref.restUpdate(body).then(()=>{NET.restOK=(NET.restOK||0)+1;ok()},()=>{})},REST_AFTER)):null;
+    return (viaRest?Promise.race([sdk,viaRest]):sdk)
     // the server now holds a started game: book the ranked stake (a snapshot may never come if the other side left)
-    .then(()=>{if(isRanked()&&NET.seat!=null&&!NET.rk&&S.screen!=='room')rankStart().then(rankCheck)})
-    .catch(e=>{resync();if(!(e&&e.code==='invalid_argument'))throw e}))}
+    .then(()=>{fin=true;if(isRanked()&&NET.seat!=null&&!NET.rk&&S.screen!=='room')rankStart().then(rankCheck)})
+    .catch(e=>{fin=true;resync();if(!(e&&e.code==='invalid_argument'))throw e})})}
+const REST_AFTER=3000;
+// waiting on the other player's bid: when nothing has come for 4 s, ask the server directly every 4 s (one read
+// each), in case this phone's live connection has stalled. A newer state goes through onRoom as if the
+// connection had delivered it; the late copy from the connection is then skipped (same rev)
+function restPull(){const ref=NET.ref;if(!ref||!ref.restGet||NET.restBusy)return;NET.restBusy=true;NET.restAt=Date.now();NET.restR=(NET.restR||0)+1;
+  ref.restGet().then(d=>{if(NET.ref!==ref||!d||!d.state||!((d.seq||0)>(S.seq||0)))return;NET.restHits=(NET.restHits||0)+1;
+    onRoom({exists:true,data:()=>d,metadata:{hasPendingWrites:false,fromCache:false}})}).catch(()=>{}).finally(()=>{NET.restBusy=false})}
+setInterval(()=>{
+  if(!NET.on||NET.seat==null||!NET.ref||S.screen!=='draft'||!S.lot||S.lot.turn===NET.seat||document.hidden){NET.pullKey=null;return}
+  const key=S.lotNo+'|'+S.lot.turn+'|'+S.lot.price+'|'+S.lot.passed.join(),now=Date.now();
+  if(NET.pullKey!==key){NET.pullKey=key;NET.pullSince=now;return}
+  if(now-NET.pullSince>=4000&&now-(NET.snapAt||0)>=4000&&now-(NET.restAt||0)>=4000)restPull();
+},1000);
 let RESYNC=0;
 // the server's copy replaces this page's in one step (no gap for a late cached snapshot to slip into)
 // This page's own move was the one refused, so it takes the server's state straight away (no "catch up" banner):
@@ -3069,7 +3089,7 @@ function hydrate(o){
 }
 function onRoom(snap){
   if(!snap.exists){NET.err=TR('這個房間已經不存在。','This room no longer exists.');updateNetBadge();return}
-  const d=snap.data();NET.doc=d;watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
+  const d=snap.data();NET.doc=d;NET.snapAt=Date.now();watchOpp(d);watchSeen(d);watchEmo(d);oppForfeitSign(d);lostByClaim(d);
   if(NET.seat!=null&&NET.rdySince&&!NET.rdyChimed&&((d.cfg||{}).rnd||(d.cfg||{}).cup)&&bothReady(d)){NET.rdyChimed=true;readyChime()}
   if(NET.seat===0&&d.cfg&&d.cfg.mm&&(d.seats||{})[1]&&!NET.mmClosing){
     const g=(d.setup||{})[1]||{};
@@ -3089,7 +3109,7 @@ function onRoom(snap){
     const st=JSON.parse(d.state);
     // how long the other player's move took to reach this screen (their clock to ours, so roughly).
     // Skip the first snapshot after joining or a reload, and any that waited while this page was hidden.
-    if(NET.rxReady&&st.ts&&!document.hidden&&Date.now()-(NET.shownAt||0)>3000){const ms=Date.now()-st.ts;if(ms>-2000&&ms<30000)NET.rx=Math.max(0,ms)}
+    if(NET.rxReady&&st.ts&&!document.hidden&&Date.now()-(NET.shownAt||0)>3000){const ms=Date.now()-st.ts;if(ms>-2000&&ms<120000)NET.rx=Math.max(0,ms)}
     const watching=S.screen==='game'&&S.game&&S.game.res;
     if(watching&&st.screen==='game'&&st.gnum===S.game.gnum){const keep=S.game;hydrate(st);S.game=keep;S.screen='game'}
     else if(watching){NET.pending=d;showFollow()}
@@ -3451,7 +3471,16 @@ const BID_FIRST=45000,BID_NEXT=30000,BID_REMOTE_GRACE=10000;
 // bid on a player and 13 s after that, and each player has 2.5 minutes for the whole draft on top, spent only by the
 // seconds past that short clock. Stalling every turn soon leaves only the short clock. The bank travels in the
 // game state: the player who moves writes what is left of their own, so both phones count the same.
-const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000;
+const BANK_MS=150000,BANK_FIRST=15000,BANK_NEXT=13000,BANK_NET=8000;   // up to 4 s each way for a slow network costs nothing
+// when this phone saw the turn start, kept across a reload (a reload used to start the clock over, bank untouched)
+function bidWaitStart(key){
+  const k='bidw:'+NET.code+':'+key,now=Date.now();
+  try{const v=+sessionStorage.getItem(k);if(v>now-10*60000&&v<=now)return v;sessionStorage.setItem(k,String(now))}catch(e){}
+  return now;
+}
+// apply what this phone measured of the other player's bank (see afkWatch); only ever lowers it
+function bankFloor(){const m=NET.bankMin;if(!S.bank||!m||m.code!==NET.code||S.lotNo<m.lot)return;
+  for(const o in m.v)if(S.bank[o]>m.v[o]){S.bank=S.bank.slice();S.bank[o]=m.v[o]}}
 function bidBase(L){return S.bank?(L.high==null?BANK_FIRST:BANK_NEXT):(L.high==null?BID_FIRST:BID_NEXT)}
 // called before a draft move: the mover pays for the seconds past the short clock; a move made for a player who is
 // gone (their clock and bank ran out) empties their bank
@@ -3558,8 +3587,16 @@ function afkWatch(){
   if(!(isRanked()||isCup())||NET.seat==null||S.screen!=='draft'||!S.lot||!(NET.doc&&(NET.doc.seats||{})[1])){afkStop();return}
   const L=S.lot,key=[S.lotNo,L.turn,L.price,L.passed.join()].join('|');
   if(NET.afk&&NET.afk.key!==key&&NET.afk.turn!==NET.seat){const e=NET.ev||(NET.ev={n:0,sum:0,slow:0,max:0,to:0,dec:0}),t=Date.now()-NET.afk.since;
-    if(t<10*60000){e.n++;e.sum+=t;if(t>=20000)e.slow++;e.max=Math.max(e.max,t)}}
-  if(!NET.afk||NET.afk.key!==key){const base=bidBase(L);NET.afk={key,turn:L.turn,since:Date.now(),base,limit:base+(S.bank?S.bank[L.turn]||0:0),done:false}}
+    if(t<10*60000){e.n++;e.sum+=t;if(t>=20000)e.slow++;e.max=Math.max(e.max,t)}
+    // the waiting phone measures the other player's turn too, and their bank is the lower of what they report and
+    // what this phone saw (less 8 s for the network): their own clock starts only when their phone hears of the
+    // turn and starts over on a reload, so a slow or reloaded phone used to keep its whole bank turn after turn.
+    // The lower figure is kept here (a bank only goes down) and travels with this player's next move.
+    const a=NET.afk;if(S.bank&&a.b0!=null){const o=a.turn,v=Math.max(0,a.b0-Math.max(0,t-a.base-BANK_NET));
+      if(!NET.bankMin||NET.bankMin.code!==NET.code||S.lotNo<NET.bankMin.lot)NET.bankMin={code:NET.code,lot:S.lotNo,v:{}};
+      NET.bankMin.lot=S.lotNo;NET.bankMin.v[o]=Math.min(NET.bankMin.v[o]??Infinity,v)}}
+  bankFloor();
+  if(!NET.afk||NET.afk.key!==key){const base=bidBase(L);NET.afk={key,turn:L.turn,since:bidWaitStart(key),base,limit:base+(S.bank?S.bank[L.turn]||0:0),b0:S.bank?S.bank[L.turn]||0:null,done:false}}
   drawBidClock();
   if(!NET.afkTick)NET.afkTick=setInterval(afkTick,250);
 }
@@ -4435,11 +4472,30 @@ async function firebaseBackend(cfg){
     await Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-firestore-compat.js')]);
   }
   const fb=window.firebase;if(!fb.apps.length)fb.initializeApp(cfg);
-  const auth=fb.auth();
+  const auth=fb.auth();if(cfg.emu)auth.useEmulator('http://'+cfg.emu.auth);   // local tests only
   // reuse the anonymous account this browser already has, so a reload keeps the same seat
   let u=await new Promise(r=>{const un=auth.onAuthStateChanged(x=>{un();r(x)})});
   if(!u)u=(await auth.signInAnonymously()).user;
   const fs=fb.firestore(),uid=u.uid;
+  if(cfg.emu)fs.useEmulator(cfg.emu.host,cfg.emu.port);   // local tests only
+  // a second way to the server for the room: one plain HTTPS request each, outside the SDK's long-lived connection.
+  // That connection now and then stalls on a phone for half a minute (a move sent, nothing arriving) while a
+  // fresh request goes straight through. Same account, same firestore.rules.
+  const REST=cfg.restBase||`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/`;
+  const restCall=async(path,init={})=>{const tok=await auth.currentUser.getIdToken(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    try{const r=await fetch(REST+path,{...init,signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok}});
+      if(!r.ok)throw {code:r.status===403?'invalid_argument':'unavailable',message:'rest '+r.status};return r.json()}finally{clearTimeout(tm)}};
+  const tsv=ms=>({seconds:Math.floor(ms/1000),nanoseconds:(ms%1000)*1e6,toMillis:()=>ms,toDate:()=>new Date(ms),valueOf:()=>ms});
+  const dec=v=>'stringValue' in v?v.stringValue:'integerValue' in v?Number(v.integerValue):'doubleValue' in v?v.doubleValue:'booleanValue' in v?v.booleanValue
+    :'nullValue' in v?null:'timestampValue' in v?tsv(Date.parse(v.timestampValue)):'mapValue' in v?decF(v.mapValue.fields||{}):'arrayValue' in v?(v.arrayValue.values||[]).map(dec):null;
+  const decF=f=>{const o={};for(const k in f)o[k]=dec(f[k]);return o};
+  const enc=v=>v===null||v===undefined?{nullValue:null}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isSafeInteger(v)?{integerValue:String(v)}:{doubleValue:v})
+    :typeof v==='string'?{stringValue:v}:v instanceof Date?{timestampValue:v.toISOString()}:Array.isArray(v)?{arrayValue:{values:v.map(enc)}}:{mapValue:{fields:encF(v)}};
+  const encF=o=>{const f={};for(const k in o)if(o[k]!==undefined)f[k]=enc(o[k]);return f};
+  // a merge write names every leaf it sets, so the rest of the room is left as it is (like set with merge)
+  const seg=k=>/^[A-Za-z_][A-Za-z_0-9]*$/.test(k)?k:'`'+k+'`';
+  const leaves=(o,pre)=>Object.keys(o).flatMap(k=>{const v=o[k],p=pre?pre+'.'+seg(k):seg(k);
+    return v&&typeof v==='object'&&!Array.isArray(v)&&!(v instanceof Date)&&Object.keys(v).length?leaves(v,p):[p]});
   const err=e=>({code:e&&e.code==='permission-denied'?'invalid_argument':'unavailable',message:String((e&&e.message)||e)});
   const wrap=x=>({id:x.id,exists:x.exists,data:()=>x.data(),metadata:{hasPendingWrites:x.metadata.hasPendingWrites,fromCache:x.metadata.fromCache}});
   // expireAt is the Timestamp field a Firestore TTL policy can watch
@@ -4456,7 +4512,10 @@ async function firebaseBackend(cfg){
       if(l&&l.exp>Date.now()&&l.holder!==holder)return {acquired:false};
       tx.set(r,{lease:{holder,exp:Date.now()+ttlMs}},{merge:true});return {acquired:true};
     }).catch(e=>{throw err(e)}),
-    onSnapshot:(next,onErr)=>r.onSnapshot(x=>next(wrap(x)),e=>onErr&&onErr(err(e)))}}};
+    onSnapshot:(next,onErr)=>r.onSnapshot(x=>next(wrap(x)),e=>onErr&&onErr(err(e))),
+    restGet:()=>restCall(path).then(x=>decF(x.fields||{})),
+    restUpdate:d=>{const b=ttl(d);return restCall(path+'?currentDocument.exists=true&'+leaves(b,'').map(p=>'updateMask.fieldPaths='+encodeURIComponent(p)).join('&'),
+      {method:'PATCH',body:JSON.stringify({fields:encF(b)})}).then(()=>{})}}}};
   // play statistics: add one to each named counter (firestore.rules allows exactly that)
   NET.del=()=>fb.firestore.FieldValue.delete();NET.now=()=>fb.firestore.FieldValue.serverTimestamp();
   NET.pst=(lg,o)=>{const inc=fb.firestore.FieldValue.increment,d={};for(const k in o){d[k]={};for(const f in o[k])d[k][f]=inc(o[k][f])}
