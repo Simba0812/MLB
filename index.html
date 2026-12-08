@@ -213,11 +213,11 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .emobub .big{font-size:26px;vertical-align:middle}
 @keyframes emoin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes emoout{to{opacity:0;transform:translate(-50%,-10px)}}
-#pvwrap,#afkwrap,#gonewrap{position:fixed;inset:0;z-index:50;background:rgba(29,42,58,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-#afkwrap,#gonewrap{z-index:60}   /* the "you or your opponent stopped" boxes go over anything else that is open */
+#pvwrap,#afkwrap,#gonewrap,#vswarn{position:fixed;inset:0;z-index:50;background:rgba(29,42,58,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#afkwrap,#gonewrap,#vswarn{z-index:60}   /* the "you or your opponent stopped" boxes go over anything else that is open */
 /* phones: 100vh is taller than what Safari shows (its bars), so the card ran off both ends; dvh is the visible height */
-#pvwrap .card,#afkwrap .card,#gonewrap .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
+#pvwrap .card,#afkwrap .card,#gonewrap .card,#vswarn .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*,#vswarn .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
 #pvwrap .card.lbcard{width:min(460px,100%)}
 #pvwrap .card.dexcard{width:min(760px,100%);gap:10px}
 .dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dexbar[hidden]{display:none}
@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='f2a8ade72d';
+const BUILD='d9ff593aa2';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3968,7 +3968,8 @@ async function rankStart(){
     const op=(await NET.db.doc('players/'+(d.seats||{})[1-me]).get()).data();
     if(!op){NET.rk={state:'err',msg:TR('找不到對手的排位紀錄。','The opponent has no ranked record.')};return}
     const opp=op.pend===code&&op.pendAt===at?op.rating+op.pendD:op.rating,[dd,dw]=rankStakes(p.rating,opp);
-    await profRef().update({rating:p.rating-dd,games:p.games+1,losses:p.losses+1,pend:code,pendAt:at,pendD:dd,pendW:dw});
+    const bk={rating:p.rating-dd,games:p.games+1,losses:p.losses+1,pend:code,pendAt:at,pendD:dd,pendW:dw};
+    try{await profRef().update({...bk,pendT:NET.now()})}catch(e){await profRef().update(bk)}
     NET.rk={state:'on',d:dd,before:p.rating};await loadProfile();
   }catch(e){NET.rk={state:'err',msg:String(e&&e.message||e)}}
   updateNetBadge();
@@ -4000,21 +4001,37 @@ async function creditSweep(code,d,me){
   if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
+// A win adds its points only when the series ran at least 10 minutes from the start of the draft, and only for the
+// first 3 wins over the same opponent in a day (Taiwan time); otherwise the booked loss is given back and nothing
+// more (no points, the streak stays). firestore.rules decides with the server's clock: when it says no, the plain
+// version goes in. Returns {bonus, why}: why is 'quick' or 'cap' when the win added nothing.
+const RK_MIN_MS=10*60000,RK_VS_MAX=3;
+const vsToday=(p,opp)=>{const v=p&&p.vs;return v&&v.d===twDay()&&v.m?(v.m[opp]||0):0};
+const tsMs=t=>t?(t.toMillis?t.toMillis():typeof t==='number'?t:0):0;
 async function applyRanked(p,won){
   const bonus=streakBonus(p.streak);
   const gain=p.pendW!=null?p.pendW:ELO_K-p.pendD;
-  if(won){const w={rating:p.rating+p.pendD+gain+bonus,wins:p.wins+1,losses:p.losses-1,pend:'',pendAt:0,pendD:0,pendW:0,streak:(p.streak||0)+1};
-    // the best-streak and sweep fields need the newer firestore.rules: where the site still runs older ones, the
-    // win goes in without them
-    // a win at my home park for the room's league counts toward that park's titles (needs the newest rules too)
-    // the win counts for the park I played this series at (my home park unless I picked another in the room)
-    let pw=null;try{let rd=null;if(NET.doc&&NET.code===p.pend&&NET.doc.cfg)rd=NET.doc;else{const x=await NET.db.doc('rooms/'+p.pend).get();rd=x.exists?x.data():null}
-      const lg=((rd&&rd.cfg)||{}).league||'MLB',st=(rd&&rd.seats)||{},me=st[0]===acctUser().uid?0:st[1]===acctUser().uid?1:null;
-      const h=me!=null?(((rd.setup||{})[me]||{}).park):null;if(homeOK(lg,h)){const k=pkKey(lg,h);pw={...(p.pw||{}),[k]:((p.pw||{})[k]||0)+1}}}catch(e){}
-    const best=Math.max(p.best||0,(p.streak||0)+1),tries=[...(pw?[{...w,best,pw}]:[]),{...w,best},w];
-    for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i]);break}catch(e){if(i===tries.length-1)throw e}}}
-  else await profRef().update({pend:'',pendAt:0,pendD:0,pendW:0,streak:0});
-  return bonus;
+  if(!won){await profRef().update({pend:'',pendAt:0,pendD:0,pendW:0,streak:0});return {bonus:0,why:null}}
+  let rd=null;try{if(NET.doc&&NET.code===p.pend&&NET.doc.cfg)rd=NET.doc;else{const x=await NET.db.doc('rooms/'+p.pend).get();rd=x.exists?x.data():null}}catch(e){}
+  const st=(rd&&rd.seats)||{},uid=acctUser().uid,me=st[0]===uid?0:st[1]===uid?1:null,opp=me!=null?st[1-me]:'';
+  // a win at my home park for the room's league counts toward that park's titles (the park I played this series at)
+  let pw=null;try{const lg=((rd&&rd.cfg)||{}).league||'MLB',h=me!=null?(((rd.setup||{})[me]||{}).park):null;
+    if(homeOK(lg,h)){const k=pkKey(lg,h);pw={...(p.pw||{}),[k]:((p.pw||{})[k]||0)+1}}}catch(e){}
+  const quick=!!p.pendT&&Date.now()-tsMs(p.pendT)<RK_MIN_MS;
+  const base={wins:p.wins+1,losses:p.losses-1,pend:'',pendAt:0,pendD:0,pendW:0};
+  const full={...base,rating:p.rating+p.pendD+gain+bonus,streak:(p.streak||0)+1},best=Math.max(p.best||0,(p.streak||0)+1);
+  const none={...base,rating:p.rating+p.pendD};
+  // the server's day decides (firestore.rules): this phone's clock may be off across midnight, so the days on
+  // either side are tried after it
+  const tries=[];
+  if(opp)for(const day of [twDay(),twDay()+1,twDay()-1]){
+    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,vs={d:day,m:{...m0,[opp]:n0+1}},cap=n0>=RK_VS_MAX;
+    if(!quick&&!cap)tries.push(...(pw?[[{...full,best,pw,vs},null]]:[]),[{...full,best,vs},null]);
+    tries.push(...(pw?[[{...none,pw,vs},cap?'cap':'quick']]:[]),[{...none,vs},cap?'cap':'quick']);
+  }
+  // where the site still runs the older rules (no vs / pendT), the win goes in the old way
+  tries.push(...(pw?[[{...full,best,pw},null]]:[]),[{...full,best},null],[full,null]);
+  for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i][0]);const why=tries[i][1];return {bonus:why?0:bonus,why}}catch(e){if(i===tries.length-1)throw e}}
 }
 // a ranked series still pending on my record (I left before it was settled): read its room and settle it now.
 // A win counts when both reports agree, or when the opponent left without reporting (firestore.rules checks).
@@ -4065,7 +4082,7 @@ async function settlePending(){
     let tp='';try{const x=await NET.db.doc('players/'+st[1-me]).get();tp=x.exists?(x.data().pend||''):''}catch(e){return null}
     if(tp!==p.pend){try{await applyRanked(p,false);await loadProfile();return {won:false,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:0}}catch(e){return null}}
   }
-  try{const before=p.rating+(won?0:p.pendD),bonus=await applyRanked(p,won);if(won)creditSweep(p.pend,d,me);await loadProfile();return {won,before:p.rating+p.pendD,after:PROF.doc.rating,bonus}}
+  try{const r=await applyRanked(p,won);if(won)creditSweep(p.pend,d,me);await loadProfile();return {won,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:r.bonus,why:r.why}}
   catch(e){return null}
 }
 // a stamped forfeit claim stands when the other player had left or been silent 2 minutes at that moment
@@ -4110,8 +4127,8 @@ async function rankCheck(){
     if(rp[me].ff&&rp[me].w===String(me)&&await restampClaim(NET.code,NET.doc,me)){const x=await NET.ref.get();if(x.exists)NET.doc={...NET.doc,...x.data()}}
     const p=await loadProfile(),won=rp[me].w===String(me);
     if(!p||p.pend!==NET.code)return;
-    const bonus=await applyRanked(p,won);
-    await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
+    const ar=await applyRanked(p,won);
+    await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?ar.bonus:0,why:ar.why,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
     if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv)||(r2[0].g7&&r2[1].g7))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
@@ -4180,11 +4197,15 @@ async function claimForfeit(){
   NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true}}};
   await rankCheck();
 }
+// why a win added nothing (see applyRanked)
+const rkWhy=w=>w==='quick'?TR('這場在開打 10 分鐘內就結束了，勝方不加分（避免刷分）。','This series ended within 10 minutes of the start, so the win adds no points (to stop rating farming).')
+  :w==='cap'?TR('今天已經贏這位對手 3 場了，第 4 場起贏了不加分。','You have already beaten this opponent 3 times today; from the 4th win on, a win adds no points.'):'';
 function rankText(){
   const k=NET.rk||S.rankAI;if(!k)return '';
   const sg=v=>(v>0?'+':'')+v;
   if(k.state==='done'){const to=k.won?k.after:k.before-k.d,mv=tierIdx(to)-tierIdx(k.before);
     const line=k.won?TR(`🏆 排位積分 ${k.before} → ${to}（${sg(to-k.before)}）`,`🏆 Rating ${k.before} → ${to} (${sg(to-k.before)})`):TR(`排位積分 ${k.before} → ${to}（${sg(to-k.before)}）`,`Rating ${k.before} → ${to} (${sg(to-k.before)})`);
+    if(k.won&&k.why)return TR(`🏆 勝利，但這場不加分：${rkWhy(k.why)}積分 ${k.before}（不變）`,`🏆 A win, but no points: ${rkWhy(k.why)} Rating ${k.before} (unchanged)`);
     return line+(k.bonus?TR(` · 🔥 ${k.streak} 連勝加 ${k.bonus} 分`,` · 🔥 ${k.streak}-game streak bonus +${k.bonus}`):'')+(mv>0?TR(` · 🎉 升上 ${tierName(to)}！`,` · 🎉 Promoted to ${tierName(to)}!`):mv<0?TR(` · 降到 ${tierName(to)}`,` · Down to ${tierName(to)}`):` · ${tierName(to)}`)}
   if(k.state==='wait')return TR('結算中：等對手確認比賽結果（對手已離開的話會自動結算，最多約 2 分鐘）。你可以先回大廳，勝場不會不見。','Settling: waiting for your opponent to confirm (if they left it settles on its own, about 3 minutes at most). You can go back to the lobby; the win won\'t be lost.');
   if(k.state==='lostff')return TR('你的手機有超過 2 分鐘沒有連線（例如螢幕關掉或切到別的 App），對手已經判你棄賽，這場算輸。','Your phone was offline for over 3 minutes (screen off or another app), so your opponent claimed the win by forfeit. This one counts as a loss.');
@@ -4852,7 +4873,7 @@ function renderRankBox(){
   if(PROF.live&&p&&p.pend===PROF.live)body=`<div class="livebar" role="alert"><p>⚠️ ${TR(`你有一場排位還沒打完（房號 ${esc(PROF.live)}）。對手會等你約 90 秒～2 分鐘，超過就會判你棄賽，請馬上回去。`,`You have a ranked series in progress (room ${esc(PROF.live)}). Your opponent waits about 90 s–2 minutes before it counts as a forfeit: go back now.`)}</p><button class="solid" id="rklive">↩ ${TR('回到比賽','Back to the game')}</button></div>`+body;
   if(p&&p.pend&&p.pend!=='ai'&&PROF.settling&&PROF.live!==p.pend)body=`<div class="offday" id="rksettle" role="status" style="margin:0 0 12px">⏳ ${TR('上一場排位正在結算：等對手的結果回報，或確認對手已經離開（最多約 2 分鐘）。結算完成前顯示的積分是開打時先預扣的，贏的話會加回來。','Your last ranked series is over and being settled: waiting for the other side\'s report, or for them to have left (about 3 minutes at most). Until then the rating shown has the stake taken out; a win puts it back.')}</div>`+body;
   const st=PROF.settled;PROF.settled=null;
-  if(st)body=`<p style="font-weight:900;color:${st.won?'var(--good)':'var(--navy)'};margin:0 0 8px">${st.won?TR(`🏆 上一場排位已結算：${st.before} → ${st.after}（+${st.after-st.before}）`,`🏆 Your last ranked series is settled: ${st.before} → ${st.after} (+${st.after-st.before})`):TR('上一場排位已結算（輸）。','Your last ranked series is settled (a loss).')}</p>`+body;
+  if(st)body=`<p style="font-weight:900;color:${st.won?'var(--good)':'var(--navy)'};margin:0 0 8px">${st.won?(st.why?TR(`🏆 上一場排位贏了，但不加分：${rkWhy(st.why)}`,`🏆 You won your last ranked series, but it adds no points: ${rkWhy(st.why)}`):TR(`🏆 上一場排位已結算：${st.before} → ${st.after}（+${st.after-st.before}）`,`🏆 Your last ranked series is settled: ${st.before} → ${st.after} (+${st.after-st.before})`)):TR('上一場排位已結算（輸）。','Your last ranked series is settled (a loss).')}</p>`+body;
   box.innerHTML=card+`<section class="rankpanel">${body}</section>`;
   if(p&&p.pend&&p.pend!=='ai'&&!SETTLE_T)settleLoop();
   const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){alert(e&&e.message||e)}btn.disabled=false};
@@ -5074,7 +5095,7 @@ function renderRoomNow(){
    <div class="row" style="justify-content:space-between;margin-top:4px"><h2>${TR('房號','Room code')} <span class="mono ta" style="font-size:44px;letter-spacing:.08em">${NET.code}</span></h2><div class="row"><button class="solid" id="share">📤 ${TR('分享邀請','Share invite')}</button><button class="ghost" id="copy">${TR('複製房號','Copy code')}</button></div></div>
    <p class="hint">${TR('把這組房號傳給朋友。朋友打開同一個網頁，點「線上對戰」，輸入房號加入。','Send this code to your friend. They open the same page, choose "Online" and enter the code.')}${me==null?TR('這個房間已經滿了，你正在觀戰。',' This room is full; you are watching.'):''}</p></section>`}
   <div class="grid2">${seat(0)}${seat(1)}</div>
-  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit.')}</p>`
+  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。開打 10 分鐘內就結束的系列賽，勝方不加分；同一天贏同一位對手，第 4 場起不加分（輸的一方照常扣分）。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit. A series that ends within 10 minutes of the start adds no points for the winner, nor does a 4th or later win over the same opponent in a day (the loser still loses theirs).')}</p>`
     :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div>${legSeg(d.cfg||{})}</div>
      <div class="row" style="align-items:flex-end;margin-top:12px"><label style="width:150px">${TR('每隊預算（$）','Budget per team ($)')}<input id="bud" type="number" min="30" max="1000" value="${cfg.budget}"></label><label style="width:150px">${TR(`總籤數（最少 ${lotsNeeded()}）`,`Total lots (min ${lotsNeeded()})`)}<input id="lots" type="number" min="${lotsNeeded()}" max="200" value="${Math.max(cfg.lotMax,lotsNeeded())}"></label></div></div>
      <div class="row" style="margin-top:14px"><button class="solid" id="go">${TR('開始選秀','Start draft')}</button><span class="hint" id="gowhy"></span></div>`
@@ -5157,6 +5178,23 @@ function nrMiss(code){const v=nrGet();if(v.open&&v.open.code===code){v.open=null
 function nrClose(code,ready){const v=nrGet();if(v.open&&v.open.code===code)v.open=null;if(ready)v.miss=[];nrSet(v)}
 const nrWarn=n=>n>=NR_FREE?TR(`你已經 ${n} 次配對到卻沒按準備，再一次會暫停排位 10 分鐘。`,`You have missed Ready ${n} times; once more and ranked is paused for 10 minutes.`):'';
 const bothReady=d=>[0,1].every(i=>((d.setup||{})[i]||{}).ready);
+// a ranked match with someone this account has already beaten 3 times today (or who has beaten it 3 times): say so
+// before anyone presses Ready, since that win would add no points. The opponent stays anonymous until the draft.
+async function vsWarn(d){
+  const me=NET.seat,code=NET.code,uid=(acctUser()||{}).uid,opp=((d&&d.seats)||{})[1-me];if(me==null||!opp||!uid)return;
+  let op=null;try{const x=await NET.db.doc('players/'+opp).get();op=x.exists?x.data():null}catch(e){}
+  if(NET.code!==code||S.screen!=='room'||(NET.doc&&NET.doc.state))return;
+  const mine=vsToday(PROF.doc,opp),theirs=vsToday(op,uid);if(mine<RK_VS_MAX&&theirs<RK_VS_MAX)return;
+  const w=document.createElement('div');w.id='vswarn';w.className='acctwrap';
+  w.innerHTML=`<div class="card" role="alertdialog" aria-modal="true" style="gap:10px"><h2>⚠️ ${mine>=RK_VS_MAX?TR('這場贏了不會加分','This win would add no points'):TR('對手這場贏了不會加分','A win here adds nothing for your opponent')}</h2>
+    <p>${mine>=RK_VS_MAX?TR(`你今天已經贏過這位對手 ${mine} 場了。同一天贏同一位對手，第 4 場起不加分；輸了照常扣分。`,`You have already beaten this opponent ${mine} times today. From the 4th win over the same opponent in a day, a win adds no points; a loss still costs them.`)
+      :TR(`這位對手今天已經贏過你 ${theirs} 場了。這場如果對手贏，對手不加分；你輸了一樣會扣分，贏了照常加分。`,`This opponent has already beaten you ${theirs} times today. If they win again it adds nothing for them; a loss still costs you, and a win counts as usual.`)}</p>
+    <p class="hint">${TR('想換個對手的話，可以按「換個對手」重新配對，不會算你沒按準備。','To play someone else, press "Find another"; it does not count as missing Ready.')}</p>
+    <div class="row"><button class="solid" id="vsok">${TR('知道了','Got it')}</button><button class="ghost" id="vsnew">${TR('換個對手','Find another')}</button></div></div>`;
+  document.body.appendChild(w);
+  $('#vsok').onclick=()=>w.remove();
+  $('#vsnew').onclick=()=>{w.remove();nrClose(code,false);leaveRoom();quickMatch('ranked').catch(()=>{})};
+}
 function closeReady(){clearInterval(NET.rdyTick);NET.rdyTick=null}
 // ranked: until the draft starts, the opponent stays anonymous, so nobody backs out after seeing who it is
 const oppMasked=(d,i)=>!!((d.cfg||{}).ranked&&NET.seat!=null&&i!==NET.seat&&!d.state);
@@ -5167,8 +5205,8 @@ function readyPanel(d){
   const rk=!!((d.cfg||{}).ranked&&!(d.cfg||{}).cup);
   el.hidden=!on;if(!on){   // the match ended before the draft: my miss only if the 60 s ran out on me (the other side may leave first)
     if(rk&&NET.code&&NET.rdySince){const late=!d.state&&Date.now()-NET.rdySince>=READY_MS-5000&&!((d.setup||{})[NET.seat]||{}).ready;late?nrMiss(NET.code):nrClose(NET.code,false)}
-    closeReady();return}
-  if(!NET.rdySince){NET.rdySince=Date.now();mmAlert()}
+    closeReady();const w=$('#vswarn');if(w)w.remove();return}
+  if(!NET.rdySince){NET.rdySince=Date.now();mmAlert();if(rk)vsWarn(d)}
   if(rk&&!((d.setup||{})[NET.seat]||{}).ready)nrOpen(NET.code);
   const me=NET.seat,su=d.setup||{},st=i=>(su[i]||{}).ready?'✅ '+TR('已準備','Ready'):'⌛ '+TR('還沒準備','Not ready');
   if(!$('#rdybtn')&&(d.cfg||{}).cup)el.innerHTML=`<h2>🏆 ${TR('兩位選手都到了！','Both players are here!')}</h2>
