@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='50be6e8125';
+const BUILD='2314341b6b';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4102,8 +4102,10 @@ async function settlePending(){
     if((so.left||Date.now()-(so.hb||0)>=GONE_MS)&&(so.hb||0)+60000<(sm.hb||0)){
       try{await NET.db.doc('rooms/'+p.pend).update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:so.hb||0,ol:!!so.left}}});mine=String(me);rp[me]={w:mine,ff:true,at:Date.now(),oh:so.hb||0,ol:!!so.left}}catch(e){return null}}}
   if(mine==null){
-    // the opponent's forfeit claim against me went through (it stands, or their record moved on): final
-    if(theirs===String(1-me)&&rp[1-me].ff){if(claimStands(rp[1-me]))return lost();
+    // the opponent's forfeit claim against me went through (their record moved on): final. A claim that only
+    // stands on its stamps is not enough: their page may still withdraw it (I was back), and giving up on the
+    // stamps alone turned won series into forfeits
+    if(theirs===String(1-me)&&rp[1-me].ff){
       let tp=p.pend;try{const x=await NET.db.doc('players/'+st[1-me]).get();tp=x.exists?(x.data().pend||''):''}catch(e){return null}
       if(tp!==p.pend)return lost()}
     // the draft never reached the server (nothing was played) and I have left it: nothing to wait for
@@ -4146,8 +4148,10 @@ async function rankCheck(){
     NET.rk={...NET.rk,state:w==null?'on':'wait'};NET.ffAuto=false;NET.doc={...NET.doc,rep:nr};
     await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:w==null?NET.del():{w:String(w),ff:false}}}).then(r,r)));
     return showRank()}
-  // the opponent claimed a forfeit win of their own and it was credited: I was the one judged gone
-  if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&(claimStands(rp[o])??await oppCredited())){
+  // the opponent claimed a forfeit win of their own and it was credited: I was the one judged gone. Only their
+  // record moving on proves it; a claim that merely stands on its stamps may still be withdrawn by their page
+  // (it sees me back), and booking the loss at once lost series this page went on to win
+  if(selfClaim(o)&&!(rp[me]&&rp[me].w===String(o))&&claimStands(rp[o])!==false&&await oppCredited()){
     try{const p=await loadProfile();if(p&&p.pend===NET.code)await applyRanked(p,false);await loadProfile()}catch(e){}
     NET.rk={...NET.rk,state:'lostff'};histForfeit(o);return showRank()}
   if(!rp[me]){let w=rankWinner();if(w==null&&rp[o]&&rp[o].ff&&rp[o].w===String(me))w=me;if(w==null)return;NET.rk.state='wait';const fin=rankWinner()!=null,sw=fin&&swept(),rv=fin&&reversed(),g7=fin&&game7();await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(w),sw,rv,g7}}}).then(r,r)));return}
