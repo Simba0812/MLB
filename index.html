@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='d5e006daf8';
+const BUILD='f2a8ade72d';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4274,11 +4274,12 @@ function readyChime(){
   if(document.hidden){const t0=document.title,msg=TR('⚾ 雙方準備完成，開始選秀！','⚾ Both ready: the draft is on!');let k=0;clearInterval(MMBLINK);
     MMBLINK=setInterval(()=>{if(!document.hidden){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000)}
 }
-/* ---------- Christmas music on the home page (12/1-12/26): off until the player turns it on ----------
+/* ---------- Christmas music on the home page and the room (12/1-12/26): on unless the player turned it off.
+   Browsers keep a page silent until it is touched, so it starts with the player's first tap ----------
    Jingle Bells (1857, public domain) played by the page itself: no recording, nothing downloaded. Sleigh bells on
    the beat, a soft bass, a bell on taps while it is on. Stops off the home page and in a hidden tab; the
    matchmaking chimes duck it. */
-const XM={on:(()=>{try{return localStorage.getItem('mlbXmasMusic')==='1'}catch(e){return false}})(),g:null,t:0,i:0,tm:null,noise:null};
+const XM={on:(()=>{try{return localStorage.getItem('mlbXmasMusic')!=='0'}catch(e){return true}})(),g:null,t:0,i:0,tm:null,noise:null};
 const XM_BEAT=.4;
 // [note (semitones from middle C; null = rest), beats]
 const XM_MEL=(()=>{const E=4,F=5,G=7,C=0,D=2,c=12;const a=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
@@ -4328,7 +4329,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   t.classList.remove('ring');void t.offsetWidth;t.classList.add('ring');xmRing()});
 document.addEventListener('visibilitychange',xmSync);
 // the music was left on: a browser keeps sound locked until the first touch, so that touch starts it
-document.addEventListener('pointerdown',()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true);
+['pointerdown','touchend','keydown'].forEach(k=>document.addEventListener(k,()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true));
 // a bell on the home page's buttons while the music is on
 document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&xmHere()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus,[data-xmbell]'))xmJingle()},true);
 const xmBtn=()=>`<button class="ghost mini xmbtn" id="xmmus" aria-pressed="${XM.on}" aria-label="${TR('聖誕音樂','Christmas music')}" title="${TR('聖誕音樂','Christmas music')}">${XM.on?'🔔':'🔕'}<span class="xmtx"> ${XM.on?TR('音樂 開','Music on'):TR('音樂 關','Music off')}</span></button>`;
