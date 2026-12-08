@@ -278,13 +278,13 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .pbp .pa{padding-left:12px;border-left:3px solid transparent}
 .pbp .pa.run{border-left-color:var(--good)}
 .pbp .pa.hr{border-left-color:var(--red);font-weight:700}
-.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
+.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
 .pbp .pa.sb{border-left-color:var(--sky);background:rgba(42,111,151,.1)}
-.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc{border-left-color:var(--dim);background:rgba(107,98,85,.1)}   /* the defense wins: one style */
+.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn{border-left-color:var(--dim);background:rgba(107,98,85,.1)}   /* the defense wins: one style */
 .pbp .pa.err{border-left-color:var(--amber);background:rgba(184,86,28,.1)}
 .pbtag{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.06em;color:var(--paper);border-radius:3px;padding:1px 7px;margin-right:8px;vertical-align:1px}
-.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag,.pa.def .pbtag,.pa.defc .pbtag{background:var(--dim)}
-.pbp .pa.def,.pbp .pa.defc{font-weight:500}.pbp .pa .who{font-weight:900;color:var(--navy)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
+.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag,.pa.def .pbtag,.pa.defc .pbtag,.pa.defn .pbtag{background:var(--dim)}
+.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn{font-weight:500}.pbp .pa .who{font-weight:900;color:var(--navy)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
 .pbp .pa.wp{border-left-color:var(--plum,#7a4a8c);background:rgba(122,74,140,.1)}
 .pbp .note{color:var(--dim);font-size:14px;padding-left:12px}
 .pbp .sc{font-family:var(--mono);font-size:12px;color:var(--good);margin-left:6px}
@@ -1729,6 +1729,9 @@ function simGame(away,home,ctx){
     return s;
   });
   const say=(t,c,who)=>ev.push(who?{k:'pa',t,c,who}:{k:'pa',t,c});   // who: the fielder, set in bold
+  // decoration only: now and then an ordinary out by a strong glove (+6 and up; CPBL +4, where few reach +6) is told as a nice play. It takes
+  // nothing from the random stream (a hash of where the game stands), so every game plays out exactly the same
+  const nice=(ti,f,h)=>{const d=defAt(ti,f),m=S.league==='CPBL'?4:6;if(d<m)return false;const x=hashSeed(ev.length+'|'+sid(h.id)+'|'+f+'|'+R.join('-'))%1000/1000;return x<(d-m+2)/60};
   let wp={W:null,L:null,S:null}, leadInfo={team:null,pitcherW:null,pitcherL:null};
   const pbox=ti=>box[ti].pit[box[ti].pit.length-1];
   const defAt=(ti,pos)=>st[ti].field[pos]?defOf(st[ti].field[pos],pos):0;
@@ -2048,11 +2051,11 @@ function simGame(away,home,ctx){
                 if(bases[2]&&(f3||rnd()<.45)){score(bases[2],bb);bases[2]=null}
                 if(bases[1]&&!bases[2]&&(f2||rnd()<.5)){bases[2]=bases[1];bases[1]=null}
                 if(bases[0]){bases[1]=bases[0];bases[0]=null} }
-              say((rob?TR(`${who} 飛撲攔下 ${B} 的強勁滾地球，刺殺出局！`,`${who} dives to stop ${B}'s hard grounder and throws him out!`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''),rob?'def':undefined,rob?who:undefined);}
+              const nc=!rob&&nice(dt,fpos,h);say((rob?TR(`${who} 飛撲攔下 ${B} 的強勁滾地球，刺殺出局！`,`${who} dives to stop ${B}'s hard grounder and throws him out!`):nc?TR(`${who} 漂亮處理 ${B} 的強勁滾地球，刺殺出局。`,`${who} handles ${B}'s hard grounder smoothly and throws him out.`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''),rob?'def':nc?'defn':undefined,rob||nc?who:undefined);}
           } else if(otype==='f'||otype==='l'){
             const liner=otype==='l'; outs++;s.cur.outs++;pb.outs++;
             if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;sfF=true;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
-            else say(rob?TR(`${who} 狂奔接殺 ${B} 的強勁平飛球！`,`${who} races over and robs ${B} with a running catch!`):liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])),rob?'def':undefined,rob?who:undefined);
+            else{const nc=!rob&&nice(dt,fpos,h);say(rob?TR(`${who} 狂奔接殺 ${B} 的強勁平飛球！`,`${who} races over and robs ${B} with a running catch!`):(t=>nc?TR(`${who} 判斷精準，穩穩接殺 ${B} 的強勁飛球。`,`${who} reads ${B}'s drive perfectly and makes the catch.`):t)(liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`]))),rob?'def':nc?'defn':undefined,rob||nc?who:undefined)}
             if(outs<3&&bases[1]&&!bases[2]&&!liner&&rnd()<.3){bases[2]=bases[1];bases[1]=null}
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
@@ -2466,7 +2469,7 @@ function emit(){
   else if(e.k==='end'){d.className='note';d.textContent=e.t;$('#ls').innerHTML=lineTable(G.res,e)}
   else {d.className='pa'+(e.c?' '+e.c:'');d.textContent=e.t;
     if(e.who&&e.t.startsWith(e.who))d.innerHTML=`<b class="who">${esc(e.who)}</b>${esc(e.t.slice(e.who.length))}`;
-    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),def:TR('🧤 美技','🧤 WEB GEM'),defc:TR('🧤 補位','🧤 CUT OFF'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
+    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),def:TR('🧤 美技','🧤 WEB GEM'),defc:TR('🧤 補位','🧤 CUT OFF'),defn:TR('🧤 好守','🧤 NICE PLAY'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
     if(tag)d.insertAdjacentHTML('afterbegin',`<span class="pbtag">${tag}</span>`);
     if(e.bo)d.insertAdjacentHTML('afterbegin',`<span class="bo">${TR(e.bo+' 棒','#'+e.bo)}</span>`);
     if(e.sc){const s=document.createElement('span');s.className='sc';s.textContent=`${G.res.away.name} ${e.sc[0]} : ${e.sc[1]} ${G.res.home.name}`;d.appendChild(s)}}
@@ -2986,7 +2989,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='c81b174402';
+const BUILD='8fea178338';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
