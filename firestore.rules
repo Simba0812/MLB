@@ -433,7 +433,7 @@ service cloud.firestore {
       // lets a player change either, and nobody suspended can start a ranked game until it has passed.
       function notBanned() { return !('ban' in od()) || !(od().ban is timestamp) || od().ban <= request.time; }
       // forfeits: quit1..quit3 are the times of the last three (the oldest first). Three within 24 hours pause
-      // ranked play for an hour after the third.
+      // ranked games against people for an hour after the third.
       function notPaused() {
         return !('quit3' in od()) || od().quit3 - od().quit1 > duration.value(24, 'h') || request.time > od().quit3 + duration.value(1, 'h');
       }
@@ -481,7 +481,7 @@ service cloud.firestore {
         || (ch.hasOnly(['sweeps', 'swAt', 'swRoom']) && sweepCreditOK() && ints4(nd().sweeps, nd().swAt, 0, 0) && nd().swRoom is string)
         || (ch.hasOnly(['revs', 'rvAt', 'rvRoom']) && revCreditOK() && ints4(nd().revs, nd().rvAt, 0, 0) && nd().rvRoom is string)
         || (ch.hasOnly(['g7s', 'g7At', 'g7Room']) && g7CreditOK() && ints4(nd().g7s, nd().g7At, 0, 0) && nd().g7Room is string)
-        || (od().pend == '' && nd().pend == 'ai' && inSeason() && ch.hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK() && notBanned() && notPaused()
+        || (od().pend == '' && nd().pend == 'ai' && inSeason() && ch.hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK() && notBanned()
             && ints4(nd().rating, nd().games, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), nd().aiN, 0))
         || (ch.hasOnly(['rating', 'games', 'wins', 'losses', 'streak', 'season', 'hist']) && rollOK()
             && ints4(nd().rating, nd().games, nd().wins, nd().losses) && ints4(nd().get('streak', 0), nd().season, 0, 0))

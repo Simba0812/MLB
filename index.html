@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b531a6d713';
+const BUILD='6a9aa91cc2';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4017,13 +4017,13 @@ async function creditSweep(code,d,me){
 const RK_MIN_MS=10*60000,RK_VS_MAX=3;
 const vsToday=(p,opp)=>{const v=p&&p.vs;return v&&v.d===twDay()&&v.m?(v.m[opp]||0):0};
 // forfeits: the last three are kept on the record (quit1..quit3, oldest first); three within 24 hours pause ranked
-// for an hour after the third (firestore.rules). A series counts as forfeited unless it was lost on the field (a
+// against people for an hour after the third (firestore.rules); the computer stays open. A series counts as forfeited unless it was lost on the field (a
 // report without ff naming the other side) or is in dispute (my own report says I won).
 const QUIT_WIN=24*3600000,QUIT_PAUSE=3600000;
 const quitWarn=()=>quitsToday(PROF.doc)>=2?TR('你 24 小時內已經棄賽 2 次，再棄賽一次會暫停排位 1 小時。',' You have forfeited twice in 24 hours; one more pauses ranked for an hour.'):TR('24 小時內棄賽 3 次會暫停排位 1 小時。',' 3 forfeits within 24 hours pause ranked for an hour.');
 function quitPause(p){if(!p||!p.quit1||!p.quit3)return 0;const a=tsMs(p.quit1),c=tsMs(p.quit3);return c-a<=QUIT_WIN&&Date.now()<c+QUIT_PAUSE?c+QUIT_PAUSE:0}
 const quitsToday=p=>!p?0:[p.quit1,p.quit2,p.quit3].filter(t=>t&&tsMs(t)>0&&Date.now()-tsMs(t)<QUIT_WIN).length;
-const quitText=u=>{const t=new Date(u+8*3600000).toISOString().slice(11,16);return TR(`你 24 小時內棄賽 3 次，排位暫停 1 小時，台灣時間 ${t} 後可以再排。`,`You forfeited 3 ranked series within 24 hours, so ranked is paused for an hour, until ${t} (Taiwan time).`)};
+const quitText=u=>{const t=new Date(u+8*3600000).toISOString().slice(11,16);return TR(`你 24 小時內棄賽 3 次，真人排位暫停 1 小時，台灣時間 ${t} 後可以再排（電腦排位不受影響）。`,`You forfeited 3 ranked series within 24 hours, so ranked against people is paused for an hour, until ${t} (Taiwan time); the computer is still open.`)};
 function quitLost(d,me){const rp=d.rep||{},m=rp[me]||{},t=rp[1-me]||{};
   return m.w!==String(me)&&!((t.w===String(1-me)&&!t.ff)||(m.w===String(1-me)&&!m.ff))}
 // clear a pending series: against a person, a forfeit is recorded when the rules call it one (both ways are tried,
@@ -4177,7 +4177,6 @@ async function startAIRanked(){
   if(p.pend){await settlePending();p=PROF.doc}
   if(p.pend){await dropPend(p,p.pend!=='ai'&&!isFriendly(p)?{streak:0}:{});p=await loadProfile()}
   await ensureSeason();p=PROF.doc;
-  if(quitPause(p))throw new Error(quitText(quitPause(p)));
   const day=twDay(),n=(p.aiDay===day?(p.aiN||0):0)+1;
   const ad=floorLoss(p.rating,AI_RK.d);
   await profRef().update({rating:p.rating-ad,games:p.games+1,losses:p.losses+1,pend:'ai',pendAt:0,pendD:ad,pendW:AI_RK.d,aiDay:day,aiN:n});
@@ -4743,7 +4742,7 @@ let ANN=null;
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳號已扣分、停權',until:'2026-12-22 23:59',
   link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
-  body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
+  body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
