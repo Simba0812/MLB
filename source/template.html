@@ -3687,8 +3687,12 @@ function startBeat(){
 function watchOpp(d){
   if(NET.seat==null)return;const o=1-NET.seat,su=(d.setup||{})[o]||{},here=!!(d.seats||{})[o];
   if(!here){NET.opp=null;return}
-  if(!NET.opp||NET.opp.hb!==su.hb)NET.opp={hb:su.hb,seen:Date.now()};
-  NET.opp.left=!!su.left;NET.opp.leftAt=su.left?(NET.opp.leftAt||Date.now()):0;
+  // first sight (this page just opened or reloaded): an opponent whose last heartbeat is old has been gone that
+  // long already; counting from now made one gone for minutes look present for another 90 s after a reload, and
+  // leaving in that window was booked as my forfeit
+  const first=!NET.opp,now=Date.now(),hb=typeof su.hb==='number'&&su.hb<now?su.hb:now;
+  if(!NET.opp||NET.opp.hb!==su.hb)NET.opp={hb:su.hb,seen:first?hb:now};
+  NET.opp.left=!!su.left;NET.opp.leftAt=su.left?(NET.opp.leftAt||(first?hb:now)):0;
 }
 function oppGone(){
   if(!NET.on||NET.seat==null||!NET.opp)return '';
