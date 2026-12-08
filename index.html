@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='6a9aa91cc2';
+const BUILD='50be6e8125';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4079,6 +4079,9 @@ async function restampClaim(code,d,me){
   try{await NET.db.doc('rooms/'+code).update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}});return true}catch(e){return false}
 }
 async function settlePending(){
+  // read the record afresh: the series may have been settled elsewhere (another tab or device, or this page
+  // before a reload), and a stale copy would keep "settling" for ever and block matchmaking
+  try{await loadProfile()}catch(e){}
   const p=PROF.doc,a=acctUser();if(!p||!p.pend||!a)return null;
   if(p.pend==='ai')return settleAIres();
   let d=null;try{const x=await NET.db.doc('rooms/'+p.pend).get();d=x.exists?x.data():null}catch(e){return null}
@@ -4833,6 +4836,7 @@ function settleLoop(){
   if(!p||!p.pend||p.pend==='ai'||NET.on||S.screen!=='home'||PROF.live===p.pend)return;
   SETTLE_T=-1;   // a try is running (renderRankBox below must not start another)
   settlePending().then(r=>{if(r){PROF.settled=r;PROF.settling=false;SETTLE_T=null;if(S.screen==='home')renderRankBox()}
+    else if(!PROF.doc||!PROF.doc.pend){PROF.settling=false;SETTLE_T=null;if(S.screen==='home')renderRankBox()}   // nothing left to settle
     else{PROF.settling=true;SETTLE_T=setTimeout(settleLoop,20000);if(!$('#rksettle')&&S.screen==='home')renderRankBox()}}).catch(()=>{SETTLE_T=setTimeout(settleLoop,20000)});
 }
 // before a new ranked game: an earlier series this account won but that isn't written yet must not be dropped
@@ -4841,6 +4845,7 @@ const WAIT0={};
 async function winPending(){
   const p=PROF.doc,a=acctUser();if(!p||!p.pend||p.pend==='ai'||!a)return false;
   const r=await settlePending();if(r){PROF.settled=r;renderRankBox();return false}
+  if(!PROF.doc||!PROF.doc.pend){PROF.settling=false;renderRankBox();return false}   // already settled elsewhere
   let conflict=false;
   try{const x=await NET.db.doc('rooms/'+PROF.doc.pend).get();if(!x.exists)return false;const d=x.data(),st=d.seats||{},me=st[0]===a.uid?0:st[1]===a.uid?1:null;
     const mine=me!=null&&(d.rep||{})[me];if(!mine||mine.w!==String(me))return false;   // a loss (or nothing decided): fine to drop
