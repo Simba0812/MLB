@@ -73,9 +73,11 @@ h3{margin:0;font-size:16px;font-weight:700}
 .xmhat svg{width:100%;height:100%;display:block}
 .wrap.xmas h1 small{clip-path:polygon(0 0,100% 0,calc(100% - 11px) 50%,100% 100%,0 100%,11px 50%);padding:3px 24px}
 .xmbtn{vertical-align:middle}
+@media (max-width:760px){.xmbtn .xmtx{display:none}.wrap.xmas .xmbtn{position:absolute;top:0;right:60px;padding:4px 8px;min-height:0}}
+@media (max-width:379px){.wrap.xmas .xmbtn{top:auto;bottom:14px;right:auto;left:0}}
 .xmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-8px 0 0}
 .wrap.xmas .tickets>.ticket:first-child{overflow:visible;position:relative}
-.wrap.xmas .tickets>.ticket:first-child::after{content:"";position:absolute;right:-14px;top:-18px;width:66px;height:60px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 100'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23a8740e'/%3E%3Cstop offset='.35' stop-color='%23ffe08a'/%3E%3Cstop offset='.7' stop-color='%23e8ae25'/%3E%3Cstop offset='1' stop-color='%2393640b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(50 24) rotate(195)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%232b7a3d' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(50 26) rotate(150)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%233a944c' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(60 24) rotate(-15)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%232b7a3d' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(60 26) rotate(30)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%233a944c' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(55 26)'%3E%3Ccircle cx='0' cy='58' r='6.5' fill='%237a5408'/%3E%3Cpath d='M0 0 C-17 0 -21 19 -21 36 L-29 50 L29 50 L21 36 C21 19 17 0 0 0Z' fill='url(%23g2)' stroke='%238a600c' stroke-width='1.4'/%3E%3Crect x='-30' y='48' width='60' height='7' rx='3.5' fill='%23d9a01c' stroke='%238a600c'/%3E%3Cpath d='M-10 10 C-13 20 -13 30 -13 38' stroke='%23fff6c8' stroke-width='3' fill='none' stroke-linecap='round' opacity='.75'/%3E%3C/g%3E%3Cpath d='M55 24 L44 48 L50 48 L55 32 L60 48 L66 48Z' fill='%23a51f25'/%3E%3Cellipse cx='42' cy='17' rx='14' ry='8' fill='%23d0312b' transform='rotate(-18 42 17)'/%3E%3Cellipse cx='68' cy='17' rx='14' ry='8' fill='%23d0312b' transform='rotate(18 68 17)'/%3E%3Cellipse cx='42' cy='17' rx='6' ry='3' fill='%238e1a20' transform='rotate(-18 42 17)'/%3E%3Cellipse cx='68' cy='17' rx='6' ry='3' fill='%238e1a20' transform='rotate(18 68 17)'/%3E%3Ccircle cx='55' cy='20' r='6.5' fill='%23e0463a' stroke='%238e1a20'/%3E%3Ccircle cx='34' cy='30' r='4' fill='%23d8352a'/%3E%3Ccircle cx='77' cy='30' r='4' fill='%23d8352a'/%3E%3Ccircle cx='80' cy='24' r='3.6' fill='%23e0463a'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:2;transform:rotate(12deg)}
+.wrap.xmas .tickets>.ticket:first-child::after{content:"";position:absolute;right:-8px;top:-18px;width:66px;height:60px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 100'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23a8740e'/%3E%3Cstop offset='.35' stop-color='%23ffe08a'/%3E%3Cstop offset='.7' stop-color='%23e8ae25'/%3E%3Cstop offset='1' stop-color='%2393640b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(50 24) rotate(195)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%232b7a3d' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(50 26) rotate(150)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%233a944c' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(60 24) rotate(-15)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%232b7a3d' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(60 26) rotate(30)'%3E%3Cpath d='M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z' fill='%233a944c' stroke='%231a4d27' stroke-width='.8'/%3E%3Cpath d='M2 0 L30 -1' stroke='%231a4d27' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(55 26)'%3E%3Ccircle cx='0' cy='58' r='6.5' fill='%237a5408'/%3E%3Cpath d='M0 0 C-17 0 -21 19 -21 36 L-29 50 L29 50 L21 36 C21 19 17 0 0 0Z' fill='url(%23g2)' stroke='%238a600c' stroke-width='1.4'/%3E%3Crect x='-30' y='48' width='60' height='7' rx='3.5' fill='%23d9a01c' stroke='%238a600c'/%3E%3Cpath d='M-10 10 C-13 20 -13 30 -13 38' stroke='%23fff6c8' stroke-width='3' fill='none' stroke-linecap='round' opacity='.75'/%3E%3C/g%3E%3Cpath d='M55 24 L44 48 L50 48 L55 32 L60 48 L66 48Z' fill='%23a51f25'/%3E%3Cellipse cx='42' cy='17' rx='14' ry='8' fill='%23d0312b' transform='rotate(-18 42 17)'/%3E%3Cellipse cx='68' cy='17' rx='14' ry='8' fill='%23d0312b' transform='rotate(18 68 17)'/%3E%3Cellipse cx='42' cy='17' rx='6' ry='3' fill='%238e1a20' transform='rotate(-18 42 17)'/%3E%3Cellipse cx='68' cy='17' rx='6' ry='3' fill='%238e1a20' transform='rotate(18 68 17)'/%3E%3Ccircle cx='55' cy='20' r='6.5' fill='%23e0463a' stroke='%238e1a20'/%3E%3Ccircle cx='34' cy='30' r='4' fill='%23d8352a'/%3E%3Ccircle cx='77' cy='30' r='4' fill='%23d8352a'/%3E%3Ccircle cx='80' cy='24' r='3.6' fill='%23e0463a'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:2;transform:rotate(12deg)}
 .wrap.xmas .tickets>.ticket:first-child button.solid{position:relative}
 .wrap.xmas .tickets>.ticket:first-child button.solid::after{content:"";position:absolute;right:-20px;top:-19px;width:44px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 64'%3E%3Cdefs%3E%3ClinearGradient id='hr' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e8453a'/%3E%3Cstop offset='1' stop-color='%23a81f22'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M10 44 C16 20 34 4 58 6 C70 7 77 15 75 30 C70 22 63 19 56 21 C45 25 38 34 36 46Z' fill='url(%23hr)'/%3E%3Ccircle cx='74' cy='32' r='8' fill='%23fff'/%3E%3Ccircle cx='72' cy='30' r='3' fill='%23eef2f6'/%3E%3Crect x='2' y='40' width='50' height='16' rx='8' fill='%23fff' stroke='%23dfe4ea' stroke-width='1.2'/%3E%3Ccircle cx='10' cy='46' r='3' fill='%23eef2f6'/%3E%3Ccircle cx='24' cy='50' r='3' fill='%23eef2f6'/%3E%3Ccircle cx='40' cy='46' r='3' fill='%23eef2f6'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(16deg);pointer-events:none}
 .xmscene{position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:-1}
@@ -211,11 +213,11 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .emobub .big{font-size:26px;vertical-align:middle}
 @keyframes emoin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes emoout{to{opacity:0;transform:translate(-50%,-10px)}}
-#pvwrap,#afkwrap,#gonewrap{position:fixed;inset:0;z-index:50;background:rgba(29,42,58,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-#afkwrap,#gonewrap{z-index:60}   /* the "you or your opponent stopped" boxes go over anything else that is open */
+#pvwrap,#afkwrap,#gonewrap,#vswarn{position:fixed;inset:0;z-index:50;background:rgba(29,42,58,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#afkwrap,#gonewrap,#vswarn{z-index:60}   /* the "you or your opponent stopped" boxes go over anything else that is open */
 /* phones: 100vh is taller than what Safari shows (its bars), so the card ran off both ends; dvh is the visible height */
-#pvwrap .card,#afkwrap .card,#gonewrap .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
+#pvwrap .card,#afkwrap .card,#gonewrap .card,#vswarn .card{width:min(520px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#pvwrap .card>*,#afkwrap .card>*,#gonewrap .card>*,#vswarn .card>*{flex-shrink:0}   /* a scrolling card must not squash its rows (the sign-in tabs were cut in half) */
 #pvwrap .card.lbcard{width:min(460px,100%)}
 #pvwrap .card.dexcard{width:min(760px,100%);gap:10px}
 .dexbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dexbar[hidden]{display:none}
@@ -891,14 +893,14 @@ const legSeg=cf=>(LEGENDS[S.league]||[]).length?`<div class="row" style="margin-
 const modeSeg=()=>`<div class="seg" role="group" aria-label="${TR('賽制','Format')}">${Object.entries(MODEZH).map(([k,l])=>`<button data-m="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div>`;
 const leagueSeg=dis=>`<div class="seg" role="group" aria-label="${TR('聯盟','League')}">${[['MLB',TR('美國職棒大聯盟','MLB')],['CPBL',TR('中華職棒','CPBL')]].map(([k,l])=>`<button data-lg="${k}" aria-pressed="${S.league===k}" ${dis||!POOLS[k].length?'disabled':''}>${l}</button>`).join('')}</div>`;
 const LOGO=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="12" fill="#c42f26"/><circle cx="32" cy="33" r="21" fill="#fffcf4"/><path d="M17.5 17.5 Q26 33 17.5 48.5 M46.5 17.5 Q38 33 46.5 48.5" fill="none" stroke="#c42f26" stroke-width="2.4" stroke-linecap="round"/><path d="M10 25 Q32 21 54 25 L54 35 Q32 31 10 35 Z" fill="#1d3557"/><path d="M52 27 Q57 22 60 18 M52 32 Q57 34 60 38" stroke="#1d3557" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>`;
-function header(){return `<header class="top"><h1><span class="brand">${S.screen==='home'&&XMAS()?`<span class="xmhat" aria-hidden="true">${XM_HAT}</span>`:''}${LOGO}<span>${TR('大聯盟盲標對決','MLB Blind Auction')}</span></span><small>${TR('2026 球季真實數據 · 雙人競標 · 模擬對戰','Real 2026 stats · head-to-head auction · simulated games')}</small></h1>
-${S.screen==='home'&&XMAS()?xmDeco():''}<div class="hdr-r">${srcLine()}<button class="ghost mini" id="langbtn" lang="${TR('en','zh-Hant')}">${TR('English','中文')}</button></div></header>${lobbyBar()}<div class="netbar" id="netbar" ${NET.on?'':'hidden'}>${netBadge()}</div>`}
+function header(){return `<header class="top"><h1><span class="brand">${xmHere()?`<span class="xmhat" aria-hidden="true">${XM_HAT}</span>`:''}${LOGO}<span>${TR('大聯盟盲標對決','MLB Blind Auction')}</span></span><small>${TR('2026 球季真實數據 · 雙人競標 · 模擬對戰','Real 2026 stats · head-to-head auction · simulated games')}</small></h1>
+${xmHere()?xmDeco():''}<div class="hdr-r">${srcLine()}${xmHere()?xmBtn():''}<button class="ghost mini" id="langbtn" lang="${TR('en','zh-Hant')}">${TR('English','中文')}</button></div></header>${lobbyBar()}<div class="netbar" id="netbar" ${NET.on?'':'hidden'}>${netBadge()}</div>`}
 
 /* ---------- back to lobby ---------- */
 function lobbyBar(){
   if(!['setup','draft','trade','pregame','pick','game','stuck'].includes(S.screen)||(NET.on&&NET.seat==null)) return '';
   return `<div class="lobbybar" id="lobbybar"><button class="ghost" id="tolobby">← ${TR('返回大廳','Back to lobby')}</button>
-    <span id="lobbyask" hidden><span>${rankedLive()?TR('離開這場排位會算你棄賽（輸一場），對手獲勝。','Leaving counts as a forfeit (a loss); your opponent wins.'):NET.on?TR('確定要放棄這次選秀？雙方都會回到房間，陣容會清空。','Abandon this draft? Both players go back to the room and rosters are cleared.'):TR('確定要放棄這次選秀？目前的陣容會清空。','Abandon this draft? Your rosters will be cleared.')}</span>
+    <span id="lobbyask" hidden><span>${rankedLive()?TR('離開這場排位會算你棄賽（輸一場），對手獲勝。','Leaving counts as a forfeit (a loss); your opponent wins.')+quitWarn():NET.on?TR('確定要放棄這次選秀？雙方都會回到房間，陣容會清空。','Abandon this draft? Both players go back to the room and rosters are cleared.'):TR('確定要放棄這次選秀？目前的陣容會清空。','Abandon this draft? Your rosters will be cleared.')}</span>
     <button class="solid" id="lobbyyes">${TR('確定返回','Yes, go back')}</button><button class="ghost" id="lobbyno">${TR('繼續玩','Keep playing')}</button></span></div>`;
 }
 function setLang(v){
@@ -3023,7 +3025,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='c0a1b18467';
+const BUILD='6a9aa91cc2';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3450,8 +3452,10 @@ function setEmoMute(v){try{localStorage.setItem('mlbEmoMute',v?'1':'0')}catch(e)
   const b=$('#emobtn');if(b)b.classList.toggle('muted',v);if(v)document.querySelectorAll('.emobub.them').forEach(x=>x.remove())}
 const loneEmo=t=>/^\p{Extended_Pictographic}$/u.test(t);
 const emoText=k=>{const t=k<EMOS.length?EMOS[k]:PHRASES()[k-EMOS.length]||'';return loneEmo(t)?`<span class="big">${t}</span>`:esc(t)};
+// a matchmaking room before the draft (the Ready step): no reactions or phrases either way
+const emoQuiet=d=>!!(d&&(d.cfg||{}).rnd&&!d.state);
 function emoUI(){
-  const on=NET.on&&NET.seat!=null&&!!(NET.doc&&(NET.doc.seats||{})[1-NET.seat]);
+  const on=NET.on&&NET.seat!=null&&!!(NET.doc&&(NET.doc.seats||{})[1-NET.seat])&&!emoQuiet(NET.doc);
   let b=$('#emobtn');
   if(!on){if(b)b.remove();const p=$('#emopal');if(p)p.remove();return}
   if(b)return;
@@ -3464,14 +3468,14 @@ function emoUI(){
       const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
-  if(!NET.on||NET.seat==null||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
+  if(!NET.on||NET.seat==null||emoQuiet(NET.doc)||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
   NET.emoLast=Date.now();const seat=NET.seat,n=Date.now();
   dbWrite(()=>NET.ref.update({emo:{[seat]:{k,n}}}));showEmo(seat,k);
 }
 function watchEmo(d){
   if(NET.seat==null)return;const o=1-NET.seat,e=(d.emo||{})[o];
   if(NET.emoSeen===undefined){NET.emoSeen=e?e.n:null;return}   // an old message from before this page opened stays quiet
-  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted())showEmo(o,e.k)}
+  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted()&&!emoQuiet(d))showEmo(o,e.k)}
 }
 function showEmo(seat,k){
   // ranked, before the draft: the opponent is still anonymous, so no name here either
@@ -3579,7 +3583,7 @@ const rankedLive=()=>(isRanked()||isCup())&&NET.seat!=null&&S.screen!=='room'&&!
 // what leaving a live ranked or cup series means now: with the opponent already gone it is a claim, not a forfeit
 function leaveText(){
   return oppGone()?TR('對手已經離線，現在離開不算你棄賽：系統會在對手離線滿 2 分鐘後把勝場算給你（你不在也會算）。','Your opponent is gone, so leaving is not a forfeit: the win is yours once they have been gone 2 minutes (even if you are not here).')
-    :isCup()?TR('離開這場盃賽會算你棄賽，對手晉級。','Leaving this cup series counts as a forfeit; your opponent goes through.'):TR('離開這場排位會算你棄賽（輸一場），對手獲勝。','Leaving counts as a forfeit (a loss); your opponent wins.');
+    :isCup()?TR('離開這場盃賽會算你棄賽，對手晉級。','Leaving this cup series counts as a forfeit; your opponent goes through.'):TR('離開這場排位會算你棄賽（輸一場），對手獲勝。','Leaving counts as a forfeit (a loss); your opponent wins.')+quitWarn();
 }
 async function leaveLive(){
   if(!oppGone())return forfeitCore();
@@ -3593,7 +3597,7 @@ async function leaveLive(){
 async function quitRanked(){
   if(oppGone()){if(!confirm(leaveText()+TR(' 確定要離開嗎？',' Leave now?')))return;
     await leaveLive();clearDecTimers();clearTimeout(timer);detachRoom();S.screen='home';render();window.scrollTo(0,0);return}
-  if(!confirm(isCup()?TR('離開這場盃賽會算你棄賽，對手晉級。確定要離開嗎？','Leaving this cup series counts as a forfeit; your opponent goes through. Leave anyway?'):TR('離開這場排位會算你棄賽（輸一場），對手獲勝。確定要離開嗎？','Leaving this ranked series counts as a forfeit (a loss) and your opponent wins. Leave anyway?')))return;
+  if(!confirm(isCup()?TR('離開這場盃賽會算你棄賽，對手晉級。確定要離開嗎？','Leaving this cup series counts as a forfeit; your opponent goes through. Leave anyway?'):TR('離開這場排位會算你棄賽（輸一場），對手獲勝。','Leaving this ranked series counts as a forfeit (a loss) and your opponent wins.')+quitWarn()+TR('確定要離開嗎？',' Leave anyway?')))return;
   await forfeitCore();clearDecTimers();clearTimeout(timer);detachRoom();S.screen='home';render();window.scrollTo(0,0);
 }
 async function forfeitCore(){
@@ -3773,6 +3777,7 @@ const PROF={doc:null,loaded:false};
 const twNow=()=>new Date(Date.now()+8*3600000);
 // Christmas look on the home page, 12/1-12/26 Taiwan time; display only (no rnd(), nothing stored)
 const XMAS=()=>{const d=twNow();return d.getUTCMonth()===11&&d.getUTCDate()<=26};
+const xmHere=()=>XMAS()&&(S.screen==='home'||S.screen==='room');   // the home page and the room / matchmaking screen
 const XM_BELL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 100"><defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#a8740e"/><stop offset=".35" stop-color="#ffe08a"/><stop offset=".7" stop-color="#e8ae25"/><stop offset="1" stop-color="#93640b"/></linearGradient></defs><g transform="translate(50 24) rotate(195)"><path d="M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z" fill="#2b7a3d" stroke="#1a4d27" stroke-width=".8"/><path d="M2 0 L30 -1" stroke="#1a4d27" stroke-width=".8"/></g><g transform="translate(50 26) rotate(150)"><path d="M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z" fill="#3a944c" stroke="#1a4d27" stroke-width=".8"/><path d="M2 0 L30 -1" stroke="#1a4d27" stroke-width=".8"/></g><g transform="translate(60 24) rotate(-15)"><path d="M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z" fill="#2b7a3d" stroke="#1a4d27" stroke-width=".8"/><path d="M2 0 L30 -1" stroke="#1a4d27" stroke-width=".8"/></g><g transform="translate(60 26) rotate(30)"><path d="M0 0 Q6 -9 14 -6 Q16 -11 22 -8 Q26 -12 32 -6 Q27 0 33 4 Q25 6 22 10 Q16 6 12 10 Q6 7 0 0Z" fill="#3a944c" stroke="#1a4d27" stroke-width=".8"/><path d="M2 0 L30 -1" stroke="#1a4d27" stroke-width=".8"/></g><g transform="translate(55 26)"><circle cx="0" cy="58" r="6.5" fill="#7a5408"/><path d="M0 0 C-17 0 -21 19 -21 36 L-29 50 L29 50 L21 36 C21 19 17 0 0 0Z" fill="url(#g1)" stroke="#8a600c" stroke-width="1.4"/><rect x="-30" y="48" width="60" height="7" rx="3.5" fill="#d9a01c" stroke="#8a600c"/><path d="M-10 10 C-13 20 -13 30 -13 38" stroke="#fff6c8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".75"/></g><path d="M55 24 L44 48 L50 48 L55 32 L60 48 L66 48Z" fill="#a51f25"/><ellipse cx="42" cy="17" rx="14" ry="8" fill="#d0312b" transform="rotate(-18 42 17)"/><ellipse cx="68" cy="17" rx="14" ry="8" fill="#d0312b" transform="rotate(18 68 17)"/><ellipse cx="42" cy="17" rx="6" ry="3" fill="#8e1a20" transform="rotate(-18 42 17)"/><ellipse cx="68" cy="17" rx="6" ry="3" fill="#8e1a20" transform="rotate(18 68 17)"/><circle cx="55" cy="20" r="6.5" fill="#e0463a" stroke="#8e1a20"/><circle cx="34" cy="30" r="4" fill="#d8352a"/><circle cx="77" cy="30" r="4" fill="#d8352a"/><circle cx="80" cy="24" r="3.6" fill="#e0463a"/></svg>`;
 const XM_HAT=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 64"><defs><linearGradient id="hr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8453a"/><stop offset="1" stop-color="#a81f22"/></linearGradient></defs><path d="M10 44 C16 20 34 4 58 6 C70 7 77 15 75 30 C70 22 63 19 56 21 C45 25 38 34 36 46Z" fill="url(#hr)"/><circle cx="74" cy="32" r="8" fill="#fff"/><circle cx="72" cy="30" r="3" fill="#eef2f6"/><rect x="2" y="40" width="50" height="16" rx="8" fill="#fff" stroke="#dfe4ea" stroke-width="1.2"/><circle cx="10" cy="46" r="3" fill="#eef2f6"/><circle cx="24" cy="50" r="3" fill="#eef2f6"/><circle cx="40" cy="46" r="3" fill="#eef2f6"/></svg>`;
 const XM_TREE=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 96"><rect x="26" y="78" width="8" height="14" fill="#6b4422"/><path d="M30 40 L6 80 L54 80Z" fill="#1d5a32"/><path d="M30 24 L10 60 L50 60Z" fill="#246a3a"/><path d="M30 8 L14 42 L46 42Z" fill="#2c7a44"/><path d="M6 80 Q18 74 30 79 Q42 74 54 80" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M10 60 Q20 55 30 59 Q40 55 50 60" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M14 42 Q22 38 30 41 Q38 38 46 42" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="22" cy="70" r="2.6" fill="#e0463a"/><circle cx="38" cy="52" r="2.4" fill="#f2b632"/><circle cx="26" cy="34" r="2.2" fill="#e0463a"/><circle cx="40" cy="72" r="2.4" fill="#5fb4ff"/><path d="M30 1 L32.4 6.4 L38 6.8 L33.7 10.4 L35 16 L30 13 L25 16 L26.3 10.4 L22 6.8 L27.6 6.4Z" fill="#f7c948" stroke="#c99418" stroke-width=".8"/></svg>`,XM_GIFT1=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 50"><rect x="4" y="18" width="46" height="30" rx="2" fill="#c8342b"/><rect x="2" y="13" width="50" height="9" rx="2" fill="#c8342b" stroke="rgba(0,0,0,.15)"/><rect x="23" y="13" width="8" height="35" fill="#f2c14a"/><ellipse cx="19" cy="9" rx="9" ry="5.5" fill="#f2c14a" transform="rotate(-25 19 9)"/><ellipse cx="35" cy="9" rx="9" ry="5.5" fill="#f2c14a" transform="rotate(25 35 9)"/><circle cx="27" cy="12" r="4" fill="#f2c14a" stroke="rgba(0,0,0,.2)"/></svg>`,XM_GIFT2=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 50"><rect x="4" y="18" width="46" height="30" rx="2" fill="#2a7a45"/><rect x="2" y="13" width="50" height="9" rx="2" fill="#2a7a45" stroke="rgba(0,0,0,.15)"/><rect x="23" y="13" width="8" height="35" fill="#d8352a"/><ellipse cx="19" cy="9" rx="9" ry="5.5" fill="#d8352a" transform="rotate(-25 19 9)"/><ellipse cx="35" cy="9" rx="9" ry="5.5" fill="#d8352a" transform="rotate(25 35 9)"/><circle cx="27" cy="12" r="4" fill="#d8352a" stroke="rgba(0,0,0,.2)"/></svg>`;
@@ -3956,16 +3961,24 @@ async function rankStart(){
   try{
     const d=NET.doc,me=NET.seat,code=NET.code,at=d.created;let p=await loadProfile();
     if(!p){NET.rk={state:'err'};return}
-    if(p.pend===code&&p.pendAt===at){NET.rk={state:'on',d:p.pendD,before:p.rating+p.pendD};return}   // a reload: already booked
+    if(p.pend===code&&p.pendAt===at){NET.rk={state:'on',d:p.pendD,before:p.rating+p.pendD,fr:isFriendly(p)};return}   // a reload: already booked
     if(p.pend){await settlePending();p=PROF.doc}
-    if(p.pend){await profRef().update({pend:'',pendAt:0,pendD:0,pendW:0,...(p.pend!=='ai'?{streak:0}:{})});p=await loadProfile()}
+    if(p.pend){await dropPend(p,p.pend!=='ai'&&!isFriendly(p)?{streak:0}:{});p=await loadProfile()}
     await ensureSeason();p=PROF.doc;
+    if(quitPause(p)){NET.rk={state:'err',msg:quitText(quitPause(p))};return}
     // the opponent's rating before this game, the way firestore.rules works it out
     const op=(await NET.db.doc('players/'+(d.seats||{})[1-me]).get()).data();
     if(!op){NET.rk={state:'err',msg:TR('找不到對手的排位紀錄。','The opponent has no ranked record.')};return}
     const opp=op.pend===code&&op.pendAt===at?op.rating+op.pendD:op.rating,[dd,dw]=rankStakes(p.rating,opp);
-    await profRef().update({rating:p.rating-dd,games:p.games+1,losses:p.losses+1,pend:code,pendAt:at,pendD:dd,pendW:dw});
-    NET.rk={state:'on',d:dd,before:p.rating};await loadProfile();
+    const bk={rating:p.rating-dd,games:p.games+1,losses:p.losses+1,pend:code,pendAt:at,pendD:dd,pendW:dw};
+    // a friendly once either of us has beaten the other 3 times today: nothing booked (the server's day decides,
+    // so the other kind is tried if this one is refused)
+    const ou=(d.seats||{})[1-me],uid=acctUser().uid,fb={pend:code,pendAt:at,pendD:0,pendW:0};
+    const fr0=vsToday(p,ou)>=RK_VS_MAX||vsToday(op,uid)>=RK_VS_MAX;
+    const tries=[...(fr0?[[fb,1],[bk,0]]:[[bk,0],[fb,1]]).map(([w,f])=>[{...w,pendT:NET.now()},f]),[bk,0]];
+    let fr=0;
+    for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i][0]);fr=tries[i][1];break}catch(e){if(i===tries.length-1)throw e}}
+    NET.rk={state:'on',d:fr?0:dd,before:p.rating,fr:!!fr};await loadProfile();
   }catch(e){NET.rk={state:'err',msg:String(e&&e.message||e)}}
   updateNetBadge();
 }
@@ -3996,21 +4009,63 @@ async function creditSweep(code,d,me){
   if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
+// A win adds its points only when the series ran at least 10 minutes from the start of the draft, and only for the
+// first 3 wins over the same opponent in a day (Taiwan time); otherwise the booked loss is given back and nothing
+// more (no points, the streak stays). firestore.rules decides with the server's clock: when it says no, the plain
+// version goes in. Returns {bonus, why}: why is 'quick' or 'cap' when the win added nothing.
+const RK_MIN_MS=10*60000,RK_VS_MAX=3;
+const vsToday=(p,opp)=>{const v=p&&p.vs;return v&&v.d===twDay()&&v.m?(v.m[opp]||0):0};
+// forfeits: the last three are kept on the record (quit1..quit3, oldest first); three within 24 hours pause ranked
+// against people for an hour after the third (firestore.rules); the computer stays open. A series counts as forfeited unless it was lost on the field (a
+// report without ff naming the other side) or is in dispute (my own report says I won).
+const QUIT_WIN=24*3600000,QUIT_PAUSE=3600000;
+const quitWarn=()=>quitsToday(PROF.doc)>=2?TR('你 24 小時內已經棄賽 2 次，再棄賽一次會暫停排位 1 小時。',' You have forfeited twice in 24 hours; one more pauses ranked for an hour.'):TR('24 小時內棄賽 3 次會暫停排位 1 小時。',' 3 forfeits within 24 hours pause ranked for an hour.');
+function quitPause(p){if(!p||!p.quit1||!p.quit3)return 0;const a=tsMs(p.quit1),c=tsMs(p.quit3);return c-a<=QUIT_WIN&&Date.now()<c+QUIT_PAUSE?c+QUIT_PAUSE:0}
+const quitsToday=p=>!p?0:[p.quit1,p.quit2,p.quit3].filter(t=>t&&tsMs(t)>0&&Date.now()-tsMs(t)<QUIT_WIN).length;
+const quitText=u=>{const t=new Date(u+8*3600000).toISOString().slice(11,16);return TR(`你 24 小時內棄賽 3 次，真人排位暫停 1 小時，台灣時間 ${t} 後可以再排（電腦排位不受影響）。`,`You forfeited 3 ranked series within 24 hours, so ranked against people is paused for an hour, until ${t} (Taiwan time); the computer is still open.`)};
+function quitLost(d,me){const rp=d.rep||{},m=rp[me]||{},t=rp[1-me]||{};
+  return m.w!==String(me)&&!((t.w===String(1-me)&&!t.ff)||(m.w===String(1-me)&&!m.ff))}
+// clear a pending series: against a person, a forfeit is recorded when the rules call it one (both ways are tried,
+// the rules take only the right one; before they count forfeits, only the plain one)
+async function dropPend(p,extra){
+  const base={pend:'',pendAt:0,pendD:0,pendW:0,...extra};
+  if(p.pend==='ai')return profRef().update(base);
+  let d=null;try{if(NET.doc&&NET.code===p.pend)d=NET.doc;else{const x=await NET.db.doc('rooms/'+p.pend).get();d=x.exists?x.data():null}}catch(e){}
+  const uid=acctUser().uid,st=(d&&d.seats)||{},me=st[0]===uid?0:st[1]===uid?1:null;
+  const q=!!d&&me!=null&&d.created===p.pendAt&&quitLost(d,me);
+  const rot={...base,quit1:p.quit2||new Date(0),quit2:p.quit3||new Date(0),quit3:NET.now()};
+  const tries=q?[rot,base]:[base,rot];
+  for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i]);return}catch(e){if(i===tries.length-1)throw e}}
+}
+// a booked friendly: once either player has beaten the other 3 times today, nothing is at stake (firestore.rules)
+const isFriendly=p=>!!(p&&p.pend&&p.pend!=='ai'&&p.pendD===0&&p.pendW===0);
+const tsMs=t=>t?(t.toMillis?t.toMillis():typeof t==='number'?t:0):0;
 async function applyRanked(p,won){
   const bonus=streakBonus(p.streak);
   const gain=p.pendW!=null?p.pendW:ELO_K-p.pendD;
-  if(won){const w={rating:p.rating+p.pendD+gain+bonus,wins:p.wins+1,losses:p.losses-1,pend:'',pendAt:0,pendD:0,pendW:0,streak:(p.streak||0)+1};
-    // the best-streak and sweep fields need the newer firestore.rules: where the site still runs older ones, the
-    // win goes in without them
-    // a win at my home park for the room's league counts toward that park's titles (needs the newest rules too)
-    // the win counts for the park I played this series at (my home park unless I picked another in the room)
-    let pw=null;try{let rd=null;if(NET.doc&&NET.code===p.pend&&NET.doc.cfg)rd=NET.doc;else{const x=await NET.db.doc('rooms/'+p.pend).get();rd=x.exists?x.data():null}
-      const lg=((rd&&rd.cfg)||{}).league||'MLB',st=(rd&&rd.seats)||{},me=st[0]===acctUser().uid?0:st[1]===acctUser().uid?1:null;
-      const h=me!=null?(((rd.setup||{})[me]||{}).park):null;if(homeOK(lg,h)){const k=pkKey(lg,h);pw={...(p.pw||{}),[k]:((p.pw||{})[k]||0)+1}}}catch(e){}
-    const best=Math.max(p.best||0,(p.streak||0)+1),tries=[...(pw?[{...w,best,pw}]:[]),{...w,best},w];
-    for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i]);break}catch(e){if(i===tries.length-1)throw e}}}
-  else await profRef().update({pend:'',pendAt:0,pendD:0,pendW:0,streak:0});
-  return bonus;
+  const fr=isFriendly(p);
+  if(!won){await dropPend(p,fr?{}:{streak:0});return {bonus:0,why:fr?'friendly':null}}
+  let rd=null;try{if(NET.doc&&NET.code===p.pend&&NET.doc.cfg)rd=NET.doc;else{const x=await NET.db.doc('rooms/'+p.pend).get();rd=x.exists?x.data():null}}catch(e){}
+  const st=(rd&&rd.seats)||{},uid=acctUser().uid,me=st[0]===uid?0:st[1]===uid?1:null,opp=me!=null?st[1-me]:'';
+  // a win at my home park for the room's league counts toward that park's titles (the park I played this series at)
+  let pw=null;try{const lg=((rd&&rd.cfg)||{}).league||'MLB',h=me!=null?(((rd.setup||{})[me]||{}).park):null;
+    if(homeOK(lg,h)){const k=pkKey(lg,h);pw={...(p.pw||{}),[k]:((p.pw||{})[k]||0)+1}}}catch(e){}
+  const quick=!!p.pendT&&Date.now()-tsMs(p.pendT)<RK_MIN_MS;
+  const base={wins:p.wins+(fr?0:1),losses:p.losses-(fr?0:1),pend:'',pendAt:0,pendD:0,pendW:0};
+  const full={...base,rating:p.rating+p.pendD+gain+bonus,streak:(p.streak||0)+1},best=Math.max(p.best||0,(p.streak||0)+1);
+  const none={...base,rating:p.rating+p.pendD};
+  // the server's day decides (firestore.rules): this phone's clock may be off across midnight, so the days on
+  // either side are tried after it
+  const tries=[];
+  if(opp)for(const day of [twDay(),twDay()+1,twDay()-1]){
+    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,vs={d:day,m:{...m0,[opp]:n0+1}},cap=n0>=RK_VS_MAX;
+    const why=fr?'friendly':cap?'cap':'quick';
+    if(!quick&&!cap&&!fr)tries.push(...(pw?[[{...full,best,pw,vs},null]]:[]),[{...full,best,vs},null]);
+    tries.push(...(pw&&!fr?[[{...none,pw,vs},why]]:[]),[{...none,vs},why]);
+  }
+  // where the site still runs the older rules (no vs / pendT), the win goes in the old way
+  if(!fr)tries.push(...(pw?[[{...full,best,pw},null]]:[]),[{...full,best},null],[full,null]);
+  for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i][0]);const why=tries[i][1];return {bonus:why?0:bonus,why}}catch(e){if(i===tries.length-1)throw e}}
 }
 // a ranked series still pending on my record (I left before it was settled): read its room and settle it now.
 // A win counts when both reports agree, or when the opponent left without reporting (firestore.rules checks).
@@ -4028,7 +4083,7 @@ async function settlePending(){
   let d=null;try{const x=await NET.db.doc('rooms/'+p.pend).get();d=x.exists?x.data():null}catch(e){return null}
   // a series that can no longer be won from here ends as the loss booked when it started (nothing else changes,
   // the "being settled" note goes away)
-  const lost=async()=>{try{await applyRanked(p,false);await loadProfile();return {won:false,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:0}}catch(e){return null}};
+  const lost=async()=>{try{const r=await applyRanked(p,false);await loadProfile();return {won:false,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:0,why:r.why}}catch(e){return null}};
   if(!d||d.created!==p.pendAt)return lost();   // the room is gone (or its code went to a new room)
   const st=d.seats||{},me=st[0]===a.uid?0:st[1]===a.uid?1:null;if(me==null)return lost();
   const rp=d.rep||{},theirs=rp[1-me]&&rp[1-me].w;let mine=rp[me]&&rp[me].w;
@@ -4061,7 +4116,7 @@ async function settlePending(){
     let tp='';try{const x=await NET.db.doc('players/'+st[1-me]).get();tp=x.exists?(x.data().pend||''):''}catch(e){return null}
     if(tp!==p.pend){try{await applyRanked(p,false);await loadProfile();return {won:false,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:0}}catch(e){return null}}
   }
-  try{const before=p.rating+(won?0:p.pendD),bonus=await applyRanked(p,won);if(won)creditSweep(p.pend,d,me);await loadProfile();return {won,before:p.rating+p.pendD,after:PROF.doc.rating,bonus}}
+  try{const r=await applyRanked(p,won);if(won)creditSweep(p.pend,d,me);await loadProfile();return {won,before:p.rating+p.pendD,after:PROF.doc.rating,bonus:r.bonus,why:r.why}}
   catch(e){return null}
 }
 // a stamped forfeit claim stands when the other player had left or been silent 2 minutes at that moment
@@ -4106,8 +4161,8 @@ async function rankCheck(){
     if(rp[me].ff&&rp[me].w===String(me)&&await restampClaim(NET.code,NET.doc,me)){const x=await NET.ref.get();if(x.exists)NET.doc={...NET.doc,...x.data()}}
     const p=await loadProfile(),won=rp[me].w===String(me);
     if(!p||p.pend!==NET.code)return;
-    const bonus=await applyRanked(p,won);
-    await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?bonus:0,streak:PROF.doc.streak||0};
+    const ar=await applyRanked(p,won);
+    await loadProfile();NET.rk={...NET.rk,state:'done',won,after:PROF.doc.rating,bonus:won?ar.bonus:0,why:ar.why,streak:PROF.doc.streak||0};
     if(rankWinner()==null)histForfeit(won?me:o);   // settled before the series was played out: a forfeit
     if(won){try{const x=await NET.ref.get();if(x.exists){NET.doc={...NET.doc,...x.data()};const r2=NET.doc.rep||{};if(r2[0]&&r2[1]&&((r2[0].sw&&r2[1].sw)||(r2[0].rv&&r2[1].rv)||(r2[0].g7&&r2[1].g7))){NET.rk.swDone=true;await creditSweep(NET.code,NET.doc,me)}}}catch(e){}}
   }catch(e){NET.rk={...NET.rk,state:rp[me].ff?'ffwait':!rp[o]?'wait':'err',msg:String(e&&e.message||e)}}
@@ -4119,7 +4174,7 @@ async function startAIRanked(){
   if(p.rating>=AI_RK.cap)throw new Error(TR('大聯盟以上只能和真人打排位。','From the major-league tier up, ranked games are against people only.'));
   if(aiLeft(p)<=0)throw new Error(TR(`今天的電腦排位已經打完 ${AI_RK.perDay} 場了。`,`You have played today's ${AI_RK.perDay} ranked games against the computer.`));
   if(p.pend){await settlePending();p=PROF.doc}
-  if(p.pend){await profRef().update({pend:'',pendAt:0,pendD:0,pendW:0,...(p.pend!=='ai'?{streak:0}:{})});p=await loadProfile()}
+  if(p.pend){await dropPend(p,p.pend!=='ai'&&!isFriendly(p)?{streak:0}:{});p=await loadProfile()}
   await ensureSeason();p=PROF.doc;
   const day=twDay(),n=(p.aiDay===day?(p.aiN||0):0)+1;
   const ad=floorLoss(p.rating,AI_RK.d);
@@ -4176,11 +4231,17 @@ async function claimForfeit(){
   NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true}}};
   await rankCheck();
 }
+// why a win added nothing (see applyRanked)
+const rkWhy=w=>w==='quick'?TR('這場在開打 10 分鐘內就結束了，勝方不加分（避免刷分）。','This series ended within 10 minutes of the start, so the win adds no points (to stop rating farming).')
+  :w==='cap'?TR('今天已經贏這位對手 3 場了，第 4 場起贏了不加分。','You have already beaten this opponent 3 times today; from the 4th win on, a win adds no points.')
+  :w==='friendly'?TR('今天你們之間已經有一方贏滿 3 場，之後的對戰都是友誼賽：不加分、不扣分，不計戰績、不影響連勝。','One of you has already beaten the other 3 times today, so your games from now on are friendlies: no points either way, not on the record, and the streak stays.'):'';
 function rankText(){
   const k=NET.rk||S.rankAI;if(!k)return '';
   const sg=v=>(v>0?'+':'')+v;
+  if(k.state==='done'&&k.why==='friendly')return TR(`🤝 友誼賽${k.won?'獲勝':'結束'}：${rkWhy('friendly')}積分 ${k.before}（不變）`,`🤝 Friendly ${k.won?'won':'over'}: ${rkWhy('friendly')} Rating ${k.before} (unchanged)`);
   if(k.state==='done'){const to=k.won?k.after:k.before-k.d,mv=tierIdx(to)-tierIdx(k.before);
     const line=k.won?TR(`🏆 排位積分 ${k.before} → ${to}（${sg(to-k.before)}）`,`🏆 Rating ${k.before} → ${to} (${sg(to-k.before)})`):TR(`排位積分 ${k.before} → ${to}（${sg(to-k.before)}）`,`Rating ${k.before} → ${to} (${sg(to-k.before)})`);
+    if(k.won&&k.why)return TR(`🏆 勝利，但這場不加分：${rkWhy(k.why)}積分 ${k.before}（不變）`,`🏆 A win, but no points: ${rkWhy(k.why)} Rating ${k.before} (unchanged)`);
     return line+(k.bonus?TR(` · 🔥 ${k.streak} 連勝加 ${k.bonus} 分`,` · 🔥 ${k.streak}-game streak bonus +${k.bonus}`):'')+(mv>0?TR(` · 🎉 升上 ${tierName(to)}！`,` · 🎉 Promoted to ${tierName(to)}!`):mv<0?TR(` · 降到 ${tierName(to)}`,` · Down to ${tierName(to)}`):` · ${tierName(to)}`)}
   if(k.state==='wait')return TR('結算中：等對手確認比賽結果（對手已離開的話會自動結算，最多約 2 分鐘）。你可以先回大廳，勝場不會不見。','Settling: waiting for your opponent to confirm (if they left it settles on its own, about 3 minutes at most). You can go back to the lobby; the win won\'t be lost.');
   if(k.state==='lostff')return TR('你的手機有超過 2 分鐘沒有連線（例如螢幕關掉或切到別的 App），對手已經判你棄賽，這場算輸。','Your phone was offline for over 3 minutes (screen off or another app), so your opponent claimed the win by forfeit. This one counts as a loss.');
@@ -4270,11 +4331,12 @@ function readyChime(){
   if(document.hidden){const t0=document.title,msg=TR('⚾ 雙方準備完成，開始選秀！','⚾ Both ready: the draft is on!');let k=0;clearInterval(MMBLINK);
     MMBLINK=setInterval(()=>{if(!document.hidden){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000)}
 }
-/* ---------- Christmas music on the home page (12/1-12/26): off until the player turns it on ----------
+/* ---------- Christmas music on the home page and the room (12/1-12/26): on unless the player turned it off.
+   Browsers keep a page silent until it is touched, so it starts with the player's first tap ----------
    Jingle Bells (1857, public domain) played by the page itself: no recording, nothing downloaded. Sleigh bells on
    the beat, a soft bass, a bell on taps while it is on. Stops off the home page and in a hidden tab; the
    matchmaking chimes duck it. */
-const XM={on:(()=>{try{return localStorage.getItem('mlbXmasMusic')==='1'}catch(e){return false}})(),g:null,t:0,i:0,tm:null,noise:null};
+const XM={on:(()=>{try{return localStorage.getItem('mlbXmasMusic')!=='0'}catch(e){return true}})(),g:null,t:0,i:0,tm:null,noise:null};
 const XM_BEAT=.4;
 // [note (semitones from middle C; null = rest), beats]
 const XM_MEL=(()=>{const E=4,F=5,G=7,C=0,D=2,c=12;const a=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
@@ -4297,7 +4359,7 @@ function xmTick(){const a=MMAUD;if(!a||!XM.g)return;
       if(k%2===0){const bar=Math.floor(k/4)%16;xmTone(a,xmHz(XM_BASS[bar]-24),tk,XM_BEAT*1.8,.12,'sine')}}
     XM.t+=d;XM.i=(XM.i+1)%XM_MEL.length;if(!XM.i)XM.t+=XM_BEAT*2}
   XM.tm=setTimeout(xmTick,250)}
-function xmStart(){if(XM.g||!XM.on||!XMAS()||S.screen!=='home'||document.hidden)return;const a=xmAud();if(!a)return;
+function xmStart(){if(XM.g||!XM.on||!xmHere()||document.hidden)return;const a=xmAud();if(!a)return;
   XM.g=a.createGain();XM.g.gain.setValueAtTime(0,a.currentTime);XM.g.gain.linearRampToValueAtTime(.5,a.currentTime+1);XM.g.connect(a.destination);
   XM.t=a.currentTime+.1;XM.i=0;xmTick()}
 function xmStop(){clearTimeout(XM.tm);XM.tm=null;const g=XM.g,a=MMAUD;XM.g=null;if(!g||!a)return;
@@ -4312,13 +4374,22 @@ function xmJingle(){if(!XM.on||!XMAS())return;const a=xmAud();if(!a)return;const
   [[2093,0],[2637,.05],[3136,.1]].forEach(([f,d])=>xmTone2(a,f,t+d));xmBells(a,t,.12,a.destination)}
 function xmTone2(a,f,t){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);
   g.gain.linearRampToValueAtTime(.06,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+.35);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.4)}
-function xmSync(){if(XM.on&&XMAS()&&S.screen==='home'&&!document.hidden)xmStart();else xmStop()}
+function xmSync(){if(XM.on&&xmHere()&&!document.hidden)xmStart();else xmStop()}
+// snow and the trees at the bottom live outside #app, so the room's frequent redraws don't restart the snowfall
+function xmFx(){let el=document.getElementById('xmfx');const on=xmHere();
+  if(on&&!el){el=document.createElement('div');el.id='xmfx';el.innerHTML=snowHTML()+xmScene();document.body.appendChild(el)}
+  else if(!on&&el)el.remove()}
+function xmToggle(){XM.on=!XM.on;try{localStorage.setItem('mlbXmasMusic',XM.on?'1':'0')}catch(_){}
+  const b=$('#xmmus');if(b)b.outerHTML=xmBtn();if(XM.on){xmJingle();xmStart()}else xmStop()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#xmmus,[data-xmbell]');if(!t)return;
+  if(t.id==='xmmus'){xmToggle();return}
+  t.classList.remove('ring');void t.offsetWidth;t.classList.add('ring');xmRing()});
 document.addEventListener('visibilitychange',xmSync);
 // the music was left on: a browser keeps sound locked until the first touch, so that touch starts it
-document.addEventListener('pointerdown',()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true);
+['pointerdown','touchend','keydown'].forEach(k=>document.addEventListener(k,()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true));
 // a bell on the home page's buttons while the music is on
-document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&XMAS()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus,[data-xmbell]'))xmJingle()},true);
-const xmBtn=()=>`<button class="ghost mini xmbtn" id="xmmus" aria-pressed="${XM.on}">${XM.on?'🔔 '+TR('聖誕音樂：開','Christmas music: on'):'🔕 '+TR('聖誕音樂：關','Christmas music: off')}</button>`;
+document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&xmHere()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus,[data-xmbell]'))xmJingle()},true);
+const xmBtn=()=>`<button class="ghost mini xmbtn" id="xmmus" aria-pressed="${XM.on}" aria-label="${TR('聖誕音樂','Christmas music')}" title="${TR('聖誕音樂','Christmas music')}">${XM.on?'🔔':'🔕'}<span class="xmtx"> ${XM.on?TR('音樂 開','Music on'):TR('音樂 關','Music off')}</span></button>`;
 function mmAlert(){
   mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   if(!document.hidden)return;
@@ -4330,6 +4401,9 @@ async function quickMatch(kind){
   if(kind==='ranked'&&banUntil(PROF.doc))throw new Error(banText(PROF.doc).replace(/<[^>]+>/g,''));
   if(kind==='ranked'){const r=nrState();if(r.until){const m=Math.ceil((r.until-Date.now())/60000);
     throw new Error(TR(`你在 2 小時內有 ${r.n} 次配對到卻沒按準備，排位暫停中，約 ${m} 分鐘後可以再排。`,`You missed Ready ${r.n} times in 2 hours, so ranked is paused for about ${m} more minute${m>1?'s':''}.`))}}
+  // a series left behind is settled first, so a forfeit in it counts before the pause is checked
+  if(kind==='ranked'&&PROF.doc&&PROF.doc.pend&&PROF.doc.pend!=='ai'&&PROF.live!==PROF.doc.pend){try{await settlePending()}catch(e){}}
+  if(kind==='ranked'&&quitPause(PROF.doc))throw new Error(quitText(quitPause(PROF.doc)));
   mmArm();
   // two players on different builds can never be paired, so get the newest page first
   if(await newerBuild()){if(confirm(TR('網頁有新版本，要先更新嗎？（舊版配不到用新版的玩家）','A newer version of the page is out. Update now? (Older pages can\'t be paired with newer ones.)')))return reloadFresh()}
@@ -4665,8 +4739,9 @@ async function firebaseBackend(cfg){
    a timestamp, or text like "2026-12-01 23:59", Taiwan time), on (false hides it at once) */
 let ANN=null;
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
-const ANN_DEFAULT={id:'update-2026-12-07',title:'本週更新：傳奇球員、時間銀行、新稱號',until:'2026-12-13 23:59',
-  body:'🏛️ 新增中華職棒傳奇球員\n・彭政閔、陳金鋒、林智勝、張泰山、潘威倫、林英傑、古林睿煬、徐若熙……共 33 位，以生涯代表球季的數據登場\n・中職排位每場選秀隨機出現 1～3 位傳奇；自訂房間可由主辦開關\n\n⏱ 排位選秀改用「時間銀行」\n・第一口價 15 秒，之後每口 13 秒\n・每人整場選秀另有 2 分 30 秒備用時間，想久一點就用備用時間\n・備用時間用完就只剩基本時間，時間到系統自動放棄\n\n🚫 防掛機、防拖時間\n・時間到沒動作：連續 3 次，或整個系列賽累計 5 次，判棄賽\n・排位配對到卻沒按準備：2 小時內第 3 次，暫停排位 10 分鐘\n・比賽中可按上方「🚩 檢舉」，系統會附上對手的出手時間紀錄，查證屬實會停權\n\n🔔 小功能\n・雙方都按準備時會有提示音\n・不想看對手的表情、訊息？按右下角 😀，選「🔇 關閉對手訊息」\n・修正：在房間輸入隊名時，打到一半會跳掉\n\n🏅 新稱號\n・🧟「0：3 死而復生」：排位七戰四勝 0：3 落後，連勝四場逆轉 4：3\n・⚔️「搶七之王」：排位打到第七戰並獲勝，累計 5 次\n等你來解鎖！'};
+const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳號已扣分、停權',until:'2026-12-22 23:59',
+  link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
+  body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
@@ -4703,7 +4778,7 @@ function renderHome(){
   S.rankAI=null;
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
-  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}${xmScene()}<div class="xmrow">${xmBtn()}</div>`:''}
+  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
@@ -4722,10 +4797,6 @@ function renderHome(){
   if($('#fbhome'))$('#fbhome').innerHTML=feedbackBtn('home');
   if($('#dexbtn'))$('#dexbtn').onclick=openDex;
   $('#local').onclick=()=>{S.ai=null;S.screen='setup';render()};
-  const xmT=()=>{XM.on=!XM.on;try{localStorage.setItem('mlbXmasMusic',XM.on?'1':'0')}catch(_){}
-    $('#xmmus').outerHTML=xmBtn();$('#xmmus').onclick=xmT;if(XM.on){xmJingle();xmStart()}else xmStop()};
-  if($('#xmmus'))$('#xmmus').onclick=xmT;
-  document.querySelectorAll('[data-xmbell]').forEach(el=>el.onclick=()=>{el.classList.remove('ring');void el.offsetWidth;el.classList.add('ring');xmRing()});
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
 }
@@ -4842,7 +4913,7 @@ function renderRankBox(){
   if(PROF.live&&p&&p.pend===PROF.live)body=`<div class="livebar" role="alert"><p>⚠️ ${TR(`你有一場排位還沒打完（房號 ${esc(PROF.live)}）。對手會等你約 90 秒～2 分鐘，超過就會判你棄賽，請馬上回去。`,`You have a ranked series in progress (room ${esc(PROF.live)}). Your opponent waits about 90 s–2 minutes before it counts as a forfeit: go back now.`)}</p><button class="solid" id="rklive">↩ ${TR('回到比賽','Back to the game')}</button></div>`+body;
   if(p&&p.pend&&p.pend!=='ai'&&PROF.settling&&PROF.live!==p.pend)body=`<div class="offday" id="rksettle" role="status" style="margin:0 0 12px">⏳ ${TR('上一場排位正在結算：等對手的結果回報，或確認對手已經離開（最多約 2 分鐘）。結算完成前顯示的積分是開打時先預扣的，贏的話會加回來。','Your last ranked series is over and being settled: waiting for the other side\'s report, or for them to have left (about 3 minutes at most). Until then the rating shown has the stake taken out; a win puts it back.')}</div>`+body;
   const st=PROF.settled;PROF.settled=null;
-  if(st)body=`<p style="font-weight:900;color:${st.won?'var(--good)':'var(--navy)'};margin:0 0 8px">${st.won?TR(`🏆 上一場排位已結算：${st.before} → ${st.after}（+${st.after-st.before}）`,`🏆 Your last ranked series is settled: ${st.before} → ${st.after} (+${st.after-st.before})`):TR('上一場排位已結算（輸）。','Your last ranked series is settled (a loss).')}</p>`+body;
+  if(st)body=`<p style="font-weight:900;color:${st.won?'var(--good)':'var(--navy)'};margin:0 0 8px">${st.why==='friendly'?TR(`🤝 上一場友誼賽已結束（${st.won?'贏':'輸'}），不計分。`,`🤝 Your last friendly is over (${st.won?'won':'lost'}); no points.`):st.won?(st.why?TR(`🏆 上一場排位贏了，但不加分：${rkWhy(st.why)}`,`🏆 You won your last ranked series, but it adds no points: ${rkWhy(st.why)}`):TR(`🏆 上一場排位已結算：${st.before} → ${st.after}（+${st.after-st.before}）`,`🏆 Your last ranked series is settled: ${st.before} → ${st.after} (+${st.after-st.before})`)):TR('上一場排位已結算（輸）。','Your last ranked series is settled (a loss).')}</p>`+body;
   box.innerHTML=card+`<section class="rankpanel">${body}</section>`;
   if(p&&p.pend&&p.pend!=='ai'&&!SETTLE_T)settleLoop();
   const busy=async(btn,fn)=>{btn.disabled=true;try{await fn()}catch(e){alert(e&&e.message||e)}btn.disabled=false};
@@ -5064,7 +5135,7 @@ function renderRoomNow(){
    <div class="row" style="justify-content:space-between;margin-top:4px"><h2>${TR('房號','Room code')} <span class="mono ta" style="font-size:44px;letter-spacing:.08em">${NET.code}</span></h2><div class="row"><button class="solid" id="share">📤 ${TR('分享邀請','Share invite')}</button><button class="ghost" id="copy">${TR('複製房號','Copy code')}</button></div></div>
    <p class="hint">${TR('把這組房號傳給朋友。朋友打開同一個網頁，點「線上對戰」，輸入房號加入。','Send this code to your friend. They open the same page, choose "Online" and enter the code.')}${me==null?TR('這個房間已經滿了，你正在觀戰。',' This room is full; you are watching.'):''}</p></section>`}
   <div class="grid2">${seat(0)}${seat(1)}</div>
-  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit.')}</p>`
+  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽；24 小時內棄賽 3 次，暫停排位 1 小時。開打 10 分鐘內就結束的系列賽，勝方不加分（輸的一方照常扣分）；同一天裡有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽，不加分也不扣分。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit; 3 forfeits within 24 hours pause ranked for an hour. A series that ends within 10 minutes of the start adds no points for the winner (the loser still loses theirs); once one player has beaten the other 3 times in a day, the rest of their games that day are friendlies, with no points either way.')}</p>`
     :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div>${legSeg(d.cfg||{})}</div>
      <div class="row" style="align-items:flex-end;margin-top:12px"><label style="width:150px">${TR('每隊預算（$）','Budget per team ($)')}<input id="bud" type="number" min="30" max="1000" value="${cfg.budget}"></label><label style="width:150px">${TR(`總籤數（最少 ${lotsNeeded()}）`,`Total lots (min ${lotsNeeded()})`)}<input id="lots" type="number" min="${lotsNeeded()}" max="200" value="${Math.max(cfg.lotMax,lotsNeeded())}"></label></div></div>
      <div class="row" style="margin-top:14px"><button class="solid" id="go">${TR('開始選秀','Start draft')}</button><span class="hint" id="gowhy"></span></div>`
@@ -5147,6 +5218,22 @@ function nrMiss(code){const v=nrGet();if(v.open&&v.open.code===code){v.open=null
 function nrClose(code,ready){const v=nrGet();if(v.open&&v.open.code===code)v.open=null;if(ready)v.miss=[];nrSet(v)}
 const nrWarn=n=>n>=NR_FREE?TR(`你已經 ${n} 次配對到卻沒按準備，再一次會暫停排位 10 分鐘。`,`You have missed Ready ${n} times; once more and ranked is paused for 10 minutes.`):'';
 const bothReady=d=>[0,1].every(i=>((d.setup||{})[i]||{}).ready);
+// a ranked match with someone this account has already beaten 3 times today (or who has beaten it 3 times): say so
+// before anyone presses Ready, since that win would add no points. The opponent stays anonymous until the draft.
+async function vsWarn(d){
+  const me=NET.seat,code=NET.code,uid=(acctUser()||{}).uid,opp=((d&&d.seats)||{})[1-me];if(me==null||!opp||!uid)return;
+  let op=null;try{const x=await NET.db.doc('players/'+opp).get();op=x.exists?x.data():null}catch(e){}
+  if(NET.code!==code||S.screen!=='room'||(NET.doc&&NET.doc.state))return;
+  const mine=vsToday(PROF.doc,opp),theirs=vsToday(op,uid);if(mine<RK_VS_MAX&&theirs<RK_VS_MAX)return;
+  const w=document.createElement('div');w.id='vswarn';w.className='acctwrap';
+  w.innerHTML=`<div class="card" role="alertdialog" aria-modal="true" style="gap:10px"><h2>🤝 ${TR('這場是友誼賽','This one is a friendly')}</h2>
+    <p>${mine>=RK_VS_MAX?TR(`你今天已經贏過這位對手 ${mine} 場了。`,`You have already beaten this opponent ${mine} times today.`):TR(`這位對手今天已經贏過你 ${theirs} 場了。`,`This opponent has already beaten you ${theirs} times today.`)}${TR('同一天裡有一方贏滿 3 場後，你們之後的對戰都算友誼賽：不加分、不扣分，不計戰績、不影響連勝。',' Once one side has won 3 in a day, the rest of your games that day are friendlies: no points either way, not on the record, and streaks stay as they are.')}</p>
+    <p class="hint">${TR('想打計分的比賽，可以按「換個對手」重新配對，不會算你沒按準備（但可能又配到同一位）。','For a game that counts, press "Find another"; it does not count as missing Ready (you may still meet the same player).')}</p>
+    <div class="row"><button class="solid" id="vsok">${TR('知道了','Got it')}</button><button class="ghost" id="vsnew">${TR('換個對手','Find another')}</button></div></div>`;
+  document.body.appendChild(w);
+  $('#vsok').onclick=()=>w.remove();
+  $('#vsnew').onclick=()=>{w.remove();nrClose(code,false);leaveRoom();quickMatch('ranked').catch(()=>{})};
+}
 function closeReady(){clearInterval(NET.rdyTick);NET.rdyTick=null}
 // ranked: until the draft starts, the opponent stays anonymous, so nobody backs out after seeing who it is
 const oppMasked=(d,i)=>!!((d.cfg||{}).ranked&&NET.seat!=null&&i!==NET.seat&&!d.state);
@@ -5157,8 +5244,8 @@ function readyPanel(d){
   const rk=!!((d.cfg||{}).ranked&&!(d.cfg||{}).cup);
   el.hidden=!on;if(!on){   // the match ended before the draft: my miss only if the 60 s ran out on me (the other side may leave first)
     if(rk&&NET.code&&NET.rdySince){const late=!d.state&&Date.now()-NET.rdySince>=READY_MS-5000&&!((d.setup||{})[NET.seat]||{}).ready;late?nrMiss(NET.code):nrClose(NET.code,false)}
-    closeReady();return}
-  if(!NET.rdySince){NET.rdySince=Date.now();mmAlert()}
+    closeReady();const w=$('#vswarn');if(w)w.remove();return}
+  if(!NET.rdySince){NET.rdySince=Date.now();mmAlert();if(rk)vsWarn(d)}
   if(rk&&!((d.setup||{})[NET.seat]||{}).ready)nrOpen(NET.code);
   const me=NET.seat,su=d.setup||{},st=i=>(su[i]||{}).ready?'✅ '+TR('已準備','Ready'):'⌛ '+TR('還沒準備','Not ready');
   if(!$('#rdybtn')&&(d.cfg||{}).cup)el.innerHTML=`<h2>🏆 ${TR('兩位選手都到了！','Both players are here!')}</h2>
@@ -5248,8 +5335,8 @@ function render(){
   if($('#about'))$('#about').hidden=S.screen!=='home';
   if($('#followbtn')){$('#follow span').textContent=TR('對手已經前往下一步。','Your opponent has moved on.');$('#followbtn').textContent=TR('跟上','Catch up')}
   updateNetBadge();
-  $('#app').className='wrap s-'+S.screen+(S.screen==='home'&&XMAS()?' xmas':'');
-  xmSync();
+  $('#app').className='wrap s-'+S.screen+(xmHere()?' xmas':'');
+  xmSync();xmFx();
   const f={home:renderHome,setup:renderSetup,draft:renderDraft,pregame:renderPregame,trade:renderTrade,pick:renderPick,game:startGame,room:renderRoom}[S.screen];
   if(f) return f();
   if(S.screen==='stuck'){ $('#app').innerHTML=`${header()}<section class="panel"><h2>${TR('球員池用完了','Out of players')}</h2><p class="hint">${TR('剩下的球員沒有人能填補還缺的位置。請重新選秀。','No remaining player can fill the missing spots. Start a new draft.')}</p><button id="restart">${TR('重新選秀','New draft')}</button></section>`; $('#restart').onclick=()=>{S.screen=NET.on?'room':'setup';sync();render()}; }

@@ -218,20 +218,28 @@ service cloud.firestore {
       function nd() { return request.resource.data; }
       function od() { return resource.data; }
       function pchanged() { return nd().diff(od()).affectedKeys(); }
-      function shape() {
-        return nd().keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room'])
-          && nd().name is string && nd().name.size() >= 2 && nd().name.size() <= 16
-          && nd().rating is int && nd().games is int && nd().wins is int && nd().losses is int
-          && nd().pend is string && nd().pendAt is int && nd().pendD is int
-          && nd().get('aiDay', 0) is int && nd().get('aiN', 0) is int && nd().get('streak', 0) is int
-          && nd().get('season', 1) is int && nd().get('hist', {}) is map && nd().get('pendW', 0) is int
-          && nd().get('best', 0) is int && nd().get('sweeps', 0) is int && nd().get('swAt', 0) is int && nd().get('swRoom', '') is string
-          && nd().get('revs', 0) is int && nd().get('rvAt', 0) is int && nd().get('rvRoom', '') is string
-          && nd().get('g7s', 0) is int && nd().get('g7At', 0) is int && nd().get('g7Room', '') is string
-          && (!('ban' in nd()) || nd().ban is timestamp) && nd().get('banWhy', '') is string
-          && nd().get('title', '') is string && nd().get('title', '').size() <= 40
-          && nd().get('home', {}) is map && nd().get('pw', {}) is map
-          && nd().get('ptitle', '') is string && nd().get('ptitle', '').size() <= 8;
+      function shape() { return shapeOf(request.resource.data); }
+      // an update checks only the names here: each way of changing the record below checks the types of the
+      // fields it may change (the rest were checked when they were written), which keeps a write well under the
+      // 1000 expressions a request may evaluate
+      function keysOK(d) { return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3']); }
+      function ints4(a, b, c, d) { return a is int && b is int && c is int && d is int; }
+      function shapeOf(d) {
+        return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3'])
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 16
+          && d.rating is int && d.games is int && d.wins is int && d.losses is int
+          && d.pend is string && d.pendAt is int && d.pendD is int
+          && d.get('aiDay', 0) is int && d.get('aiN', 0) is int && d.get('streak', 0) is int
+          && d.get('season', 1) is int && d.get('hist', {}) is map && d.get('pendW', 0) is int
+          && d.get('best', 0) is int && d.get('sweeps', 0) is int && d.get('swAt', 0) is int && d.get('swRoom', '') is string
+          && d.get('revs', 0) is int && d.get('rvAt', 0) is int && d.get('rvRoom', '') is string
+          && d.get('g7s', 0) is int && d.get('g7At', 0) is int && d.get('g7Room', '') is string
+          && (!('ban' in d) || d.ban is timestamp) && d.get('banWhy', '') is string
+          && d.get('title', '') is string && d.get('title', '').size() <= 40
+          && d.get('home', {}) is map && d.get('pw', {}) is map
+          && d.get('ptitle', '') is string && d.get('ptitle', '').size() <= 8
+          && (!('pendT' in d) || d.pendT is timestamp) && (!('vs' in d) || d.vs is map)
+          && !('quit1' in d) && !('quit2' in d) && !('quit3' in d);
       }
       // home parks: MLB 0-29, CPBL 0-9 except 5 (Tainan Municipal, replaced by Asia-Pacific)
       function homeSetOK() {
@@ -242,17 +250,14 @@ service cloud.firestore {
       }
       // a credited win may add one to the count of the park this player used in that room (their seat's park);
       // pages from before the change counted the home park they had set, which the room also used then
-      function pwOK() {
-        let a = od().get('pw', {});
-        let b = nd().get('pw', {});
-        let r = room(od().pend);
-        let lg = r.cfg.get('league', 'MLB');
-        let pre = lg == 'CPBL' ? 'C' : 'M';
-        let kp = pre + string(r.setup.get(seatOf(r), {}).get('park', -1));
-        let kh = pre + string(od().get('home', {}).get(lg, -1));
-        return b == a || ((b.diff(a).affectedKeys().hasOnly([kp]) && b[kp] == a.get(kp, 0) + 1)
-          || (od().get('home', {}).get(lg, -1) >= 0 && b.diff(a).affectedKeys().hasOnly([kh]) && b[kh] == a.get(kh, 0) + 1));
+      function pwOK() { return pwIn(od().get('pw', {}), nd().get('pw', {})); }
+      function pwIn(a, b) { return b == a || pwRoom(a, b, room(od().pend)); }
+      function pwRoom(a, b, r) { return pwLg(a, b, r, r.cfg.get('league', 'MLB')); }
+      function pwLg(a, b, r, lg) {
+        return pwAdd(a, b, (lg == 'CPBL' ? 'C' : 'M') + string(r.setup.get(seatOf(r), {}).get('park', -1)))
+          || (od().get('home', {}).get(lg, -1) >= 0 && pwAdd(a, b, (lg == 'CPBL' ? 'C' : 'M') + string(od().get('home', {}).get(lg, -1))));
       }
+      function pwAdd(a, b, k) { return b.diff(a).affectedKeys().hasOnly([k]) && b[k] is int && b[k] == a.get(k, 0) + 1; }
       function room(c) { return get(/databases/$(database)/documents/rooms/$(c)).data; }
       function seatOf(r) { return r.seats['0'] == uid ? '0' : '1'; }
       function other(s) { return s == '0' ? '1' : '0'; }
@@ -306,17 +311,26 @@ service cloud.firestore {
         return nd().rating == od().rating + od().pendD + od().get('pendW', 25) && nd().get('pendW', 0) == 0 && nd().wins == od().wins + 1 && nd().losses == od().losses - 1
           && nd().games == od().games && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0;
       }
-      function startOK() {
-        let r = room(nd().pend);
-        let opp = get(/databases/$(database)/documents/players/$(r.seats[other(seatOf(r))])).data;
-        let theirs = preRating(opp, r);
-        // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
-        // still open from before keep 1250 until they reload, so both are taken for now
+      function startOK() { return startIn(room(nd().pend)); }
+      function startIn(r) { return startVs(r, r.seats[other(seatOf(r))]); }
+      function startVs(r, ou) { return startOpp(r, ou, get(/databases/$(database)/documents/players/$(ou)).data); }
+      // once either player has beaten the other 3 times today, their next games are friendlies: nothing is booked
+      // (no points either way, the record and the streak stay as they are)
+      function startOpp(r, ou, opp) {
         return r.cfg.get('ranked', false) == true && inRoom(r) && ('1' in r.seats)
-          && nd().pendAt == r.created
-          && (stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
+          && nd().pendAt == r.created && nd().pendT == request.time
+          && (vsToday(od().get('vs', {}), today()).get(ou, 0) >= 3 || vsToday(opp.get('vs', {}), today()).get(uid, 0) >= 3
+              ? (nd().pendD == 0 && nd().get('pendW', -1) == 0 && nd().rating == od().rating && nd().games == od().games && nd().losses == od().losses)
+              : stakeBook(preRating(opp, r)));
+      }
+      // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
+      // still open from before keep 1250 until they reload, so both are taken for now
+      function stakeBook(theirs) {
+        return (stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
           && nd().games == od().games + 1 && nd().losses == od().losses + 1;
       }
+      // a booked friendly: nothing at stake (a real booking always has pendW above 0)
+      function friendly() { return od().pendD == 0 && od().get('pendW', -1) == 0; }
       // the opponent claimed a forfeit win of their own that doesn't stand: made while I was still here (my last
       // heartbeat under 3 minutes old and I hadn't left). Older claims carry no stamp: those count as not standing
       // while their record still waits on this room (never credited)
@@ -331,26 +345,52 @@ service cloud.firestore {
         return c.get('ff', false) == true && c.get('w', '') == s && 'at' in c
           && (c.get('ol', false) == true || c.at.toMillis() - c.get('oh', 0) >= 120000);
       }
-      function winOK() {
-        let r = room(od().pend);
-        let s = seatOf(r);
-        let o = other(s);
-        let rep = r.get('rep', {});
-        let mine = rep.get(s, {}).get('w', '');
-        let theirs = rep.get(o, {}).get('w', '');
-        let them = r.setup.get(o, {});
-        // a forfeit counts when the opponent left, or has sent no heartbeat for 2 minutes (heartbeats come every
-        // 30 s), now or when my own stamped claim was made (a phone in the background can send a late beat)
-        let gone = them.get('left', false) == true || them.get('hb', request.time.toMillis()) < request.time.toMillis() - 120000
-          || provedGone(rep.get(s, {}), s);
+      // A win adds its points only when the series ran at least 10 minutes from the start of the draft (pendT, the
+      // server's time when the loss was booked; games booked before pendT existed count as long ones) and it is no
+      // more than the 3rd win over this opponent today (vs: {d: day in Taiwan time, m: {uid: wins}}, afresh each
+      // day; from then on games between the two are booked as friendlies, see startOpp). Otherwise the winner only
+      // gets the booked loss back: no points, streak unchanged. The loser's loss stands.
+      // (helpers take values as arguments: a let is evaluated again wherever it is used, and a request may
+      // evaluate only 1000 expressions)
+      function streakBonus(st) { return st >= 3 ? 30 : st * 10; }
+      function vsToday(vs0, day) { return vs0.get('d', -1) == day ? vs0.get('m', {}) : {}; }
+      function longSeries() { return !('pendT' in od()) || request.time >= od().pendT + duration.value(10, 'm'); }
+      function winPointsOK(opp) { return winPts(nd().get('vs', {}), vsToday(od().get('vs', {}), today()), today(), opp); }
+      function winPts(vs1, m0, day, opp) {
+        return vs1.keys().hasOnly(['d', 'm']) && vs1.get('d', -1) == day
+          && winVs(vs1.get('m', {}), m0, m0.get(opp, 0), opp)
+          && winRating(od().rating + od().pendD, od().get('streak', 0), m0.get(opp, 0) < 3 && longSeries() && !friendly());
+      }
+      function winVs(m1, m0, n0, opp) { return m1.get(opp, 0) is int && m1.get(opp, 0) == n0 + 1 && m1.diff(m0).affectedKeys().hasOnly([opp]); }
+      function winRating(back, st, pts) {
+        return (pts && nd().rating == back + od().get('pendW', 100 - od().pendD) + streakBonus(st) && nd().get('streak', 0) == st + 1)
+          || (nd().rating == back && nd().get('streak', 0) == st);
+      }
+      function winOK() { return winIn(room(od().pend)); }
+      function winIn(r) { return winSeat(r, seatOf(r)); }
+      function winSeat(r, s) { return winRep(r, s, other(s), r.get('rep', {})); }
+      function winRep(r, s, o, rep) {
         return inRoom(r) && r.created == od().pendAt
-          && mine == s && (theirs == s || ((theirs == '' || staleClaim(r, o, theirs, rep)) && gone))
-          && nd().rating == od().rating + od().pendD + od().get('pendW', 100 - od().pendD) + (od().get('streak', 0) >= 3 ? 30 : od().get('streak', 0) * 10)
+          && rep.get(s, {}).get('w', '') == s && winBy(r, s, o, rep, rep.get(o, {}).get('w', ''))
+          && winPointsOK(r.seats[o])
           && nd().get('pendW', 0) == 0
-          && nd().streak == od().get('streak', 0) + 1
-          && nd().wins == od().wins + 1 && nd().losses == od().losses - 1
+          && winWL(friendly())
           && nd().games == od().games && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0
           && bestOK();
+      }
+      // a friendly leaves the record alone (its booking didn't count a game either)
+      function winWL(fr) {
+        return fr ? (nd().wins == od().wins && nd().losses == od().losses) : (nd().wins == od().wins + 1 && nd().losses == od().losses - 1);
+      }
+      // the opponent's report agrees, or there is none that stands and they are gone
+      function winBy(r, s, o, rep, theirs) {
+        return theirs == s || ((theirs == '' || staleClaim(r, o, theirs, rep)) && goneOK(r.setup.get(o, {}), rep.get(s, {}), s));
+      }
+      // a forfeit counts when the opponent left, or has sent no heartbeat for 2 minutes (heartbeats come every
+      // 30 s), now or when my own stamped claim was made (a phone in the background can send a late beat)
+      function goneOK(them, c, s) {
+        return them.get('left', false) == true || them.get('hb', request.time.toMillis()) < request.time.toMillis() - 120000
+          || provedGone(c, s);
       }
       // a series swept 4-0 counts once, after the fact: both players' reports name this player the winner and say
       // 4-0 (the loser's page vouches for it), and each room counts once (rooms only newer than the last one counted)
@@ -392,6 +432,29 @@ service cloud.firestore {
       // a suspension: the site owner sets ban (a timestamp: until when) and banWhy in the console. No update path
       // lets a player change either, and nobody suspended can start a ranked game until it has passed.
       function notBanned() { return !('ban' in od()) || !(od().ban is timestamp) || od().ban <= request.time; }
+      // forfeits: quit1..quit3 are the times of the last three (the oldest first). Three within 24 hours pause
+      // ranked games against people for an hour after the third.
+      function notPaused() {
+        return !('quit3' in od()) || od().quit3 - od().quit1 > duration.value(24, 'h') || request.time > od().quit3 + duration.value(1, 'h');
+      }
+      function noQuit() {
+        return nd().get('quit1', null) == od().get('quit1', null) && nd().get('quit2', null) == od().get('quit2', null)
+          && nd().get('quit3', null) == od().get('quit3', null);
+      }
+      function quitRot() {
+        return nd().quit1 == od().get('quit2', timestamp.value(0)) && nd().quit2 == od().get('quit3', timestamp.value(0))
+          && nd().quit3 == request.time;
+      }
+      // dropping a pending series against a person records a forfeit unless it was lost on the field (a report
+      // without ff saying the other side won) or is in dispute (my own report says I won). A room that is gone, or
+      // whose code went to a newer room, records nothing.
+      function dropQuit(c) { return exists(/databases/$(database)/documents/rooms/$(c)) ? dropIn(room(c)) : noQuit(); }
+      function dropIn(r) { return r.created != od().pendAt || !inRoom(r) ? noQuit() : dropSeat(r.get('rep', {}), seatOf(r)); }
+      function dropSeat(rep, s) { return quitCounts(rep.get(s, {}), rep.get(other(s), {}), s, other(s)) ? quitRot() : noQuit(); }
+      function quitCounts(m, t, s, o) {
+        return m.get('w', '') != s
+          && !((t.get('w', '') == o && t.get('ff', false) != true) || (m.get('w', '') == o && m.get('ff', false) != true));
+      }
       // the best win streak ever: it follows the streak up, never anything else (left as it was is fine too)
       function bestOK() {
         let b0 = od().get('best', 0);
@@ -406,22 +469,31 @@ service cloud.firestore {
         && nd().rating == 1000 && nd().games == 0 && nd().wins == 0 && nd().losses == 0
         && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0 && nd().season == season();
 
-      allow update: if permanent() && request.auth.uid == uid && shape() && (
-        pchanged().hasOnly(['name'])
-        || pchanged().hasOnly(['title'])
-        || (pchanged().hasOnly(['home', 'ptitle']) && homeSetOK())
-        || (od().pend == '' && nd().pend != '' && nd().pend != 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && startOK() && notBanned())
-        || (od().pend != '' && od().pend != 'ai' && pchanged().hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'streak', 'best', 'pw']) && winOK() && pwOK())
-        || (pchanged().hasOnly(['sweeps', 'swAt', 'swRoom']) && sweepCreditOK())
-        || (pchanged().hasOnly(['revs', 'rvAt', 'rvRoom']) && revCreditOK())
-        || (pchanged().hasOnly(['g7s', 'g7At', 'g7Room']) && g7CreditOK())
-        || (od().pend == '' && nd().pend == 'ai' && inSeason() && pchanged().hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK() && notBanned())
-        || (pchanged().hasOnly(['rating', 'games', 'wins', 'losses', 'streak', 'season', 'hist']) && rollOK())
-        || (od().pend == 'ai' && pchanged().hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && aiWinOK())
-        // dropping a pending game: one against a person was lost, so the streak ends (the computer's leaves it)
-        || (pchanged().hasOnly(['pend', 'pendAt', 'pendD', 'pendW', 'streak']) && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0 && nd().get('pendW', 0) == 0
-            && (od().pend == 'ai' ? nd().get('streak', 0) == od().get('streak', 0) : nd().get('streak', 0) == 0))
-      );
+      // every way a player may change their own record (ch: the fields this write changes)
+      function updOK(ch) {
+        return (ch.hasOnly(['name']) && nd().name is string && nd().name.size() >= 2 && nd().name.size() <= 16)
+        || (ch.hasOnly(['title']) && nd().title is string && nd().title.size() <= 40)
+        || (ch.hasOnly(['home', 'ptitle']) && homeSetOK() && nd().get('ptitle', '') is string && nd().get('ptitle', '').size() <= 8)
+        || (od().pend == '' && nd().pend != '' && nd().pend != 'ai' && inSeason() && ch.hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'pendT']) && startOK() && notBanned() && notPaused()
+            && ints4(nd().rating, nd().games, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), 0, 0) && nd().pend is string)
+        || (od().pend != '' && od().pend != 'ai' && ch.hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'streak', 'best', 'pw', 'vs']) && winOK() && pwOK()
+            && ints4(nd().rating, nd().wins, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), nd().get('streak', 0), nd().get('best', 0)))
+        || (ch.hasOnly(['sweeps', 'swAt', 'swRoom']) && sweepCreditOK() && ints4(nd().sweeps, nd().swAt, 0, 0) && nd().swRoom is string)
+        || (ch.hasOnly(['revs', 'rvAt', 'rvRoom']) && revCreditOK() && ints4(nd().revs, nd().rvAt, 0, 0) && nd().rvRoom is string)
+        || (ch.hasOnly(['g7s', 'g7At', 'g7Room']) && g7CreditOK() && ints4(nd().g7s, nd().g7At, 0, 0) && nd().g7Room is string)
+        || (od().pend == '' && nd().pend == 'ai' && inSeason() && ch.hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'aiDay', 'aiN']) && aiStartOK() && notBanned()
+            && ints4(nd().rating, nd().games, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), nd().aiN, 0))
+        || (ch.hasOnly(['rating', 'games', 'wins', 'losses', 'streak', 'season', 'hist']) && rollOK()
+            && ints4(nd().rating, nd().games, nd().wins, nd().losses) && ints4(nd().get('streak', 0), nd().season, 0, 0))
+        || (od().pend == 'ai' && ch.hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && aiWinOK()
+            && ints4(nd().rating, nd().wins, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), 0, 0))
+        // dropping a pending game: one against a person was lost, so the streak ends (the computer's and a friendly leave it)
+        || (ch.hasOnly(['pend', 'pendAt', 'pendD', 'pendW', 'streak', 'quit1', 'quit2', 'quit3']) && nd().pend == '' && ints4(nd().pendAt, nd().pendD, nd().get('pendW', 0), nd().get('streak', 0)) && nd().pendAt == 0 && nd().pendD == 0 && nd().get('pendW', 0) == 0
+            && (od().pend == 'ai' || friendly() ? nd().get('streak', 0) == od().get('streak', 0) : nd().get('streak', 0) == 0)
+            && (od().pend == 'ai' ? noQuit() : dropQuit(od().pend)));
+      }
+
+      allow update: if permanent() && request.auth.uid == uid && keysOK(request.resource.data) && updOK(pchanged());
     }
   }
 }
