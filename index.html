@@ -63,24 +63,33 @@ h3{margin:0;font-size:16px;font-weight:700}
 .src a{color:var(--dim)}
 .panel{background:var(--panel);border:2.5px solid var(--line);border-radius:2px;padding:18px;min-width:0}
 .wrap.xmas header.top{position:relative;border-bottom-color:#1f6b3a}
-.wrap.xmas .slogan{margin-top:4px}
+.wrap.xmas .slogan{margin-top:20px}
 .wrap.xmas h1{padding-top:6px}
-.wrap.xmas header.top::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:16px;pointer-events:none;
-  background:radial-gradient(circle at 12px 9px,#d8352a 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
-    radial-gradient(circle at 36px 9px,#f2b632 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
-    radial-gradient(circle at 60px 9px,#2e8b57 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
-    radial-gradient(circle at 84px 9px,#2f7fc1 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x;
-  animation:xmtw 2.4s steps(2) infinite}
-@keyframes xmtw{50%{filter:brightness(1.35) saturate(1.2)}}
+.xmgar{position:absolute;left:-6px;right:-6px;bottom:-40px;height:44px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='44'%3E%3Cpath d='M-2 5 Q35 25 70 5 Q105 25 142 5' fill='none' stroke='%231c5530' stroke-width='12' stroke-linecap='round'/%3E%3Cpath d='M-2 5 Q35 25 70 5 Q105 25 142 5' fill='none' stroke='%232f7a45' stroke-width='9' stroke-dasharray='1.5 2.5'/%3E%3Cpath d='M-2 2 Q35 22 70 2 Q105 22 142 2' fill='none' stroke='%233f9457' stroke-width='3' stroke-dasharray='1 3'/%3E%3Cline x1='35' y1='18' x2='35' y2='25' stroke='%238a6d2a' stroke-width='1.2'/%3E%3Ccircle cx='35' cy='31' r='6.5' fill='%23c8342b'/%3E%3Ccircle cx='33' cy='29' r='1.8' fill='%23fff' opacity='.7'/%3E%3Cline x1='105' y1='18' x2='105' y2='24' stroke='%238a6d2a' stroke-width='1.2'/%3E%3Ccircle cx='105' cy='30' r='6' fill='%23e0a91f'/%3E%3Ccircle cx='103' cy='28' r='1.7' fill='%23fff' opacity='.7'/%3E%3Cellipse cx='16' cy='17' rx='2.6' ry='3.6' fill='%23ffd84a'/%3E%3Cellipse cx='56' cy='17' rx='2.6' ry='3.6' fill='%235fb4ff'/%3E%3Cellipse cx='86' cy='17' rx='2.6' ry='3.6' fill='%23ff6b5e'/%3E%3Cellipse cx='124' cy='17' rx='2.6' ry='3.6' fill='%237ddc8a'/%3E%3C/svg%3E") 0 0/140px 44px repeat-x;animation:xmtw 2.4s steps(2) infinite}
+@keyframes xmtw{50%{filter:brightness(1.18) saturate(1.25)}}
+.xmhang{position:absolute;right:14%;bottom:-96px;width:70px;height:84px;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% 0;animation:xmsw 3.2s ease-in-out infinite;z-index:2}
+.xmhang.b2{right:calc(14% + 96px);bottom:-78px;width:56px;height:68px;animation-delay:-1.4s}
+.xmhang::before{content:"";position:absolute;left:50%;top:0;height:18px;border-left:2px solid #b5892a}
+.xmhang svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:calc(100% - 14px)}
+.xmhang.ring{animation:xmring .9s ease-out}
+@keyframes xmsw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes xmring{0%{transform:rotate(0)}15%{transform:rotate(22deg)}35%{transform:rotate(-18deg)}55%{transform:rotate(12deg)}75%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+@media (max-width:760px){.xmhang{right:2px;bottom:-70px;width:46px;height:58px}.xmhang.b2{display:none}.wrap.xmas .slogan{padding-right:50px}}
 .wrap.xmas h1 .brand{position:relative}
 .wrap.xmas h1 .brand::before{content:"";position:absolute;left:-.14em;top:-.34em;width:.8em;height:.66em;transform:rotate(-16deg);pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M8 40 Q22 4 44 8 Q54 12 54 26 L46 26 Q44 18 38 18 Q28 22 26 40Z' fill='%23d8352a'/%3E%3Crect x='4' y='36' width='34' height='10' rx='5' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3Ccircle cx='51' cy='30' r='6' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3C/svg%3E") center/contain no-repeat}
 .xmbtn{vertical-align:middle;margin-left:6px}
-.xmgreet{display:inline-block;margin:6px 0 0;padding:2px 12px;border-radius:999px;background:#1f6b3a;color:#fffcf4;font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.12em}
+.xmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-6px 0 0}
+.xmgreet{display:inline-flex;align-items:center;gap:8px;padding:6px 18px 6px 14px;background:#b8262c;color:#fff7e0;font-family:var(--serif);font-weight:900;font-size:17px;letter-spacing:.14em;
+  border:2px solid #e0b64a;border-radius:4px;box-shadow:0 3px 0 #7d1a1e;position:relative}
+.xmgreet small{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.12em;color:#f5d27a}
+.wrap.xmas .panel.ticket{overflow:visible;position:relative}
+.wrap.xmas .panel.ticket::before{content:"";position:absolute;left:-5px;right:-5px;top:-11px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='20'%3E%3Cpath d='M0 9 Q8 2 18 6 Q28 0 40 5 Q52 -1 63 6 Q74 1 84 5 Q88 6 90 9 L90 15 Q80 19 70 15 Q60 20 48 15 Q36 19 25 15 Q12 20 0 15Z' fill='%23fff' stroke='%23cfd8e2' stroke-width='1'/%3E%3C/svg%3E") 0 0/90px 20px repeat-x;pointer-events:none;z-index:1}
+.wrap.xmas .panel.ticket::after{content:"";position:absolute;left:-12px;top:-16px;width:46px;height:38px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath d='M24 22 C16 10 8 14 2 8 C6 16 2 20 8 24 C4 28 10 30 12 34 C16 28 22 30 24 22Z' fill='%231f6b3a'/%3E%3Cpath d='M24 22 C32 10 40 14 46 8 C42 16 46 20 40 24 C44 28 38 30 36 34 C32 28 26 30 24 22Z' fill='%232f8a4c'/%3E%3Ccircle cx='20' cy='22' r='4.5' fill='%23d8352a'/%3E%3Ccircle cx='28' cy='22' r='4.5' fill='%23c8342b'/%3E%3Ccircle cx='24' cy='16' r='4.5' fill='%23e0463a'/%3E%3Ccircle cx='23' cy='15' r='1.3' fill='%23fff' opacity='.7'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:2}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.snow i{position:absolute;top:-24px;color:#9fb7cf;opacity:.55;font-style:normal;animation:xmfall linear infinite}
+.snow i{position:absolute;top:-24px;color:#fff;opacity:.95;text-shadow:0 0 2px rgba(70,90,120,.55),0 1px 1px rgba(70,90,120,.35);font-style:normal;animation:xmfall linear infinite}
 @keyframes xmfall{to{transform:translate3d(30px,110vh,0) rotate(200deg)}}
-@media (prefers-reduced-motion:reduce){.snow{display:none}.wrap.xmas header.top::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.xmgar,.xmhang{animation:none}}
 .slogan{margin:-10px 0 0;font-family:var(--serif);font-weight:700;color:var(--navy);font-size:14px;letter-spacing:.2em}
 /* home: the player's card and the ranked panel */
 .hometop{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:stretch}
@@ -889,7 +898,7 @@ const modeSeg=()=>`<div class="seg" role="group" aria-label="${TR('賽制','Form
 const leagueSeg=dis=>`<div class="seg" role="group" aria-label="${TR('聯盟','League')}">${[['MLB',TR('美國職棒大聯盟','MLB')],['CPBL',TR('中華職棒','CPBL')]].map(([k,l])=>`<button data-lg="${k}" aria-pressed="${S.league===k}" ${dis||!POOLS[k].length?'disabled':''}>${l}</button>`).join('')}</div>`;
 const LOGO=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="12" fill="#c42f26"/><circle cx="32" cy="33" r="21" fill="#fffcf4"/><path d="M17.5 17.5 Q26 33 17.5 48.5 M46.5 17.5 Q38 33 46.5 48.5" fill="none" stroke="#c42f26" stroke-width="2.4" stroke-linecap="round"/><path d="M10 25 Q32 21 54 25 L54 35 Q32 31 10 35 Z" fill="#1d3557"/><path d="M52 27 Q57 22 60 18 M52 32 Q57 34 60 38" stroke="#1d3557" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>`;
 function header(){return `<header class="top"><h1><span class="brand">${LOGO}<span>${TR('大聯盟盲標對決','MLB Blind Auction')}</span></span><small>${TR('2026 球季真實數據 · 雙人競標 · 模擬對戰','Real 2026 stats · head-to-head auction · simulated games')}</small></h1>
-<div class="hdr-r">${srcLine()}<button class="ghost mini" id="langbtn" lang="${TR('en','zh-Hant')}">${TR('English','中文')}</button></div></header>${lobbyBar()}<div class="netbar" id="netbar" ${NET.on?'':'hidden'}>${netBadge()}</div>`}
+${S.screen==='home'&&XMAS()?xmDeco():''}<div class="hdr-r">${srcLine()}<button class="ghost mini" id="langbtn" lang="${TR('en','zh-Hant')}">${TR('English','中文')}</button></div></header>${lobbyBar()}<div class="netbar" id="netbar" ${NET.on?'':'hidden'}>${netBadge()}</div>`}
 
 /* ---------- back to lobby ---------- */
 function lobbyBar(){
@@ -3020,7 +3029,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b484ef011c';
+const BUILD='952fe53dc1';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3770,7 +3779,12 @@ const PROF={doc:null,loaded:false};
 const twNow=()=>new Date(Date.now()+8*3600000);
 // Christmas look on the home page, 12/1-12/26 Taiwan time; display only (no rnd(), nothing stored)
 const XMAS=()=>{const d=twNow();return d.getUTCMonth()===11&&d.getUTCDate()<=26};
-const snowHTML=()=>`<div class="snow" aria-hidden="true">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37+11)%100}%;font-size:${10+(i*5)%12}px;animation-duration:${10+(i*7)%9}s;animation-delay:-${(i*13)%19}s">❄</i>`).join('')}</div>`;
+const XM_BELL=`<svg viewBox="0 0 70 74" aria-hidden="true"><defs><linearGradient id="xmg" x1="0" x2="1"><stop offset="0" stop-color="#b07d12"/><stop offset=".35" stop-color="#f7d46a"/><stop offset=".7" stop-color="#e0a91f"/><stop offset="1" stop-color="#9a6a0c"/></linearGradient></defs>
+${[[23,-17],[47,17]].map(([x,r])=>`<g transform="translate(${x} 20) rotate(${r})"><circle cx="0" cy="44" r="5" fill="#7a5408"/><path d="M0 3 C-12 3 -15 16 -15 29 L-20 40 L20 40 L15 29 C15 16 12 3 0 3Z" fill="url(#xmg)" stroke="#8a600c" stroke-width="1.2"/><rect x="-21" y="38" width="42" height="5" rx="2.5" fill="#c99418" stroke="#8a600c" stroke-width="1"/><path d="M-8 12 C-10 18 -10 24 -10 30" stroke="#fff6c8" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/></g>`).join('')}
+<path d="M35 20 L26 40 L31 40 L35 26 L39 40 L44 40Z" fill="#a51f25"/><ellipse cx="25" cy="13" rx="11" ry="7" fill="#c8342b" transform="rotate(-20 25 13)"/><ellipse cx="45" cy="13" rx="11" ry="7" fill="#c8342b" transform="rotate(20 45 13)"/><ellipse cx="25" cy="13" rx="5" ry="2.6" fill="#8e1a20" transform="rotate(-20 25 13)"/><ellipse cx="45" cy="13" rx="5" ry="2.6" fill="#8e1a20" transform="rotate(20 45 13)"/><circle cx="35" cy="16" r="5.5" fill="#d8352a" stroke="#8e1a20" stroke-width="1"/></svg>`;
+// the header's Christmas dress: a garland with lights, and bells that ring when tapped
+const xmDeco=()=>`<div class="xmgar" aria-hidden="true"></div><button class="xmhang" data-xmbell aria-label="${TR('搖聖誕鈴','Ring the bells')}">${XM_BELL}</button><button class="xmhang b2" data-xmbell aria-label="${TR('搖聖誕鈴','Ring the bells')}">${XM_BELL}</button>`;
+const snowHTML=()=>`<div class="snow" aria-hidden="true">${Array.from({length:40},(_,i)=>`<i style="left:${(i*37+11)%100}%;font-size:${10+(i*5)%12}px;animation-duration:${10+(i*7)%9}s;animation-delay:-${(i*13)%19}s">❄</i>`).join('')}</div>`;
 // before S1 opens (Mon 16 Nov 2026, Taiwan time) ranked play is a test season, numbered 0
 const S1_START=Date.UTC(2026,10,15,16);
 const curSeason=()=>{if(Date.now()<S1_START)return 0;const d=twNow();return Math.floor(((d.getUTCFullYear()-2026)*12+d.getUTCMonth()+1-11)/3)+1};
@@ -4295,6 +4309,9 @@ function xmStop(){clearTimeout(XM.tm);XM.tm=null;const g=XM.g,a=MMAUD;XM.g=null;
 // another sound needs to be heard: the music steps back for a few seconds
 function xmDuck(){const g=XM.g,a=MMAUD;if(!g||!a)return;try{const t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);
   g.gain.linearRampToValueAtTime(.08,t+.1);g.gain.setValueAtTime(.08,t+2.5);g.gain.linearRampToValueAtTime(.5,t+3.5)}catch(e){}}
+// a tap on a hanging bell: a short shake of sleigh bells, whether the music is on or not
+function xmRing(){const a=xmAud();if(!a)return;const t=a.currentTime+.01;for(let k=0;k<6;k++)xmBells(a,t+k*.07,.16-.02*k,a.destination);
+  [[2093,0],[2637,.06],[3136,.12],[2637,.24]].forEach(([f,d])=>xmTone2(a,f,t+d))}
 function xmJingle(){if(!XM.on||!XMAS())return;const a=xmAud();if(!a)return;const t=a.currentTime+.01;
   [[2093,0],[2637,.05],[3136,.1]].forEach(([f,d])=>xmTone2(a,f,t+d));xmBells(a,t,.12,a.destination)}
 function xmTone2(a,f,t){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);
@@ -4304,7 +4321,7 @@ document.addEventListener('visibilitychange',xmSync);
 // the music was left on: a browser keeps sound locked until the first touch, so that touch starts it
 document.addEventListener('pointerdown',()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true);
 // a bell on the home page's buttons while the music is on
-document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&XMAS()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus'))xmJingle()},true);
+document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&XMAS()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus,[data-xmbell]'))xmJingle()},true);
 const xmBtn=()=>`<button class="ghost mini xmbtn" id="xmmus" aria-pressed="${XM.on}">${XM.on?'🔔 '+TR('聖誕音樂：開','Christmas music: on'):'🔕 '+TR('聖誕音樂：關','Christmas music: off')}</button>`;
 function mmAlert(){
   mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
@@ -4690,7 +4707,7 @@ function renderHome(){
   S.rankAI=null;
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
-  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}<p style="margin:-14px 0 0"><span class="xmgreet">🎄 ${TR('聖誕快樂','Merry Christmas')}</span> ${xmBtn()}</p>`:''}
+  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}<div class="xmrow"><span class="xmgreet">🔔 ${TR('聖誕快樂','聖誕快樂')} <small>MERRY CHRISTMAS</small> 🎄</span>${xmBtn()}</div>`:''}
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
@@ -4712,6 +4729,7 @@ function renderHome(){
   const xmT=()=>{XM.on=!XM.on;try{localStorage.setItem('mlbXmasMusic',XM.on?'1':'0')}catch(_){}
     $('#xmmus').outerHTML=xmBtn();$('#xmmus').onclick=xmT;if(XM.on){xmJingle();xmStart()}else xmStop()};
   if($('#xmmus'))$('#xmmus').onclick=xmT;
+  document.querySelectorAll('[data-xmbell]').forEach(el=>el.onclick=()=>{el.classList.remove('ring');void el.offsetWidth;el.classList.add('ring');xmRing()});
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
 }
