@@ -4054,7 +4054,11 @@ async function applyRanked(p,won){
   // either side are tried after it
   const tries=[];
   if(opp)for(const day of [twDay(),twDay()+1,twDay()-1]){
-    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,vs={d:day,m:{...m0,[opp]:n0+1}},cap=n0>=RK_VS_MAX;
+    // the record is written as a merge (profRef().update), so on a new day the opponents counted on an earlier day
+    // must be deleted outright, or they stay in the map and the rules refuse every first win of the day
+    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,cap=n0>=RK_VS_MAX;
+    const gone=Object.keys((p.vs&&p.vs.m)||{}).filter(k=>!(k in m0)&&k!==opp);
+    const vs={d:day,m:{...m0,...Object.fromEntries(gone.map(k=>[k,NET.del()])),[opp]:n0+1}};
     const why=fr?'friendly':cap?'cap':'quick';
     if(!quick&&!cap&&!fr)tries.push(...(pw?[[{...full,best,pw,vs},null]]:[]),[{...full,best,vs},null]);
     tries.push(...(pw&&!fr?[[{...none,pw,vs},why]]:[]),[{...none,vs},why]);
