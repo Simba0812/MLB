@@ -1738,9 +1738,9 @@ function simGame(away,home,ctx){
     return s;
   });
   const say=(t,c,who)=>ev.push(who?{k:'pa',t,c,who}:{k:'pa',t,c});   // who: the fielder, set in bold
-  // decoration only: now and then an ordinary out by a strong glove (+6 and up) is told as a nice play. It takes
+  // decoration only: now and then an ordinary out by a strong glove (+6 and up; CPBL +4, where few reach +6) is told as a nice play. It takes
   // nothing from the random stream (a hash of where the game stands), so every game plays out exactly the same
-  const nice=(ti,f,h)=>{const d=defAt(ti,f);if(d<6)return false;const x=hashSeed(ev.length+'|'+sid(h.id)+'|'+f+'|'+R.join('-'))%1000/1000;return x<(d-4)/60};
+  const nice=(ti,f,h)=>{const d=defAt(ti,f),m=S.league==='CPBL'?4:6;if(d<m)return false;const x=hashSeed(ev.length+'|'+sid(h.id)+'|'+f+'|'+R.join('-'))%1000/1000;return x<(d-m+2)/60};
   let wp={W:null,L:null,S:null}, leadInfo={team:null,pitcherW:null,pitcherL:null};
   const pbox=ti=>box[ti].pit[box[ti].pit.length-1];
   const defAt=(ti,pos)=>st[ti].field[pos]?defOf(st[ti].field[pos],pos):0;
@@ -2998,7 +2998,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='aba68e9459';
+const BUILD='8fea178338';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
