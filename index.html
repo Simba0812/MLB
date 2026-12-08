@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='2314341b6b';
+const BUILD='b2ed9b259c';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3234,7 +3234,7 @@ function goneBox(){
   if(contest&&isRanked()&&wait===0&&k==='ffwait'&&Date.now()-(NET.rk.tried||0)>8000){NET.rk.tried=0;rankCheck()}
   const r=$('#goner');
   if(contest){if(!$('#gonego'))r.innerHTML=`<button class="solid" id="gonego">${TR('現在就判對手棄賽','Claim the win now')}</button>`;
-    const b=$('#gonego');b.disabled=wait>0;b.onclick=()=>{b.disabled=true;if(isCup())claimCup();else claimForfeit()}}
+    const b=$('#gonego');b.disabled=wait>0;b.onclick=()=>{b.disabled=true;if(NET.rk&&NET.rk.state==='ffwait')NET.rk.tried=0;if(isCup())claimCup();else claimForfeit()}}
   else if(!$('#gonetk')){r.innerHTML=`<button class="solid" id="gonetk">${TR('改由電腦接手','Let the computer take over')}</button><button class="ghost" id="gonewt">${TR('再等等','Keep waiting')}</button>`;
     $('#gonetk').onclick=()=>{$('#gonewrap').remove();clearInterval(NET.goneTick);takeOver()};$('#gonewt').onclick=()=>{NET.goneDismissed=true;$('#gonewrap').remove();clearInterval(NET.goneTick)}}
 }
@@ -3566,6 +3566,7 @@ const LEFT_MS=90000,GONE_MS=120000;
 function strike(){
   if(!(isRanked()||isCup())||NET.seat==null||!NET.on||NET.ffDone)return;
   if(rankWinner()!=null)return;   // the series is decided: nothing can be forfeited any more
+  if(oppGone())return;   // the opponent is gone and the box says to wait: waiting must not forfeit this player
   NET.strikes=(NET.strikes||0)+1;const tot=strikeTotal(true);
   if(NET.strikes>=AFK_MAX||tot>=AFK_TOTAL)selfForfeit();else afkSign();
 }
@@ -3697,8 +3698,12 @@ function startBeat(){
 function watchOpp(d){
   if(NET.seat==null)return;const o=1-NET.seat,su=(d.setup||{})[o]||{},here=!!(d.seats||{})[o];
   if(!here){NET.opp=null;return}
-  if(!NET.opp||NET.opp.hb!==su.hb)NET.opp={hb:su.hb,seen:Date.now()};
-  NET.opp.left=!!su.left;NET.opp.leftAt=su.left?(NET.opp.leftAt||Date.now()):0;
+  // first sight (this page just opened or reloaded): an opponent whose last heartbeat is old has been gone that
+  // long already; counting from now made one gone for minutes look present for another 90 s after a reload, and
+  // leaving in that window was booked as my forfeit
+  const first=!NET.opp,now=Date.now(),hb=typeof su.hb==='number'&&su.hb<now?su.hb:now;
+  if(!NET.opp||NET.opp.hb!==su.hb)NET.opp={hb:su.hb,seen:first?hb:now};
+  NET.opp.left=!!su.left;NET.opp.leftAt=su.left?(NET.opp.leftAt||(first?hb:now)):0;
 }
 function oppGone(){
   if(!NET.on||NET.seat==null||!NET.opp)return '';
@@ -4059,7 +4064,11 @@ async function applyRanked(p,won){
   // either side are tried after it
   const tries=[];
   if(opp)for(const day of [twDay(),twDay()+1,twDay()-1]){
-    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,vs={d:day,m:{...m0,[opp]:n0+1}},cap=n0>=RK_VS_MAX;
+    // the record is written as a merge (profRef().update), so on a new day the opponents counted on an earlier day
+    // must be deleted outright, or they stay in the map and the rules refuse every first win of the day
+    const m0=p.vs&&p.vs.d===day&&p.vs.m?p.vs.m:{},n0=m0[opp]||0,cap=n0>=RK_VS_MAX;
+    const gone=Object.keys((p.vs&&p.vs.m)||{}).filter(k=>!(k in m0)&&k!==opp);
+    const vs={d:day,m:{...m0,...Object.fromEntries(gone.map(k=>[k,NET.del()])),[opp]:n0+1}};
     const why=fr?'friendly':cap?'cap':'quick';
     if(!quick&&!cap&&!fr)tries.push(...(pw?[[{...full,best,pw,vs},null]]:[]),[{...full,best,vs},null]);
     tries.push(...(pw&&!fr?[[{...none,pw,vs},why]]:[]),[{...none,vs},why]);
@@ -4235,8 +4244,10 @@ async function claimForfeit(){
   NET.rk={...(NET.rk||{}),state:'on'};
   // stamped with the server time and the opponent's last heartbeat as the room has it (firestore.rules checks both)
   const su=(NET.doc.setup||{})[1-me]||{};
-  await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,r)));
-  NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true}}};
+  let refused=null;
+  await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,e=>{refused=e;r()})));
+  if(refused){NET.ffAuto=false;NET.rk={...NET.rk,state:'ffwait',tried:Date.now(),msg:String(refused&&refused.message||refused)};return showRank()}
+  NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true,at:Date.now(),oh:su.hb||0,ol:!!su.left}}};
   await rankCheck();
 }
 // why a win added nothing (see applyRanked)
@@ -4254,7 +4265,7 @@ function rankText(){
   if(k.state==='wait')return TR('結算中：等對手確認比賽結果（對手已離開的話會自動結算，最多約 2 分鐘）。你可以先回大廳，勝場不會不見。','Settling: waiting for your opponent to confirm (if they left it settles on its own, about 3 minutes at most). You can go back to the lobby; the win won\'t be lost.');
   if(k.state==='lostff')return TR('你的手機有超過 2 分鐘沒有連線（例如螢幕關掉或切到別的 App），對手已經判你棄賽，這場算輸。','Your phone was offline for over 3 minutes (screen off or another app), so your opponent claimed the win by forfeit. This one counts as a loss.');
   if(k.state==='disputed')return TR('雙方回報的結果不一致，這場不計勝場（已扣的積分不退）。','The two reports disagree, so this game does not count as a win.');
-  if(k.state==='ffwait')return TR('對手還沒離線夠久（2 分鐘），時間到會自動再試一次。','Your opponent has not been gone long enough (3 min); it will try again by itself.');
+  if(k.state==='ffwait')return TR('對手還沒離線夠久（2 分鐘），時間到會自動再試一次。','Your opponent has not been gone long enough (2 min); it will try again by itself.')+(k.msg?TR(`（原因：${esc(String(k.msg).slice(0,120))}）`,` (${esc(String(k.msg).slice(0,120))})`):'');
   if(k.state==='err')return TR('積分沒有更新成功：','The rating did not update: ')+esc(k.msg||'');
   return '';
 }
@@ -4406,6 +4417,7 @@ function mmAlert(){
   MMBLINK=setInterval(()=>{if(!document.hidden||S.screen!=='room'){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000);
 }
 async function quickMatch(kind){
+  await maintGuard();
   if(kind==='ranked'&&banUntil(PROF.doc))throw new Error(banText(PROF.doc).replace(/<[^>]+>/g,''));
   if(kind==='ranked'){const r=nrState();if(r.until){const m=Math.ceil((r.until-Date.now())/60000);
     throw new Error(TR(`你在 2 小時內有 ${r.n} 次配對到卻沒按準備，排位暫停中，約 ${m} 分鐘後可以再排。`,`You missed Ready ${r.n} times in 2 hours, so ranked is paused for about ${m} more minute${m>1?'s':''}.`))}}
@@ -4562,6 +4574,7 @@ async function cupSwap(i){
   }catch(e){alert(e.message||String(e))}
 }
 async function createRoom(mm){
+  await maintGuard();
   if(mm==='ranked'){setLeague(pickLg());S.mode=RANKED.mode;S.slots={...RANKED.slots}}
   let code;for(let k=0;k<6;k++){code=genCode();const s=await NET.db.doc('rooms/'+code).get();if(!s.exists)break}
   await roomDoc(code).set({v:1,seats:{0:NET.uid},setup:{0:{name:'',park:0},1:{name:'',park:1}},cfg:{budget:200,lotMax:50,league:S.league,mode:S.mode,slots:S.slots,...(mm?{mm,rnd:true}:{}),...(mm==='ranked'?{ranked:true,lgs:RK_LG.slice()}:{})},picks:{},state:'',rev:'',created:Date.now()});
@@ -4577,6 +4590,7 @@ async function joinRoom(raw){
   const seats=s.data().seats||{};
   if(seats[0]===NET.uid) return enterRoom(code,0);
   if(seats[1]===NET.uid) return enterRoom(code,1);
+  await maintGuard();   // a seat of my own is always open again; a new one waits out maintenance
   // a cup room: the two named accounts take their own seats; everyone else watches
   const cup=(s.data().cfg||{}).cup;
   if(cup){const i=cupSeatFor(s.data());
@@ -4758,17 +4772,34 @@ const annLive=a=>!!(a&&a.on!==false&&a.title&&Date.now()<annUntil(a.until));
 const annLink=a=>/^https:\/\//.test(String(a.link||''))?String(a.link):'';
 async function loadAnnounce(){
   try{const x=await NET.db.doc('config/announce').get();ANN=x.exists?x.data():ANN_DEFAULT}catch(e){ANN=ANN_DEFAULT}
-  paintAnnounce();
+  await loadMaint();paintAnnounce();
   if(!annLive(ANN)||S.screen!=='home')return;
   let hide=false;try{hide=localStorage.getItem('mlbAnnHide')===String(ANN.id||ANN.title)}catch(e){}
   if(!hide&&!annShown){annShown=true;openAnnounce()}
 }
 let annShown=false;
+/* ---------- maintenance window kept in Firestore at config/maint, edited in the console ----------
+   fields: from, until (timestamps, or text like "2026-12-09 03:00", Taiwan time), lead (minutes before `from` that new
+   games stop, default 30, so the ones under way can finish), on (false turns it off). While it is on, no new online game
+   starts (matchmaking, new rooms, joining someone's room); a series this player already sits in can still be rejoined. */
+let MAINT=null;
+async function loadMaint(){try{const x=await NET.db.doc('config/maint').get();MAINT=x.exists?x.data():null}catch(e){}return MAINT}
+function maintState(){
+  const m=MAINT;if(!m||m.on===false)return null;
+  const a=annUntil(m.from),b=annUntil(m.until),n=Date.now();if(!isFinite(a)||!isFinite(b)||n>=b)return null;
+  const lead=(Number(m.lead)>=0?Number(m.lead):30)*60000;
+  return {a,b,lead,block:n>=a-lead,show:n>=a-12*3600000}}
+const twHM=t=>new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ').replace('-','/');
+const maintText=m=>TR(`🛠 維修：台灣時間 ${twHM(m.a)} ～ ${twHM(m.b)}。${m.block?'現在暫停開始新的對戰，進行中的比賽可以打完。':`開始前 ${Math.round(m.lead/60000)} 分鐘起暫停開始新的對戰。`}`,
+  `🛠 Maintenance: ${twHM(m.a)} – ${twHM(m.b)} (Taiwan time). ${m.block?'New online games are paused; games under way can finish.':`New online games pause ${Math.round(m.lead/60000)} minutes before it starts.`}`);
+// read afresh before a new game: the window may have been set after this page loaded
+async function maintGuard(){await loadMaint();const m=maintState();if(m&&m.block){paintAnnounce();throw new Error(maintText(m))}}
 // the strip on the home page stays until the announcement ends; the pop-up has "don't show again"
 function paintAnnounce(){
-  const el=$('#annbox');if(!el)return;if(!annLive(ANN)){el.innerHTML='';return}
+  const el=$('#annbox');if(!el)return;const mt=maintState(),mh=mt&&mt.show?`<div class="annbar" role="status"><span class="annt">${esc(maintText(mt))}</span></div>`:'';
+  if(!annLive(ANN)){el.innerHTML=mh;return}
   const L=annLink(ANN);
-  el.innerHTML=`<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annmore">${TR('看說明','Details')}</button></span></div>`;
+  el.innerHTML=mh+`<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annmore">${TR('看說明','Details')}</button></span></div>`;
   $('#annmore').onclick=openAnnounce;
 }
 function openAnnounce(){
