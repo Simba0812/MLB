@@ -4407,6 +4407,7 @@ function mmAlert(){
   MMBLINK=setInterval(()=>{if(!document.hidden||S.screen!=='room'){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000);
 }
 async function quickMatch(kind){
+  await maintGuard();
   if(kind==='ranked'&&banUntil(PROF.doc))throw new Error(banText(PROF.doc).replace(/<[^>]+>/g,''));
   if(kind==='ranked'){const r=nrState();if(r.until){const m=Math.ceil((r.until-Date.now())/60000);
     throw new Error(TR(`你在 2 小時內有 ${r.n} 次配對到卻沒按準備，排位暫停中，約 ${m} 分鐘後可以再排。`,`You missed Ready ${r.n} times in 2 hours, so ranked is paused for about ${m} more minute${m>1?'s':''}.`))}}
@@ -4563,6 +4564,7 @@ async function cupSwap(i){
   }catch(e){alert(e.message||String(e))}
 }
 async function createRoom(mm){
+  await maintGuard();
   if(mm==='ranked'){setLeague(pickLg());S.mode=RANKED.mode;S.slots={...RANKED.slots}}
   let code;for(let k=0;k<6;k++){code=genCode();const s=await NET.db.doc('rooms/'+code).get();if(!s.exists)break}
   await roomDoc(code).set({v:1,seats:{0:NET.uid},setup:{0:{name:'',park:0},1:{name:'',park:1}},cfg:{budget:200,lotMax:50,league:S.league,mode:S.mode,slots:S.slots,...(mm?{mm,rnd:true}:{}),...(mm==='ranked'?{ranked:true,lgs:RK_LG.slice()}:{})},picks:{},state:'',rev:'',created:Date.now()});
@@ -4578,6 +4580,7 @@ async function joinRoom(raw){
   const seats=s.data().seats||{};
   if(seats[0]===NET.uid) return enterRoom(code,0);
   if(seats[1]===NET.uid) return enterRoom(code,1);
+  await maintGuard();   // a seat of my own is always open again; a new one waits out maintenance
   // a cup room: the two named accounts take their own seats; everyone else watches
   const cup=(s.data().cfg||{}).cup;
   if(cup){const i=cupSeatFor(s.data());
@@ -4759,17 +4762,34 @@ const annLive=a=>!!(a&&a.on!==false&&a.title&&Date.now()<annUntil(a.until));
 const annLink=a=>/^https:\/\//.test(String(a.link||''))?String(a.link):'';
 async function loadAnnounce(){
   try{const x=await NET.db.doc('config/announce').get();ANN=x.exists?x.data():ANN_DEFAULT}catch(e){ANN=ANN_DEFAULT}
-  paintAnnounce();
+  await loadMaint();paintAnnounce();
   if(!annLive(ANN)||S.screen!=='home')return;
   let hide=false;try{hide=localStorage.getItem('mlbAnnHide')===String(ANN.id||ANN.title)}catch(e){}
   if(!hide&&!annShown){annShown=true;openAnnounce()}
 }
 let annShown=false;
+/* ---------- maintenance window kept in Firestore at config/maint, edited in the console ----------
+   fields: from, until (timestamps, or text like "2026-12-09 03:00", Taiwan time), lead (minutes before `from` that new
+   games stop, default 30, so the ones under way can finish), on (false turns it off). While it is on, no new online game
+   starts (matchmaking, new rooms, joining someone's room); a series this player already sits in can still be rejoined. */
+let MAINT=null;
+async function loadMaint(){try{const x=await NET.db.doc('config/maint').get();MAINT=x.exists?x.data():null}catch(e){}return MAINT}
+function maintState(){
+  const m=MAINT;if(!m||m.on===false)return null;
+  const a=annUntil(m.from),b=annUntil(m.until),n=Date.now();if(!isFinite(a)||!isFinite(b)||n>=b)return null;
+  const lead=(Number(m.lead)>=0?Number(m.lead):30)*60000;
+  return {a,b,lead,block:n>=a-lead,show:n>=a-12*3600000}}
+const twHM=t=>new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ').replace('-','/');
+const maintText=m=>TR(`🛠 維修：台灣時間 ${twHM(m.a)} ～ ${twHM(m.b)}。${m.block?'現在暫停開始新的對戰，進行中的比賽可以打完。':`開始前 ${Math.round(m.lead/60000)} 分鐘起暫停開始新的對戰。`}`,
+  `🛠 Maintenance: ${twHM(m.a)} – ${twHM(m.b)} (Taiwan time). ${m.block?'New online games are paused; games under way can finish.':`New online games pause ${Math.round(m.lead/60000)} minutes before it starts.`}`);
+// read afresh before a new game: the window may have been set after this page loaded
+async function maintGuard(){await loadMaint();const m=maintState();if(m&&m.block){paintAnnounce();throw new Error(maintText(m))}}
 // the strip on the home page stays until the announcement ends; the pop-up has "don't show again"
 function paintAnnounce(){
-  const el=$('#annbox');if(!el)return;if(!annLive(ANN)){el.innerHTML='';return}
+  const el=$('#annbox');if(!el)return;const mt=maintState(),mh=mt&&mt.show?`<div class="annbar" role="status"><span class="annt">${esc(maintText(mt))}</span></div>`:'';
+  if(!annLive(ANN)){el.innerHTML=mh;return}
   const L=annLink(ANN);
-  el.innerHTML=`<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annmore">${TR('看說明','Details')}</button></span></div>`;
+  el.innerHTML=mh+`<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annmore">${TR('看說明','Details')}</button></span></div>`;
   $('#annmore').onclick=openAnnounce;
 }
 function openAnnounce(){
