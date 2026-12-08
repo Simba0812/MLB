@@ -3026,7 +3026,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='f7fd10d81c';
+const BUILD='e6a2eb2ce5';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3234,7 +3234,7 @@ function goneBox(){
   if(contest&&isRanked()&&wait===0&&k==='ffwait'&&Date.now()-(NET.rk.tried||0)>8000){NET.rk.tried=0;rankCheck()}
   const r=$('#goner');
   if(contest){if(!$('#gonego'))r.innerHTML=`<button class="solid" id="gonego">${TR('現在就判對手棄賽','Claim the win now')}</button>`;
-    const b=$('#gonego');b.disabled=wait>0;b.onclick=()=>{b.disabled=true;if(isCup())claimCup();else claimForfeit()}}
+    const b=$('#gonego');b.disabled=wait>0;b.onclick=()=>{b.disabled=true;if(NET.rk&&NET.rk.state==='ffwait')NET.rk.tried=0;if(isCup())claimCup();else claimForfeit()}}
   else if(!$('#gonetk')){r.innerHTML=`<button class="solid" id="gonetk">${TR('改由電腦接手','Let the computer take over')}</button><button class="ghost" id="gonewt">${TR('再等等','Keep waiting')}</button>`;
     $('#gonetk').onclick=()=>{$('#gonewrap').remove();clearInterval(NET.goneTick);takeOver()};$('#gonewt').onclick=()=>{NET.goneDismissed=true;$('#gonewrap').remove();clearInterval(NET.goneTick)}}
 }
@@ -3566,6 +3566,7 @@ const LEFT_MS=90000,GONE_MS=120000;
 function strike(){
   if(!(isRanked()||isCup())||NET.seat==null||!NET.on||NET.ffDone)return;
   if(rankWinner()!=null)return;   // the series is decided: nothing can be forfeited any more
+  if(oppGone())return;   // the opponent is gone and the box says to wait: waiting must not forfeit this player
   NET.strikes=(NET.strikes||0)+1;const tot=strikeTotal(true);
   if(NET.strikes>=AFK_MAX||tot>=AFK_TOTAL)selfForfeit();else afkSign();
 }
@@ -4239,8 +4240,10 @@ async function claimForfeit(){
   NET.rk={...(NET.rk||{}),state:'on'};
   // stamped with the server time and the opponent's last heartbeat as the room has it (firestore.rules checks both)
   const su=(NET.doc.setup||{})[1-me]||{};
-  await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,r)));
-  NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true}}};
+  let refused=null;
+  await new Promise(r=>dbWrite(()=>NET.ref.update({rep:{[me]:{w:String(me),ff:true,at:NET.now(),oh:su.hb||0,ol:!!su.left}}}).then(r,e=>{refused=e;r()})));
+  if(refused){NET.ffAuto=false;NET.rk={...NET.rk,state:'ffwait',tried:Date.now(),msg:String(refused&&refused.message||refused)};return showRank()}
+  NET.doc={...NET.doc,rep:{...(NET.doc.rep||{}),[me]:{w:String(me),ff:true,at:Date.now(),oh:su.hb||0,ol:!!su.left}}};
   await rankCheck();
 }
 // why a win added nothing (see applyRanked)
@@ -4258,7 +4261,7 @@ function rankText(){
   if(k.state==='wait')return TR('結算中：等對手確認比賽結果（對手已離開的話會自動結算，最多約 2 分鐘）。你可以先回大廳，勝場不會不見。','Settling: waiting for your opponent to confirm (if they left it settles on its own, about 3 minutes at most). You can go back to the lobby; the win won\'t be lost.');
   if(k.state==='lostff')return TR('你的手機有超過 2 分鐘沒有連線（例如螢幕關掉或切到別的 App），對手已經判你棄賽，這場算輸。','Your phone was offline for over 3 minutes (screen off or another app), so your opponent claimed the win by forfeit. This one counts as a loss.');
   if(k.state==='disputed')return TR('雙方回報的結果不一致，這場不計勝場（已扣的積分不退）。','The two reports disagree, so this game does not count as a win.');
-  if(k.state==='ffwait')return TR('對手還沒離線夠久（2 分鐘），時間到會自動再試一次。','Your opponent has not been gone long enough (3 min); it will try again by itself.');
+  if(k.state==='ffwait')return TR('對手還沒離線夠久（2 分鐘），時間到會自動再試一次。','Your opponent has not been gone long enough (2 min); it will try again by itself.')+(k.msg?TR(`（原因：${esc(String(k.msg).slice(0,120))}）`,` (${esc(String(k.msg).slice(0,120))})`):'');
   if(k.state==='err')return TR('積分沒有更新成功：','The rating did not update: ')+esc(k.msg||'');
   return '';
 }
