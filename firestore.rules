@@ -310,17 +310,26 @@ service cloud.firestore {
         return nd().rating == od().rating + od().pendD + od().get('pendW', 25) && nd().get('pendW', 0) == 0 && nd().wins == od().wins + 1 && nd().losses == od().losses - 1
           && nd().games == od().games && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0;
       }
-      function startOK() {
-        let r = room(nd().pend);
-        let opp = get(/databases/$(database)/documents/players/$(r.seats[other(seatOf(r))])).data;
-        let theirs = preRating(opp, r);
-        // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
-        // still open from before keep 1250 until they reload, so both are taken for now
+      function startOK() { return startIn(room(nd().pend)); }
+      function startIn(r) { return startVs(r, r.seats[other(seatOf(r))]); }
+      function startVs(r, ou) { return startOpp(r, ou, get(/databases/$(database)/documents/players/$(ou)).data); }
+      // once either player has beaten the other 3 times today, their next games are friendlies: nothing is booked
+      // (no points either way, the record and the streak stay as they are)
+      function startOpp(r, ou, opp) {
         return r.cfg.get('ranked', false) == true && inRoom(r) && ('1' in r.seats)
           && nd().pendAt == r.created && nd().pendT == request.time
-          && (stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
+          && (vsToday(od().get('vs', {}), today()).get(ou, 0) >= 3 || vsToday(opp.get('vs', {}), today()).get(uid, 0) >= 3
+              ? (nd().pendD == 0 && nd().get('pendW', -1) == 0 && nd().rating == od().rating && nd().games == od().games && nd().losses == od().losses)
+              : stakeBook(preRating(opp, r)));
+      }
+      // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
+      // still open from before keep 1250 until they reload, so both are taken for now
+      function stakeBook(theirs) {
+        return (stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
           && nd().games == od().games + 1 && nd().losses == od().losses + 1;
       }
+      // a booked friendly: nothing at stake (a real booking always has pendW above 0)
+      function friendly() { return od().pendD == 0 && od().get('pendW', -1) == 0; }
       // the opponent claimed a forfeit win of their own that doesn't stand: made while I was still here (my last
       // heartbeat under 3 minutes old and I hadn't left). Older claims carry no stamp: those count as not standing
       // while their record still waits on this room (never credited)
@@ -338,7 +347,8 @@ service cloud.firestore {
       // A win adds its points only when the series ran at least 10 minutes from the start of the draft (pendT, the
       // server's time when the loss was booked; games booked before pendT existed count as long ones) and it is no
       // more than the 3rd win over this opponent today (vs: {d: day in Taiwan time, m: {uid: wins}}, afresh each
-      // day). Otherwise the winner only gets the booked loss back: no points, streak unchanged. The loser's loss stands.
+      // day; from then on games between the two are booked as friendlies, see startOpp). Otherwise the winner only
+      // gets the booked loss back: no points, streak unchanged. The loser's loss stands.
       // (helpers take values as arguments: a let is evaluated again wherever it is used, and a request may
       // evaluate only 1000 expressions)
       function streakBonus(st) { return st >= 3 ? 30 : st * 10; }
@@ -348,7 +358,7 @@ service cloud.firestore {
       function winPts(vs1, m0, day, opp) {
         return vs1.keys().hasOnly(['d', 'm']) && vs1.get('d', -1) == day
           && winVs(vs1.get('m', {}), m0, m0.get(opp, 0), opp)
-          && winRating(od().rating + od().pendD, od().get('streak', 0), m0.get(opp, 0) < 3 && longSeries());
+          && winRating(od().rating + od().pendD, od().get('streak', 0), m0.get(opp, 0) < 3 && longSeries() && !friendly());
       }
       function winVs(m1, m0, n0, opp) { return m1.get(opp, 0) is int && m1.get(opp, 0) == n0 + 1 && m1.diff(m0).affectedKeys().hasOnly([opp]); }
       function winRating(back, st, pts) {
@@ -363,9 +373,13 @@ service cloud.firestore {
           && rep.get(s, {}).get('w', '') == s && winBy(r, s, o, rep, rep.get(o, {}).get('w', ''))
           && winPointsOK(r.seats[o])
           && nd().get('pendW', 0) == 0
-          && nd().wins == od().wins + 1 && nd().losses == od().losses - 1
+          && winWL(friendly())
           && nd().games == od().games && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0
           && bestOK();
+      }
+      // a friendly leaves the record alone (its booking didn't count a game either)
+      function winWL(fr) {
+        return fr ? (nd().wins == od().wins && nd().losses == od().losses) : (nd().wins == od().wins + 1 && nd().losses == od().losses - 1);
       }
       // the opponent's report agrees, or there is none that stands and they are gone
       function winBy(r, s, o, rep, theirs) {
@@ -449,9 +463,9 @@ service cloud.firestore {
             && ints4(nd().rating, nd().games, nd().wins, nd().losses) && ints4(nd().get('streak', 0), nd().season, 0, 0))
         || (od().pend == 'ai' && ch.hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW']) && aiWinOK()
             && ints4(nd().rating, nd().wins, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), 0, 0))
-        // dropping a pending game: one against a person was lost, so the streak ends (the computer's leaves it)
+        // dropping a pending game: one against a person was lost, so the streak ends (the computer's and a friendly leave it)
         || (ch.hasOnly(['pend', 'pendAt', 'pendD', 'pendW', 'streak']) && nd().pend == '' && ints4(nd().pendAt, nd().pendD, nd().get('pendW', 0), nd().get('streak', 0)) && nd().pendAt == 0 && nd().pendD == 0 && nd().get('pendW', 0) == 0
-            && (od().pend == 'ai' ? nd().get('streak', 0) == od().get('streak', 0) : nd().get('streak', 0) == 0));
+            && (od().pend == 'ai' || friendly() ? nd().get('streak', 0) == od().get('streak', 0) : nd().get('streak', 0) == 0));
       }
 
       allow update: if permanent() && request.auth.uid == uid && keysOK(request.resource.data) && updOK(pchanged());
