@@ -488,6 +488,7 @@ button.mini{padding:3px 8px;font-size:13px}
   .reveal{padding:18px 12px}
 }
 .about{line-height:1.75;font-size:15px}
+.about .plink{margin-top:18px;font-size:14px;text-align:center}.about .plink a{color:var(--navy);font-weight:700}
 .about h3{font-family:var(--serif);font-size:18px;margin:18px 0 6px;color:var(--navy)}
 .about p,.about ol,.about ul,.about dl{margin:6px 0}
 .about dt{font-weight:700;margin-top:10px}
@@ -523,6 +524,7 @@ button.mini{padding:3px 8px;font-size:13px}
 <dt>哪裡可以找人對戰？</dt><dd>歡迎加入 LINE 社群找人對戰、回報 bug 或提出想要的功能。</dd>
 </dl>
 <p lang="en"><b>MLB Blind Auction</b> is a free browser-based fantasy baseball draft game. Bid on real MLB or CPBL players with a budget, build your team, set your lineup and rotation, and simulate games against a friend or the computer. No download or sign-up.</p>
+<p class="plink"><a href="https://simba0812.github.io/MLB/privacy.html">隱私權政策 Privacy Policy</a></p>
 </section>
 </div>
 <div id="follow" class="follow" hidden role="status"><span>對手已經前往下一步。</span><button id="followbtn" class="solid">跟上</button></div>
@@ -2999,7 +3001,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='8fea178338';
+const BUILD='8879abb7eb';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4620,7 +4622,7 @@ function renderHome(){
   S.rankAI=null;
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
-  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}</p>
+  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
