@@ -75,6 +75,7 @@ h3{margin:0;font-size:16px;font-weight:700}
 .wrap.xmas h1 .brand{position:relative}
 .wrap.xmas h1 .brand::before{content:"";position:absolute;left:-.14em;top:-.34em;width:.8em;height:.66em;transform:rotate(-16deg);pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M8 40 Q22 4 44 8 Q54 12 54 26 L46 26 Q44 18 38 18 Q28 22 26 40Z' fill='%23d8352a'/%3E%3Crect x='4' y='36' width='34' height='10' rx='5' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3Ccircle cx='51' cy='30' r='6' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3C/svg%3E") center/contain no-repeat}
+.xmbtn{vertical-align:middle;margin-left:6px}
 .xmgreet{display:inline-block;margin:6px 0 0;padding:2px 12px;border-radius:999px;background:#1f6b3a;color:#fffcf4;font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.12em}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .snow i{position:absolute;top:-24px;color:#9fb7cf;opacity:.55;font-style:normal;animation:xmfall linear infinite}
@@ -3018,7 +3019,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='1bb9dd1cd6';
+const BUILD='b484ef011c';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4243,14 +4244,14 @@ function mmArm(){
   try{if(window.Notification&&Notification.permission==='default'&&matchMedia('(pointer:fine)').matches)Notification.requestPermission().catch(()=>{})}catch(e){}
 }
 function mmChime(){
-  try{const a=MMAUD;if(!a)return;if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
+  xmDuck();try{const a=MMAUD;if(!a)return;if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
     [[0,880],[.18,1175],[.36,1568],[.9,880],[1.08,1175],[1.26,1568]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
       o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.35,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.45);
       o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.5)})}catch(e){}
 }
 // both players pressed Ready: a short fanfare (and the tab title, when the page is in the background)
 function readyChime(){
-  try{const a=MMAUD||(MMAUD=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
+  xmDuck();try{const a=MMAUD||(MMAUD=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();const t0=a.currentTime+.05;
     [[0,523],[.12,659],[.24,784],[.36,1047],[.36,784]].forEach(([d,f])=>{const o=a.createOscillator(),g=a.createGain();
       o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.3,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+(d>=.36?.8:.25));
       o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+.85)})}catch(e){}
@@ -4258,6 +4259,52 @@ function readyChime(){
   if(document.hidden){const t0=document.title,msg=TR('⚾ 雙方準備完成，開始選秀！','⚾ Both ready: the draft is on!');let k=0;clearInterval(MMBLINK);
     MMBLINK=setInterval(()=>{if(!document.hidden){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000)}
 }
+/* ---------- Christmas music on the home page (12/1-12/26): off until the player turns it on ----------
+   Jingle Bells (1857, public domain) played by the page itself: no recording, nothing downloaded. Sleigh bells on
+   the beat, a soft bass, a bell on taps while it is on. Stops off the home page and in a hidden tab; the
+   matchmaking chimes duck it. */
+const XM={on:(()=>{try{return localStorage.getItem('mlbXmasMusic')==='1'}catch(e){return false}})(),g:null,t:0,i:0,tm:null,noise:null};
+const XM_BEAT=.4;
+// [note (semitones from middle C; null = rest), beats]
+const XM_MEL=(()=>{const E=4,F=5,G=7,C=0,D=2,c=12;const a=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+  [F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
+  [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],
+  [F,1],[F,1],[F,1],[F,1],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G,1],[G,1],[F,1],[D,1],[C,3],[null,1]];return a})();
+const XM_BASS=[0,0,0,0,5,0,2,7, 0,0,0,0,5,0,7,0];   // one root per bar
+const xmHz=n=>523.25*Math.pow(2,n/12);
+function xmTone(a,f,t,d,v,type){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(XM.g||a.destination);o.start(t);o.stop(t+d+.05)}
+function xmBells(a,t,v,dest){if(!XM.noise){const b=a.createBuffer(1,a.sampleRate*.25,a.sampleRate),d=b.getChannelData(0);let x=7;for(let i=0;i<d.length;i++){x=(x*16807)%2147483647;d[i]=x/1073741823.5-1}XM.noise=b}
+  const s=a.createBufferSource(),h=a.createBiquadFilter(),g=a.createGain();s.buffer=XM.noise;h.type='highpass';h.frequency.value=7000;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+.18);s.connect(h).connect(g).connect(dest||XM.g||a.destination);s.start(t);s.stop(t+.22)}
+function xmAud(){try{const a=MMAUD||(MMAUD=new (window.AudioContext||window.webkitAudioContext)());if(a.state==='suspended')a.resume();return a}catch(e){return null}}
+function xmTick(){const a=MMAUD;if(!a||!XM.g)return;
+  while(XM.t<a.currentTime+1.2){const [n,b]=XM_MEL[XM.i],t=XM.t,d=b*XM_BEAT;
+    if(n!=null){xmTone(a,xmHz(n),t,Math.min(d,1.2)*.95,.16,'triangle');xmTone(a,xmHz(n)*2,t,.25,.025,'sine')}
+    const beat=XM_MEL.slice(0,XM.i).reduce((s,x)=>s+x[1],0);   // beats into the song at this note
+    for(let k=Math.ceil(beat-1e-9);k<beat+b-1e-9;k++){const tk=t+(k-beat)*XM_BEAT;xmBells(a,tk,k%2?.05:.09);
+      if(k%2===0){const bar=Math.floor(k/4)%16;xmTone(a,xmHz(XM_BASS[bar]-24),tk,XM_BEAT*1.8,.12,'sine')}}
+    XM.t+=d;XM.i=(XM.i+1)%XM_MEL.length;if(!XM.i)XM.t+=XM_BEAT*2}
+  XM.tm=setTimeout(xmTick,250)}
+function xmStart(){if(XM.g||!XM.on||!XMAS()||S.screen!=='home'||document.hidden)return;const a=xmAud();if(!a)return;
+  XM.g=a.createGain();XM.g.gain.setValueAtTime(0,a.currentTime);XM.g.gain.linearRampToValueAtTime(.5,a.currentTime+1);XM.g.connect(a.destination);
+  XM.t=a.currentTime+.1;XM.i=0;xmTick()}
+function xmStop(){clearTimeout(XM.tm);XM.tm=null;const g=XM.g,a=MMAUD;XM.g=null;if(!g||!a)return;
+  try{g.gain.cancelScheduledValues(a.currentTime);g.gain.setValueAtTime(g.gain.value,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+.4);setTimeout(()=>g.disconnect(),600)}catch(e){}}
+// another sound needs to be heard: the music steps back for a few seconds
+function xmDuck(){const g=XM.g,a=MMAUD;if(!g||!a)return;try{const t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);
+  g.gain.linearRampToValueAtTime(.08,t+.1);g.gain.setValueAtTime(.08,t+2.5);g.gain.linearRampToValueAtTime(.5,t+3.5)}catch(e){}}
+function xmJingle(){if(!XM.on||!XMAS())return;const a=xmAud();if(!a)return;const t=a.currentTime+.01;
+  [[2093,0],[2637,.05],[3136,.1]].forEach(([f,d])=>xmTone2(a,f,t+d));xmBells(a,t,.12,a.destination)}
+function xmTone2(a,f,t){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.06,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+.35);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.4)}
+function xmSync(){if(XM.on&&XMAS()&&S.screen==='home'&&!document.hidden)xmStart();else xmStop()}
+document.addEventListener('visibilitychange',xmSync);
+// the music was left on: a browser keeps sound locked until the first touch, so that touch starts it
+document.addEventListener('pointerdown',()=>{if(XM.g&&MMAUD&&MMAUD.state==='suspended')MMAUD.resume().catch(()=>{})},true);
+// a bell on the home page's buttons while the music is on
+document.addEventListener('click',e=>{if(S.screen==='home'&&XM.on&&XMAS()&&e.target.closest&&e.target.closest('button,a')&&!e.target.closest('#xmmus'))xmJingle()},true);
+const xmBtn=()=>`<button class="ghost mini xmbtn" id="xmmus" aria-pressed="${XM.on}">${XM.on?'🔔 '+TR('聖誕音樂：開','Christmas music: on'):'🔕 '+TR('聖誕音樂：關','Christmas music: off')}</button>`;
 function mmAlert(){
   mmChime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   if(!document.hidden)return;
@@ -4642,7 +4689,7 @@ function renderHome(){
   S.rankAI=null;
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
-  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}<p style="margin:-14px 0 0"><span class="xmgreet">🎄 ${TR('聖誕快樂','Merry Christmas')}</span></p>`:''}
+  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}<p style="margin:-14px 0 0"><span class="xmgreet">🎄 ${TR('聖誕快樂','Merry Christmas')}</span> ${xmBtn()}</p>`:''}
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
@@ -4661,6 +4708,9 @@ function renderHome(){
   if($('#fbhome'))$('#fbhome').innerHTML=feedbackBtn('home');
   if($('#dexbtn'))$('#dexbtn').onclick=openDex;
   $('#local').onclick=()=>{S.ai=null;S.screen='setup';render()};
+  const xmT=()=>{XM.on=!XM.on;try{localStorage.setItem('mlbXmasMusic',XM.on?'1':'0')}catch(_){}
+    $('#xmmus').outerHTML=xmBtn();$('#xmmus').onclick=xmT;if(XM.on){xmJingle();xmStart()}else xmStop()};
+  if($('#xmmus'))$('#xmmus').onclick=xmT;
   $('#solo').onclick=()=>{S.ai={seat:1,level:(S.ai&&S.ai.level)||'normal'};S.teams[1].name=randomName();S.teams[1].park=Math.floor(Math.random()*PARKS.length);S.screen='setup';render()};
   renderNetBox();
 }
@@ -5184,6 +5234,7 @@ function render(){
   if($('#followbtn')){$('#follow span').textContent=TR('對手已經前往下一步。','Your opponent has moved on.');$('#followbtn').textContent=TR('跟上','Catch up')}
   updateNetBadge();
   $('#app').className='wrap s-'+S.screen+(S.screen==='home'&&XMAS()?' xmas':'');
+  xmSync();
   const f={home:renderHome,setup:renderSetup,draft:renderDraft,pregame:renderPregame,trade:renderTrade,pick:renderPick,game:startGame,room:renderRoom}[S.screen];
   if(f) return f();
   if(S.screen==='stuck'){ $('#app').innerHTML=`${header()}<section class="panel"><h2>${TR('球員池用完了','Out of players')}</h2><p class="hint">${TR('剩下的球員沒有人能填補還缺的位置。請重新選秀。','No remaining player can fill the missing spots. Start a new draft.')}</p><button id="restart">${TR('重新選秀','New draft')}</button></section>`; $('#restart').onclick=()=>{S.screen=NET.on?'room':'setup';sync();render()}; }
