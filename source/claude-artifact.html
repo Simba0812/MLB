@@ -56,6 +56,24 @@ h3{margin:0;font-size:16px;font-weight:700}
 .hdr-r{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .src a{color:var(--dim)}
 .panel{background:var(--panel);border:2.5px solid var(--line);border-radius:2px;padding:18px;min-width:0}
+.wrap.xmas header.top{position:relative;border-bottom-color:#1f6b3a}
+.wrap.xmas .slogan{margin-top:4px}
+.wrap.xmas h1{padding-top:6px}
+.wrap.xmas header.top::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:16px;pointer-events:none;
+  background:radial-gradient(circle at 12px 9px,#d8352a 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
+    radial-gradient(circle at 36px 9px,#f2b632 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
+    radial-gradient(circle at 60px 9px,#2e8b57 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x,
+    radial-gradient(circle at 84px 9px,#2f7fc1 0 4px,transparent 4.5px) 0 0/96px 16px repeat-x;
+  animation:xmtw 2.4s steps(2) infinite}
+@keyframes xmtw{50%{filter:brightness(1.35) saturate(1.2)}}
+.wrap.xmas h1 .brand{position:relative}
+.wrap.xmas h1 .brand::before{content:"";position:absolute;left:-.14em;top:-.34em;width:.8em;height:.66em;transform:rotate(-16deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M8 40 Q22 4 44 8 Q54 12 54 26 L46 26 Q44 18 38 18 Q28 22 26 40Z' fill='%23d8352a'/%3E%3Crect x='4' y='36' width='34' height='10' rx='5' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3Ccircle cx='51' cy='30' r='6' fill='%23fffcf4' stroke='%23d9cfb8'/%3E%3C/svg%3E") center/contain no-repeat}
+.xmgreet{display:inline-block;margin:6px 0 0;padding:2px 12px;border-radius:999px;background:#1f6b3a;color:#fffcf4;font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.12em}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow i{position:absolute;top:-24px;color:#9fb7cf;opacity:.55;font-style:normal;animation:xmfall linear infinite}
+@keyframes xmfall{to{transform:translate3d(30px,110vh,0) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.wrap.xmas header.top::after{animation:none}}
 .slogan{margin:-10px 0 0;font-family:var(--serif);font-weight:700;color:var(--navy);font-size:14px;letter-spacing:.2em}
 /* home: the player's card and the ranked panel */
 .hometop{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:stretch}
@@ -2991,7 +3009,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='8879abb7eb';
+const BUILD='1bb9dd1cd6';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3739,6 +3757,9 @@ const PROF={doc:null,loaded:false};
 // ranked seasons: S1 runs to 31 Jan 2027, then each season is three months (Feb–Apr, May–Jul, ...), Taiwan time.
 // firestore.rules works the season out the same way from the server's clock.
 const twNow=()=>new Date(Date.now()+8*3600000);
+// Christmas look on the home page, 12/1-12/26 Taiwan time; display only (no rnd(), nothing stored)
+const XMAS=()=>{const d=twNow();return d.getUTCMonth()===11&&d.getUTCDate()<=26};
+const snowHTML=()=>`<div class="snow" aria-hidden="true">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37+11)%100}%;font-size:${10+(i*5)%12}px;animation-duration:${10+(i*7)%9}s;animation-delay:-${(i*13)%19}s">❄</i>`).join('')}</div>`;
 // before S1 opens (Mon 16 Nov 2026, Taiwan time) ranked play is a test season, numbered 0
 const S1_START=Date.UTC(2026,10,15,16);
 const curSeason=()=>{if(Date.now()<S1_START)return 0;const d=twNow();return Math.floor(((d.getUTCFullYear()-2026)*12+d.getUTCMonth()+1-11)/3)+1};
@@ -4612,7 +4633,7 @@ function renderHome(){
   S.rankAI=null;
   const ticket=(stub,body)=>`<section class="ticket"><div class="stub">${stub}</div><div class="tbody">${body}</div></section>`;
   $('#app').innerHTML=`${header()}
-  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>
+  <p class="slogan">${TR('純粹好玩的粉絲作品 · 不賭博 · 不收費 · 不營利','A just-for-fun fan project · no gambling · free · non-profit')}${window.OFFLINE?'':` · <a href="privacy.html" style="color:inherit">${TR('隱私權政策','Privacy')}</a>`}</p>${XMAS()?`${snowHTML()}<p style="margin:-14px 0 0"><span class="xmgreet">🎄 ${TR('聖誕快樂','Merry Christmas')}</span></p>`:''}
   ${window.OFFLINE?'':'<div id="annbox"></div><div class="hometop" id="rankbox" hidden></div>'}
   <div class="grid2 tickets">
    <section class="panel"><h2>${TR('單人對戰','Single player')}</h2><p class="hint" style="margin-top:6px">${TR('你和電腦競標、交易，再模擬對戰。電腦會依球員評價、缺的位置和剩下的預算出價。','Bid and trade against the computer, then play the games. The computer bids by rating, the positions it needs and the budget it has left.')}</p><button class="solid" id="solo" style="margin-top:14px">${TR('開始','Start')}</button></section>
@@ -5153,7 +5174,7 @@ function render(){
   if($('#about'))$('#about').hidden=S.screen!=='home';
   if($('#followbtn')){$('#follow span').textContent=TR('對手已經前往下一步。','Your opponent has moved on.');$('#followbtn').textContent=TR('跟上','Catch up')}
   updateNetBadge();
-  $('#app').className='wrap s-'+S.screen;
+  $('#app').className='wrap s-'+S.screen+(S.screen==='home'&&XMAS()?' xmas':'');
   const f={home:renderHome,setup:renderSetup,draft:renderDraft,pregame:renderPregame,trade:renderTrade,pick:renderPick,game:startGame,room:renderRoom}[S.screen];
   if(f) return f();
   if(S.screen==='stuck'){ $('#app').innerHTML=`${header()}<section class="panel"><h2>${TR('球員池用完了','Out of players')}</h2><p class="hint">${TR('剩下的球員沒有人能填補還缺的位置。請重新選秀。','No remaining player can fill the missing spots. Start a new draft.')}</p><button id="restart">${TR('重新選秀','New draft')}</button></section>`; $('#restart').onclick=()=>{S.screen=NET.on?'room':'setup';sync();render()}; }
