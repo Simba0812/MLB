@@ -1550,6 +1550,8 @@ const ENGINE=5;
 // on engine 4, re-run with the computer managing: CPBL relievers 1.54x their card ERA → 1.48x (starters 1.47x),
 // tired ones 1.56–1.81x → 1.50–1.54x; MLB relievers 1.25x → 1.21x (starters 1.24x)
 const RELIEF_TIRE=e=>e>=5?.3:.6;
+// engine 5: a relief card (RP or CL) gives up 5% fewer hits and walks than his line says; strikeouts stay as they are
+const RELIEF_EDGE=.95;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
@@ -1676,6 +1678,7 @@ function paProbs(h,p,park,fat,cdef,to,tp){
   ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),l5ref(k))*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
   o.hr*=park.hr/100*fat; o.s1*=Math.sqrt(park.r/100)*fat; o.s2*=park.r/100*fat; o.s3*=park.r/100; o.bb*=fat; o.k/=fat;
   o.k*=1+cdef*.004; o.bb*=1-cdef*.006;            // catcher framing steals or gives away strikes
+  if(SIM_ENG>=5&&p.type==='P'&&p.pos!=='SP')['bb','s1','s2','s3','hr'].forEach(k=>o[k]*=RELIEF_EDGE);
   let s=o.k+o.bb+o.s1+o.s2+o.s3+o.hr; if(s>.8){Object.keys(o).forEach(k=>o[k]*=.8/s);s=.8}
   o.out=1-s; return o;
 }
@@ -3031,7 +3034,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='4bb7e96351';
+const BUILD='abca8fa917';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
