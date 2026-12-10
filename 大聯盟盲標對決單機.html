@@ -1543,7 +1543,16 @@ const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; shar
 const OFF_ERR=.03;
 // engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
 // at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
-const ENGINE=4;
+const ENGINE=5;
+// engine 5: a reliever tires half as steeply below 40% strength as a starter does (.3 instead of .6), so a bullpen arm
+// that worked the day before comes out a little worse than a starter, not far worse. Measured over the rooms played
+// on engine 4, re-run with the computer managing: CPBL relievers 1.54x their card ERA → 1.48x (starters 1.47x),
+// tired ones 1.56–1.81x → 1.50–1.54x; MLB relievers 1.25x → 1.21x (starters 1.24x)
+const RELIEF_TIRE=e=>e>=5?.3:.6;
+// engine 5, CPBL only: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay
+// as they are. Re-run as above, CPBL relievers come out at 1.37x their card ERA (starters 1.47x). MLB relievers already
+// matched their starters, and at 3.5% they would beat them by 11%, so MLB gets only the gentler fatigue (1.21x vs 1.24x)
+const RELIEF_EDGE=.965;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
@@ -1670,6 +1679,7 @@ function paProbs(h,p,park,fat,cdef,to,tp){
   ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),l5ref(k))*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
   o.hr*=park.hr/100*fat; o.s1*=Math.sqrt(park.r/100)*fat; o.s2*=park.r/100*fat; o.s3*=park.r/100; o.bb*=fat; o.k/=fat;
   o.k*=1+cdef*.004; o.bb*=1-cdef*.006;            // catcher framing steals or gives away strikes
+  if(SIM_ENG>=5&&S.league==='CPBL'&&p.type==='P'&&p.pos!=='SP')['bb','s1','s2','s3','hr'].forEach(k=>o[k]*=RELIEF_EDGE);
   let s=o.k+o.bb+o.s1+o.s2+o.s3+o.hr; if(s>.8){Object.keys(o).forEach(k=>o[k]*=.8/s);s=.8}
   o.out=1-s; return o;
 }
@@ -1987,7 +1997,7 @@ function simGame(away,home,ctx){
         if(bases[0]&&!bases[1]&&outs<2){const r=bases[0],offC=offK(dt,'C')>1;const att=clamp(r.r.sbr*3.2*tf(to,'off','steal')*tf(to,'run','steal')*(offC?1.8:1),0,offC?.6:.45);
           if(rnd()<att){ if(rnd()<(offC?.97:.76+((r.spd||27)-27)*.04-(tf(to,'run','steal')>1?.04:0))){bases[1]=r;bases[0]=null;say(TR(`🏃 ${nm(r)} 起跑盜二壘，成功！`,`🏃 ${nm(r)} takes off for second: safe!`),'sb')} else {bases[0]=null;outs++;s.cur.outs++;pbox(dt).outs++;say(TR(`🚫 ${nm(r)} 盜壘被捕手 ${nm(s.field.C||{n:''})} 阻殺。${outs}出局。`,`🚫 ${nm(r)} is thrown out stealing by catcher ${nm(s.field.C||{n:''})}. ${outs} out${outs>1?'s':''}.`),'cs'); if(outs>=3)break;}}}
         const p=s.cur.p, tt=Math.floor(s.cur.bf/9), sta=curSta(s.cur);
-        const fat=1+.04*Math.max(0,tt-1)+Math.max(0,40-sta)/100*.6;   // tiring below 40% strength
+        const fat=1+.04*Math.max(0,tt-1)+Math.max(0,40-sta)/100*(s.cur.starter?.6:RELIEF_TIRE(ctx.eng));   // tiring below 40% strength
         const pr=paProbs(h,p,park,fat,defAt(dt,'C'),to,tp);
         s.cur.bf++;
         let x=rnd(),res='out';for(const k of ['k','bb','s1','s2','s3','hr']){if(x<pr[k]){res=k;break}x-=pr[k]}
@@ -3025,7 +3035,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='b2ed9b259c';
+const BUILD='6f270bd8ff';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
