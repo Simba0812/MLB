@@ -1549,8 +1549,8 @@ const ENGINE=5;
 // on engine 4, re-run with the computer managing: CPBL relievers 1.54x their card ERA → 1.48x (starters 1.47x),
 // tired ones 1.56–1.81x → 1.50–1.54x; MLB relievers 1.25x → 1.21x (starters 1.24x)
 const RELIEF_TIRE=e=>e>=5?.3:.6;
-// engine 5: a relief card (RP or CL) gives up 5% fewer hits and walks than his line says; strikeouts stay as they are
-const RELIEF_EDGE=.95;
+// engine 5: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay as they are
+const RELIEF_EDGE=.965;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
@@ -3033,7 +3033,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='abca8fa917';
+const BUILD='003332f308';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
