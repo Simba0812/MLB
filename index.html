@@ -1553,8 +1553,8 @@ const RELIEF_TIRE=e=>e>=5?.3:.6;
 // engine 5, CPBL only: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay
 // as they are. Re-run as above, CPBL relievers come out at 1.37x their card ERA (starters 1.47x). MLB relievers already
 // matched their starters, and at 3.5% they would beat them by 11%, so MLB gets only the gentler fatigue (1.21x vs 1.24x)
-// engine 6: a bit more for both leagues, CPBL 5% and MLB 2%
-const RELIEF_EDGE=(e,lg)=>e>=6?(lg==='CPBL'?.95:.98):e>=5&&lg==='CPBL'?.965:1;
+// engine 6: a bit more for both leagues, CPBL 7% and MLB 2%
+const RELIEF_EDGE=(e,lg)=>e>=6?(lg==='CPBL'?.93:.98):e>=5&&lg==='CPBL'?.965:1;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
@@ -3037,7 +3037,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='352c5ecbfa';
+const BUILD='5f5720455f';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4776,7 +4776,7 @@ const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳
   link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
   body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
 // a second built-in announcement, shown above the first; both show until their own `until`
-const ANN_CUP={id:'cpbl-cup-2026-12',title:'中職盃賽報名',linkText:'前往報名',
+const ANN_CUP={id:'cpbl-cup-2026-12',title:'中職盃賽報名',linkText:'前往報名',until:'2026-12-12 20:00',
   link:'https://docs.google.com/forms/d/1EiSSJ9fNNuBiOZWDn5q1Nu1RxKmie-OBhdIepDi2VS8/viewform'};
 const ANN_BUILTIN=[ANN_CUP,ANN_DEFAULT];
 const annKey=a=>String(a.id||a.title);
