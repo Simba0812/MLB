@@ -1543,8 +1543,8 @@ const RELIEF_TIRE=e=>e>=5?.3:.6;
 // engine 5, CPBL only: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay
 // as they are. Re-run as above, CPBL relievers come out at 1.37x their card ERA (starters 1.47x). MLB relievers already
 // matched their starters, and at 3.5% they would beat them by 11%, so MLB gets only the gentler fatigue (1.21x vs 1.24x)
-// engine 6: a bit more for both leagues, CPBL 7% and MLB 2%
-const RELIEF_EDGE=(e,lg)=>e>=6?(lg==='CPBL'?.93:.98):e>=5&&lg==='CPBL'?.965:1;
+// engine 6: a bit more for both leagues, CPBL 7% and MLB 4%
+const RELIEF_EDGE=(e,lg)=>e>=6?(lg==='CPBL'?.93:.96):e>=5&&lg==='CPBL'?.965:1;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
