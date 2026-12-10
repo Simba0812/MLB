@@ -1534,7 +1534,7 @@ const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; shar
 const OFF_ERR=.03;
 // engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
 // at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
-const ENGINE=5;
+const ENGINE=6;
 // engine 5: a reliever tires half as steeply below 40% strength as a starter does (.3 instead of .6), so a bullpen arm
 // that worked the day before comes out a little worse than a starter, not far worse. Measured over the rooms played
 // on engine 4, re-run with the computer managing: CPBL relievers 1.54x their card ERA → 1.48x (starters 1.47x),
@@ -1543,7 +1543,8 @@ const RELIEF_TIRE=e=>e>=5?.3:.6;
 // engine 5, CPBL only: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay
 // as they are. Re-run as above, CPBL relievers come out at 1.37x their card ERA (starters 1.47x). MLB relievers already
 // matched their starters, and at 3.5% they would beat them by 11%, so MLB gets only the gentler fatigue (1.21x vs 1.24x)
-const RELIEF_EDGE=.965;
+// engine 6: a bit more for both leagues, CPBL 5% and MLB 2%
+const RELIEF_EDGE=(e,lg)=>e>=6?(lg==='CPBL'?.95:.98):e>=5&&lg==='CPBL'?.965:1;
 // engine 3: wild pitches and passed balls 20% rarer than the real 2026 rate (engine 2 keeps the full rate)
 const WPPB_SCALE=e=>e>=3?.8:1;
 // engine 4 fielding: a good fielder takes away a single at d/170 (was d/260), and a good outfielder holds a double to
@@ -1670,7 +1671,7 @@ function paProbs(h,p,park,fat,cdef,to,tp){
   ['k','bb','s1','s2','s3','hr'].forEach(k=>o[k]=log5(clamp(hr[k],.001,.6),clamp(pr[k],.001,.6),l5ref(k))*(to?tf(to,'off',k):1)*(tp?tf(tp,'pit',k):1));
   o.hr*=park.hr/100*fat; o.s1*=Math.sqrt(park.r/100)*fat; o.s2*=park.r/100*fat; o.s3*=park.r/100; o.bb*=fat; o.k/=fat;
   o.k*=1+cdef*.004; o.bb*=1-cdef*.006;            // catcher framing steals or gives away strikes
-  if(SIM_ENG>=5&&S.league==='CPBL'&&p.type==='P'&&p.pos!=='SP')['bb','s1','s2','s3','hr'].forEach(k=>o[k]*=RELIEF_EDGE);
+  if(p.type==='P'&&p.pos!=='SP'){const re=RELIEF_EDGE(SIM_ENG,S.league);if(re!==1)['bb','s1','s2','s3','hr'].forEach(k=>o[k]*=re)}
   let s=o.k+o.bb+o.s1+o.s2+o.s3+o.hr; if(s>.8){Object.keys(o).forEach(k=>o[k]*=.8/s);s=.8}
   o.out=1-s; return o;
 }
@@ -3026,7 +3027,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='6f270bd8ff';
+const BUILD='352c5ecbfa';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4759,11 +4760,18 @@ async function firebaseBackend(cfg){
 /* ---------- an announcement (a cup's sign-up, say) kept in Firestore at config/announce, edited in the console ----------
    fields: id (change it to show the pop-up again), title, body, link (https only), linkText, until (when it stops showing:
    a timestamp, or text like "2026-12-01 23:59", Taiwan time), on (false hides it at once) */
-let ANN=null;
+let ANNS=[];
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳號已扣分、停權',until:'2026-12-22 23:59',
   link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
   body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
+// a second built-in announcement, shown above the first; both show until their own `until`
+const ANN_CUP={id:'cpbl-cup-2026-12',title:'中職盃賽報名',linkText:'前往報名',
+  link:'https://docs.google.com/forms/d/1EiSSJ9fNNuBiOZWDn5q1Nu1RxKmie-OBhdIepDi2VS8/viewform'};
+const ANN_BUILTIN=[ANN_CUP,ANN_DEFAULT];
+const annKey=a=>String(a.id||a.title);
+// "don't show again" is kept per announcement (the older single key still counts for the one it named)
+function annHidden(a){try{return localStorage.getItem('mlbAnnHide:'+annKey(a))==='1'||localStorage.getItem('mlbAnnHide')===annKey(a)}catch(e){return false}}
 function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')return u;if(u.toMillis)return u.toMillis();
   const t=String(u).trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);
   if(m)return Date.UTC(+m[1],m[2]-1,+m[3],m[4]!=null?+m[4]:23,m[5]!=null?+m[5]:59)-8*3600000;   // Taiwan time; a date alone runs to 23:59
@@ -4771,11 +4779,11 @@ function annUntil(u){if(u==null||u==='')return Infinity;if(typeof u==='number')r
 const annLive=a=>!!(a&&a.on!==false&&a.title&&Date.now()<annUntil(a.until));
 const annLink=a=>/^https:\/\//.test(String(a.link||''))?String(a.link):'';
 async function loadAnnounce(){
-  try{const x=await NET.db.doc('config/announce').get();ANN=x.exists?x.data():ANN_DEFAULT}catch(e){ANN=ANN_DEFAULT}
+  let l=ANN_BUILTIN;try{const x=await NET.db.doc('config/announce').get();if(x.exists)l=[x.data(),...ANN_BUILTIN]}catch(e){}
+  ANNS=l.filter((a,i)=>a&&l.findIndex(b=>b&&annKey(b)===annKey(a))===i);
   await loadMaint();paintAnnounce();
-  if(!annLive(ANN)||S.screen!=='home')return;
-  let hide=false;try{hide=localStorage.getItem('mlbAnnHide')===String(ANN.id||ANN.title)}catch(e){}
-  if(!hide&&!annShown){annShown=true;openAnnounce()}
+  if(S.screen!=='home'||annShown)return;
+  const a=ANNS.find(a=>annLive(a)&&!annHidden(a));if(a){annShown=true;openAnnounce(a)}
 }
 let annShown=false;
 /* ---------- maintenance window kept in Firestore at config/maint, edited in the console ----------
@@ -4797,12 +4805,11 @@ async function maintGuard(){await loadMaint();const m=maintState();if(m&&m.block
 // the strip on the home page stays until the announcement ends; the pop-up has "don't show again"
 function paintAnnounce(){
   const el=$('#annbox');if(!el)return;const mt=maintState(),mh=mt&&mt.show?`<div class="annbar" role="status"><span class="annt">${esc(maintText(mt))}</span></div>`:'';
-  if(!annLive(ANN)){el.innerHTML=mh;return}
-  const L=annLink(ANN);
-  el.innerHTML=mh+`<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annmore">${TR('看說明','Details')}</button></span></div>`;
-  $('#annmore').onclick=openAnnounce;
+  const live=ANNS.filter(annLive);
+  el.innerHTML=mh+live.map((ANN,i)=>{const L=annLink(ANN);return `<div class="annbar" role="region" aria-label="${TR('公告','Announcement')}"><span class="annt">📣 ${esc(ANN.title)}</span><span class="row" style="gap:8px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" data-annmore="${i}">${TR('看說明','Details')}</button></span></div>`}).join('');
+  el.querySelectorAll('[data-annmore]').forEach(b=>b.onclick=()=>openAnnounce(live[+b.dataset.annmore]));
 }
-function openAnnounce(){
+function openAnnounce(ANN){
   if(!annLive(ANN))return;closeAcct();const L=annLink(ANN),w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
   w.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${TR('公告','Announcement')}" style="gap:12px">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button><h2>📣 ${esc(ANN.title)}</h2>
@@ -4811,7 +4818,7 @@ function openAnnounce(){
    <div class="row" style="gap:10px">${L?`<a class="solid annbtn" href="${esc(L)}" target="_blank" rel="noopener">${esc(ANN.linkText||TR('前往報名','Sign up'))}</a>`:''}<button class="ghost" id="annlater">${TR('稍後再說','Later')}</button><button class="ghost" id="annnever">${TR('不再顯示','Don\'t show again')}</button></div></div>`;
   document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
   $('#annlater').onclick=closeAcct;
-  $('#annnever').onclick=()=>{try{localStorage.setItem('mlbAnnHide',String(ANN.id||ANN.title))}catch(e){}closeAcct()};
+  $('#annnever').onclick=()=>{try{localStorage.setItem('mlbAnnHide:'+annKey(ANN),'1')}catch(e){}closeAcct()};
 }
 function renderHome(){
   S.rankAI=null;
