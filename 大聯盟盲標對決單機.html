@@ -909,14 +909,18 @@ function lobbyBar(){
 function setLang(v){
   LANG=v;try{localStorage.setItem('mlbLang',v)}catch(e){}
   document.documentElement.lang=v==='en'?'en':'zh-Hant';
-  if(S.screen==='game'&&S.game&&S.game.res){
-    // redraw the game so far in the new language without restarting it
-    const G=S.game,pos=G.pos,fin=G.finished;clearTimeout(timer);
-    G.res=gameResult(G.gnum);G.pos=0;G.finished=false;renderGameShell();
-    while(G.pos<pos&&G.pos<G.res.ev.length)emit();
-    if(fin)finish();else if(G.res.paused&&G.pos>=G.res.ev.length)showDecision();else play();
-  }else render();
+  if(S.screen==='game'&&S.game&&S.game.res)gameRedraw();else render();
 }
+// redraw the game so far without restarting it (a new language, or any other redraw while a game plays)
+function gameRedraw(){
+  const G=S.game,pos=G.pos,fin=G.finished;clearTimeout(timer);clearDecTimers();
+  G.res=gameResult(G.gnum);G.pos=0;G.finished=false;renderGameShell();
+  while(G.pos<pos&&G.pos<G.res.ev.length)emit();
+  if(fin)finish();else if(G.res.paused&&G.pos>=G.res.ev.length)showDecision();else play();
+}
+// the game screen: a game already under way for this game number carries on where it is. Starting it over from the
+// first play on every redraw made a phone's play-by-play jump back ("跳針") whenever something else redrew the page
+const gameScreen=()=>S.game&&S.game.res&&$('#pbp')?gameRedraw():startGame();   // a new game number always comes with a fresh S.game (no res)
 document.addEventListener('click',e=>{
   const id=e.target&&e.target.id;
   if(id==='langbtn') return setLang(LANG==='en'?'zh':'en');
@@ -3047,7 +3051,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='7e59b831e5';
+const BUILD='5ed12e787d';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3156,11 +3160,13 @@ let RESYNC=0;
 // the server's copy replaces this page's in one step (no gap for a late cached snapshot to slip into)
 // This page's own move was the one refused, so it takes the server's state straight away (no "catch up" banner):
 // the same game keeps playing on screen, anything else redraws.
-function resync(){if(Date.now()-RESYNC<1500||!NET.ref)return;RESYNC=Date.now();
+function resync(force){if((!force&&Date.now()-RESYNC<1500)||!NET.ref)return;RESYNC=Date.now();
   NET.ref.getServer().then(x=>{if(!x.exists)return;const d=x.data();NET.doc=d;   // the room first, so the deck order it holds is there
     if(d.state){const st=JSON.parse(d.state);NET.pending=null;const f=$('#follow');if(f)f.hidden=true;
-      if(S.screen==='game'&&S.game&&S.game.res&&st.screen==='game'&&st.gnum===S.game.gnum){const keep=S.game;hydrate(st);S.game=keep;S.screen='game'}
-      else{hydrate(st);render()}}
+      const watching=!force&&S.screen==='game'&&S.game&&S.game.res;
+      if(watching&&st.screen==='game'&&st.gnum===S.game.gnum){const keep=S.game;hydrate(st);S.game=keep;S.screen='game'}
+      else if(watching&&d.rev!==S.rev){NET.pending=d;showFollow()}   // the other player moved on: same as onRoom, no jump mid-game
+      else if(!watching){hydrate(st);render()}}
     onRoom(x)}).catch(()=>{})}
 function dehydrate(){return {v:1,league:S.league,slots:S.slots,screen:S.screen,mode:S.mode,lotMax:S.lotMax,budget:S.budget,
   teams:S.teams.map(t=>({name:t.name,park:t.park,budget:t.budget,done:!!t.done,roster:t.roster.map(e=>({id:e.p.id,price:e.price,slot:e.slot,slot2:e.slot2||null,traded:!!e.traded}))})),
@@ -3230,7 +3236,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)NET.shownA
 function showFollow(){const f=$('#follow');f.hidden=false;document.querySelectorAll('#endbtns button').forEach(b=>b.disabled=true)}
 // "catch up" takes the room as the opponent left it, but never one older than this page (it may have moved on since)
 $('#followbtn').onclick=()=>{const d=NET.pending;NET.pending=null;$('#follow').hidden=true;if(!d)return;
-  if((d.seq||0)<(S.seq||0)){resync();return}
+  if((d.seq||0)<(S.seq||0)){resync(true);return}   // the player asked to catch up: take the room as it is
   hydrate(JSON.parse(d.state));render();window.scrollTo(0,0)};
 function netBadge(){
   if(!NET.on) return '';
@@ -4389,11 +4395,12 @@ async function mmScan(kind,since){
   return {free,ver:vr.length,verWho:vr.map(r=>({name:((r.d.setup||{})[0]||{}).name||'',since:r.d.created||0})),lg:[...new Set(all.filter(r=>r.why==='lg').flatMap(r=>roomLgs(r.d.cfg)))]};
 }
 // the page on the server may be newer than this one (phones keep old copies): returns true if it is
-let NEWER=null;
+let NEWER=null,BUSY_GEN=0;const BUSY_MS=20000;
 function newerBuild(){
   if(NEWER)return NEWER;
   if(BUILD==='dev'||!/^https?:/.test(location.protocol)||window.OFFLINE)return Promise.resolve(false);
-  NEWER=fetch(location.pathname+'?nv='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([0-9a-f]{10})'/.exec(t);return !!m&&m[1]!==BUILD}).catch(()=>false);
+  const ac=window.AbortController?new AbortController():null;if(ac)setTimeout(()=>ac.abort(),6000);
+  NEWER=fetch(location.pathname+'?nv='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([0-9a-f]{10})'/.exec(t);return !!m&&m[1]!==BUILD}).catch(()=>false);
   NEWER.then(v=>{if(!v)setTimeout(()=>{NEWER=null},5*60000)});
   return NEWER;
 }
@@ -4494,6 +4501,7 @@ function mmAlert(){
   clearInterval(MMBLINK);const t0=document.title,msg=TR('🔔 找到對手了！','🔔 Opponent found!');let k=0;
   MMBLINK=setInterval(()=>{if(!document.hidden||S.screen!=='room'){clearInterval(MMBLINK);MMBLINK=null;if(document.title===msg)document.title=t0;return}document.title=++k%2?msg:t0},1000);
 }
+let QM_GEN=0;   // the latest matchmaking press: an earlier one that stalled stops instead of opening a second room
 async function quickMatch(kind){
   await maintGuard();
   if(kind==='ranked'&&banUntil(PROF.doc))throw new Error(banText(PROF.doc).replace(/<[^>]+>/g,''));
@@ -4505,11 +4513,11 @@ async function quickMatch(kind){
   mmArm();
   // two players on different builds can never be paired, so get the newest page first
   if(await newerBuild()){if(confirm(TR('網頁有新版本，要先更新嗎？（舊版配不到用新版的玩家）','A newer version of the page is out. Update now? (Older pages can\'t be paired with newer ones.)')))return reloadFresh()}
-  const r=await mmScan(kind);
+  const gen=++QM_GEN,r=await mmScan(kind);if(gen!==QM_GEN||S.screen!=='home')return;
   for(const {id} of r.free.slice(0,5)){
-    try{if(await claimSeat(id)){enterRoom(id,1,kind);return}}catch(e){}
+    try{if(await claimSeat(id)){if(gen!==QM_GEN||S.screen!=='home')return;enterRoom(id,1,kind);return}}catch(e){}
   }
-  NET.mmMiss=r;await createRoom(kind);
+  if(gen!==QM_GEN||S.screen!=='home')return;NET.mmMiss=r;await createRoom(kind);
 }
 // while waiting in our own room, look again every few seconds: two players who pressed at the same moment
 // each opened a room, so the newer room's host moves into the older one
@@ -4937,7 +4945,13 @@ function renderNetBox(){
    <p class="hint" id="neterr" role="alert" style="margin-top:8px"></p>`;
   $('#mkcup').onclick=()=>{const a2=acctUser();if(!a2||a2.anon||!PROF.doc)return openAcct(TR('開盃賽房要先登入並取暱稱。','Sign in and pick a nickname to open a cup room.'));openCupMaker()};
   renderCupList();
-  const busy=async(btn,fn)=>{btn.disabled=true;$('#neterr').textContent='';try{await fn()}catch(e){$('#neterr').textContent=e&&e.message&&!e.code?e.message:TR('連線失敗，請再試一次。','Connection failed. Try again.');btn.disabled=false}};
+  // a phone whose connection stalled (back from the background, weak signal) can leave a read or write waiting with
+  // no answer: after BUSY_MS the button comes back with a note instead of staying greyed out. It also comes back
+  // whenever the step ends without leaving this screen (a pending win still being confirmed, an update declined)
+  const busy=async(btn,fn)=>{btn.disabled=true;$('#neterr').textContent='';const gen=++BUSY_GEN;let to=null;
+    try{await Promise.race([fn(),new Promise((_,no)=>{to=setTimeout(()=>no(new Error(TR('連線太慢沒有回應，請再按一次（還是不行就重新整理頁面）。','No answer: the connection is slow. Press again (or reload the page).'))),BUSY_MS)})])}
+    catch(e){if(gen===BUSY_GEN&&$('#neterr'))$('#neterr').textContent=e&&e.message&&!e.code?e.message:TR('連線失敗，請再試一次。','Connection failed. Try again.')}
+    finally{clearTimeout(to);if(btn.isConnected&&S.screen==='home')btn.disabled=false}};
   $('#mk').onclick=()=>busy($('#mk'),async()=>{if(await freshBeforeRoom())return;await createRoom()});
   $('#qm').onclick=()=>busy($('#qm'),()=>quickMatch('casual'));
   renderRankBox();
@@ -5466,7 +5480,7 @@ function render(){
   updateNetBadge();
   $('#app').className='wrap s-'+S.screen+(xmHere()?' xmas':'');
   xmSync();xmFx();
-  const f={home:renderHome,setup:renderSetup,draft:renderDraft,pregame:renderPregame,trade:renderTrade,pick:renderPick,game:startGame,room:renderRoom}[S.screen];
+  const f={home:renderHome,setup:renderSetup,draft:renderDraft,pregame:renderPregame,trade:renderTrade,pick:renderPick,game:gameScreen,room:renderRoom}[S.screen];
   if(f) return f();
   if(S.screen==='stuck'){ $('#app').innerHTML=`${header()}<section class="panel"><h2>${TR('球員池用完了','Out of players')}</h2><p class="hint">${TR('剩下的球員沒有人能填補還缺的位置。請重新選秀。','No remaining player can fill the missing spots. Start a new draft.')}</p><button id="restart">${TR('重新選秀','New draft')}</button></section>`; $('#restart').onclick=()=>{S.screen=NET.on?'room':'setup';sync();render()}; }
 }
