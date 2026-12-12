@@ -3048,7 +3048,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='c853f88a4c';
+const BUILD='7e59b831e5';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4374,7 +4374,7 @@ function mmWhy(d,kind,now){
 }
 // ranked looks for someone within one tier of this player first (three tiers in all). A room further off is taken
 // once either side has waited MM_WIDEN: the room's host since it opened, this player since the search began
-const MM_WIDEN=45000;
+const MM_WIDEN=30000;
 const myTier=()=>tierIdx((PROF.doc&&PROF.doc.rating)||RK_FLOOR);
 const tierNear=c=>c.tier==null||Math.abs(c.tier-myTier())<=1;
 async function mmScan(kind,since){

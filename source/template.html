@@ -4364,7 +4364,7 @@ function mmWhy(d,kind,now){
 }
 // ranked looks for someone within one tier of this player first (three tiers in all). A room further off is taken
 // once either side has waited MM_WIDEN: the room's host since it opened, this player since the search began
-const MM_WIDEN=45000;
+const MM_WIDEN=30000;
 const myTier=()=>tierIdx((PROF.doc&&PROF.doc.rating)||RK_FLOOR);
 const tierNear=c=>c.tier==null||Math.abs(c.tier-myTier())<=1;
 async function mmScan(kind,since){
