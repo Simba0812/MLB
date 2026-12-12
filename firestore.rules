@@ -178,6 +178,23 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Warnings for the owner, written by a player's page when its ranked history looks off: five series in a row
+    // against the same player with the same result (same5), or three ranked wins in a row by forfeit (ff3). One per
+    // writer per room, written once; nobody reads, changes or deletes them from the page (the owner reads the console)
+    match /alerts/{id} {
+      allow create: if permanent() && id == request.resource.data.room + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['kind', 'by', 'byName', 'who', 'whoName', 'room', 'won', 'n', 'rooms', 'at', 'ver'])
+        && request.resource.data.kind in ['same5', 'ff3'] && request.resource.data.by == request.auth.uid
+        && request.resource.data.who is string && request.resource.data.who.size() <= 40
+        && request.resource.data.room is string && request.resource.data.room.matches('^[A-Z0-9]{4}$')
+        && request.resource.data.won is bool && request.resource.data.n is int
+        && request.resource.data.rooms is list && request.resource.data.rooms.size() <= 5
+        && request.resource.data.get('byName', '') is string && request.resource.data.get('byName', '').size() <= 20
+        && request.resource.data.get('whoName', '') is string && request.resource.data.get('whoName', '').size() <= 20
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
+    }
+
     // Feedback from players: anyone signed in may add a note; nobody can read, change or delete it from
     // the page (the owner reads them in the Firebase console).
     match /feedback/{id} {
@@ -222,10 +239,10 @@ service cloud.firestore {
       // an update checks only the names here: each way of changing the record below checks the types of the
       // fields it may change (the rest were checked when they were written), which keeps a write well under the
       // 1000 expressions a request may evaluate
-      function keysOK(d) { return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3']); }
+      function keysOK(d) { return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3', 'ck']); }
       function ints4(a, b, c, d) { return a is int && b is int && c is int && d is int; }
       function shapeOf(d) {
-        return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3'])
+        return d.keys().hasOnly(['name', 'rating', 'games', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'created', 'aiDay', 'aiN', 'streak', 'season', 'hist', 'pendW', 'best', 'title', 'ctitles', 'sweeps', 'swAt', 'swRoom', 'home', 'pw', 'ptitle', 'revs', 'rvAt', 'rvRoom', 'ban', 'banWhy', 'g7s', 'g7At', 'g7Room', 'pendT', 'vs', 'quit1', 'quit2', 'quit3', 'ck'])
           && d.name is string && d.name.size() >= 2 && d.name.size() <= 16
           && d.rating is int && d.games is int && d.wins is int && d.losses is int
           && d.pend is string && d.pendAt is int && d.pendD is int
@@ -238,7 +255,7 @@ service cloud.firestore {
           && d.get('title', '') is string && d.get('title', '').size() <= 40
           && d.get('home', {}) is map && d.get('pw', {}) is map
           && d.get('ptitle', '') is string && d.get('ptitle', '').size() <= 8
-          && (!('pendT' in d) || d.pendT is timestamp) && (!('vs' in d) || d.vs is map)
+          && (!('pendT' in d) || d.pendT is timestamp) && (!('vs' in d) || d.vs is map) && d.get('ck', 0) is int
           && !('quit1' in d) && !('quit2' in d) && !('quit3' in d);
       }
       // home parks: MLB 0-29, CPBL 0-9 except 5 (Tainan Municipal, replaced by Asia-Pacific)
@@ -257,6 +274,10 @@ service cloud.firestore {
         return pwAdd(a, b, (lg == 'CPBL' ? 'C' : 'M') + string(r.setup.get(seatOf(r), {}).get('park', -1)))
           || (od().get('home', {}).get(lg, -1) >= 0 && pwAdd(a, b, (lg == 'CPBL' ? 'C' : 'M') + string(od().get('home', {}).get(lg, -1))));
       }
+      // ck: credited wins over the site's creator (the 創作者殺手 title, at 2), one per credited win in that room
+      function creator() { return 'VRBslSXFW3b6tsDHrTguTWOsyrJ3'; }
+      function ckOK() { return nd().get('ck', 0) == od().get('ck', 0) || ckRoom(room(od().pend)); }
+      function ckRoom(r) { return r.seats[other(seatOf(r))] == creator() && nd().get('ck', 0) == od().get('ck', 0) + 1; }
       function pwAdd(a, b, k) { return b.diff(a).affectedKeys().hasOnly([k]) && b[k] is int && b[k] == a.get(k, 0) + 1; }
       function room(c) { return get(/databases/$(database)/documents/rooms/$(c)).data; }
       function seatOf(r) { return r.seats['0'] == uid ? '0' : '1'; }
@@ -270,6 +291,14 @@ service cloud.firestore {
         let full = lossFor(mine, theirs, scale);
         let d = floored(mine, math.round(full * 0.75));
         return nd().pendD == d && nd().get('pendW', 0) == 100 - full && nd().rating == mine - d;
+      }
+      // since Dec 2026 a win is worth at least 20 and a loss costs at most 50 (pages from before still book the plain
+      // stake until they reload, so both are taken)
+      function stakeCapped(mine, theirs) {
+        let full = lossFor(mine, theirs, 3000.0);
+        let l = math.round(full * 0.75);
+        let d = floored(mine, l > 50 ? 50 : l);
+        return nd().pendD == d && nd().get('pendW', 0) == (100 - full < 20 ? 20 : 100 - full) && nd().rating == mine - d;
       }
       // what a loss may book: d, but never below 1000
       function floored(r, d) { return r - 1000 <= 0 ? 0 : (d < r - 1000 ? d : r - 1000); }
@@ -326,7 +355,7 @@ service cloud.firestore {
       // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
       // still open from before keep 1250 until they reload, so both are taken for now
       function stakeBook(theirs) {
-        return (stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
+        return (stakeCapped(od().rating, theirs) || stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
           && nd().games == od().games + 1 && nd().losses == od().losses + 1;
       }
       // a booked friendly: nothing at stake (a real booking always has pendW above 0)
@@ -345,7 +374,7 @@ service cloud.firestore {
         return c.get('ff', false) == true && c.get('w', '') == s && 'at' in c
           && (c.get('ol', false) == true || c.at.toMillis() - c.get('oh', 0) >= 120000);
       }
-      // A win adds its points only when the series ran at least 10 minutes from the start of the draft (pendT, the
+      // A win adds its points only when the series ran at least 8 minutes from the start of the draft (pendT, the
       // server's time when the loss was booked; games booked before pendT existed count as long ones) and it is no
       // more than the 3rd win over this opponent today (vs: {d: day in Taiwan time, m: {uid: wins}}, afresh each
       // day; from then on games between the two are booked as friendlies, see startOpp). Otherwise the winner only
@@ -354,7 +383,7 @@ service cloud.firestore {
       // evaluate only 1000 expressions)
       function streakBonus(st) { return st >= 3 ? 30 : st * 10; }
       function vsToday(vs0, day) { return vs0.get('d', -1) == day ? vs0.get('m', {}) : {}; }
-      function longSeries() { return !('pendT' in od()) || request.time >= od().pendT + duration.value(10, 'm'); }
+      function longSeries() { return !('pendT' in od()) || request.time >= od().pendT + duration.value(8, 'm'); }
       function winPointsOK(opp) { return winPts(nd().get('vs', {}), vsToday(od().get('vs', {}), today()), today(), opp); }
       function winPts(vs1, m0, day, opp) {
         return vs1.keys().hasOnly(['d', 'm']) && vs1.get('d', -1) == day
@@ -465,7 +494,7 @@ service cloud.firestore {
 
       // cup titles (ctitles) are written by the site owner in the console only: a player can never set or change them
       allow create: if permanent() && request.auth.uid == uid && shape()
-        && !('ctitles' in nd()) && nd().get('best', 0) == 0 && nd().get('sweeps', 0) == 0 && nd().get('revs', 0) == 0 && nd().get('g7s', 0) == 0 && !('ban' in nd()) && !('banWhy' in nd())
+        && !('ctitles' in nd()) && nd().get('ck', 0) == 0 && nd().get('best', 0) == 0 && nd().get('sweeps', 0) == 0 && nd().get('revs', 0) == 0 && nd().get('g7s', 0) == 0 && !('ban' in nd()) && !('banWhy' in nd())
         && nd().rating == 1000 && nd().games == 0 && nd().wins == 0 && nd().losses == 0
         && nd().pend == '' && nd().pendAt == 0 && nd().pendD == 0 && nd().season == season();
 
@@ -476,7 +505,7 @@ service cloud.firestore {
         || (ch.hasOnly(['home', 'ptitle']) && homeSetOK() && nd().get('ptitle', '') is string && nd().get('ptitle', '').size() <= 8)
         || (od().pend == '' && nd().pend != '' && nd().pend != 'ai' && inSeason() && ch.hasOnly(['rating', 'games', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'pendT']) && startOK() && notBanned() && notPaused()
             && ints4(nd().rating, nd().games, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), 0, 0) && nd().pend is string)
-        || (od().pend != '' && od().pend != 'ai' && ch.hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'streak', 'best', 'pw', 'vs']) && winOK() && pwOK()
+        || (od().pend != '' && od().pend != 'ai' && ch.hasOnly(['rating', 'wins', 'losses', 'pend', 'pendAt', 'pendD', 'pendW', 'streak', 'best', 'pw', 'vs', 'ck']) && winOK() && pwOK() && ckOK()
             && ints4(nd().rating, nd().wins, nd().losses, nd().pendAt) && ints4(nd().pendD, nd().get('pendW', 0), nd().get('streak', 0), nd().get('best', 0)))
         || (ch.hasOnly(['sweeps', 'swAt', 'swRoom']) && sweepCreditOK() && ints4(nd().sweeps, nd().swAt, 0, 0) && nd().swRoom is string)
         || (ch.hasOnly(['revs', 'rvAt', 'rvRoom']) && revCreditOK() && ints4(nd().revs, nd().rvAt, 0, 0) && nd().rvRoom is string)
