@@ -309,12 +309,14 @@ button.ghost{border-color:var(--rule);color:var(--navy);font-weight:500;backgrou
 .pbp .pa{padding-left:12px;border-left:3px solid transparent}
 .pbp .pa.run{border-left-color:var(--good)}
 .pbp .pa.hr{border-left-color:var(--red);font-weight:700}
-.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
+#ttlnews{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-width:min(520px,calc(100vw - 32px));padding:10px 40px 10px 14px;background:var(--panel);color:var(--chalk);border:2px solid var(--amber);box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:6px}
+#ttlnews .hint{flex-basis:100%;margin:0}#ttlnews button{position:absolute;right:6px;top:6px;padding:2px 8px}
+.pbp .pa.sb,.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn,.pbp .pa.ofa,.pbp .pa.err,.pbp .pa.wp{border-left-width:5px;font-weight:700;padding-top:3px;padding-bottom:3px;border-radius:0 3px 3px 0}
 .pbp .pa.sb{border-left-color:var(--sky);background:rgba(42,111,151,.1)}
-.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn{border-left-color:var(--dim);background:rgba(107,98,85,.1)}   /* the defense wins: one style */
+.pbp .pa.cs,.pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn,.pbp .pa.ofa{border-left-color:var(--dim);background:rgba(107,98,85,.1)}   /* the defense wins: one style */
 .pbp .pa.err{border-left-color:var(--amber);background:rgba(184,86,28,.1)}
 .pbtag{display:inline-block;font-size:11.5px;font-weight:900;letter-spacing:.06em;color:var(--paper);border-radius:3px;padding:1px 7px;margin-right:8px;vertical-align:1px}
-.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag,.pa.def .pbtag,.pa.defc .pbtag,.pa.defn .pbtag{background:var(--dim)}
+.pa.sb .pbtag{background:var(--sky)}.pa.cs .pbtag,.pa.def .pbtag,.pa.defc .pbtag,.pa.defn .pbtag,.pa.ofa .pbtag{background:var(--dim)}
 .pbp .pa.def,.pbp .pa.defc,.pbp .pa.defn{font-weight:500}.pbp .pa .who{font-weight:900;color:var(--navy)}.pa.err .pbtag{background:var(--amber)}.pa.wp .pbtag{background:var(--plum,#7a4a8c)}
 .pbp .pa.wp{border-left-color:var(--plum,#7a4a8c);background:rgba(122,74,140,.1)}
 .pbp .note{color:var(--dim);font-size:14px;padding-left:12px}
@@ -755,7 +757,8 @@ function prOf(g,k,v,lowGood){const a=PRS[g][k];if(v==null||!a||!a.length)return 
 const S={screen:'home',teams:[
   {name:'',park:0,budget:200,roster:[],done:false},
   {name:'',park:1,budget:200,roster:[],done:false}],
-  budget:200,lotMax:50,league:'MLB',slots:{SP:4,RP:5,CL:2,BN:2},deck:[],lotNo:0,lot:null,log:[],speed:380,mode:'single'};
+  // single player and same-device games start from ranked's settings (RANKED, below), so moving on to ranked feels the same
+  budget:200,lotMax:50,league:'MLB',slots:{SP:4,RP:4,CL:2,BN:2},deck:[],lotNo:0,lot:null,log:[],speed:380,mode:'bo7'};
 
 // best-of-7 needs a fourth starter for the rotation
 // starters, relievers and closers: the exact number set before the draft
@@ -1025,6 +1028,7 @@ function aiPickSP(i){
 
 /* ---------- draft ---------- */
 function nextLot(){
+  if(S.deckMiss){NET.deckWait=true;deckFetch();return render()}   // the deck isn't known yet: deal once it is
   if(S.teams.every(t=>t.done||SLOTS.every(sl=>slotCount(t,sl.k)>=slotMax(sl)))) return endDraft();
   const over=S.lotNo>=S.lotMax;
   if(over&&S.teams.every(canMeetMin)) return endDraft();
@@ -1543,12 +1547,16 @@ const OFF_K=4,OFF_ARM=.2,OFF_WILD=.7;   // extra-base chance on his throws; shar
 const OFF_ERR=.03;
 // engine 2 (series started from this version on): wild pitches and passed balls, and a tired pitcher is asked about
 // at the start of every inning. A series keeps the engine it started with, so a game in progress replays the same.
-const ENGINE=6;
+const ENGINE=7;
 // engine 5: a reliever tires half as steeply below 40% strength as a starter does (.3 instead of .6), so a bullpen arm
 // that worked the day before comes out a little worse than a starter, not far worse. Measured over the rooms played
 // on engine 4, re-run with the computer managing: CPBL relievers 1.54x their card ERA → 1.48x (starters 1.47x),
 // tired ones 1.56–1.81x → 1.50–1.54x; MLB relievers 1.25x → 1.21x (starters 1.24x)
 const RELIEF_TIRE=e=>e>=5?.3:.6;
+// engine 7, two outs: runners go on contact. A runner on third scores on an infield single 95% of the time (was 45%),
+// and a runner on first takes third on a single 15 points more often. A fly ball to the outfield with a runner on
+// third and fewer than two out brings him home 72% of the time plus speed (was 55%), and one he doesn't score on
+// is told as a shallow fly (the warning-track line used to come up with the runner held)
 // engine 5, CPBL only: a relief card (RP or CL) gives up 3.5% fewer hits and walks than his line says; strikeouts stay
 // as they are. Re-run as above, CPBL relievers come out at 1.37x their card ERA (starters 1.47x). MLB relievers already
 // matched their starters, and at 3.5% they would beat them by 11%, so MLB gets only the gentler fatigue (1.21x vs 1.24x)
@@ -1897,8 +1905,10 @@ function simGame(away,home,ctx){
     // the bench bat is clearly better), with a runner in scoring position
     let choice=(inning>=7&&Math.abs(diff)<=2&&val(best)>hitBlend(h)+.025)||(val(best)>hitBlend(h)+.06)?sid(best.id):'keep';
     if(ctx.human[s.tm.i]){
-      // asked only when a pinch-hitter is the suggestion (the "keep him in" prompts were most of them)
-      if(choice==='keep') return;
+      // asked only when a pinch-hitter is the suggestion (the "keep him in" prompts were most of them). Engine 7
+      // also asks, with "keep him" suggested, from the 7th on in a game within two runs when the bench bat is about
+      // as good: on engine 4 to 6 a pinch-hit came up once in 13 games and players thought it had been taken out
+      if(choice==='keep'&&!(ctx.eng>=7&&inning>=7&&Math.abs(diff)<=2&&val(best)>hitBlend(h)-.01)) return;
       choice=decide({kind:'ph',team:s.tm.i,inning,half,outs,bases:baseTxt(bases),lead:diff,suggest:choice,
         cur:{id:sid(h.id),name:nm(h),pos:h.fpos,avg:h.avg,ops:h.ops,ovr:ovr(h),today:TR(`${row.ab} 打數 ${row.hits} 安打`,`${row.hits}-for-${row.ab}`)},
         opts:bench.map(p=>({id:sid(p.id),name:nm(p),pos:p.pos,avg:p.avg,ops:p.ops,ovr:ovr(p)})),tac:tacStr(s.tac)});
@@ -2032,7 +2042,7 @@ function simGame(away,home,ctx){
             // an infield single: everyone forced moves up one base; a runner on third who isn't forced
             // scores only sometimes (two outs, running on contact), a runner on second stops at third
             const f1=!!bases[0],f2=f1&&!!bases[1],f3=f2&&!!bases[2];
-            if(bases[2]&&(f3||rnd()<(outs===2?.45:.2))){score(bases[2],bb);bases[2]=null}
+            if(bases[2]&&(f3||rnd()<(outs===2?(ctx.eng>=7?.95:.45):.2))){score(bases[2],bb);bases[2]=null}
             if(bases[1]&&(f2||!bases[2])){if(!bases[2]){bases[2]=bases[1];bases[1]=null}}
             if(bases[0]){bases[1]=bases[0];bases[0]=null}
           }else{
@@ -2040,7 +2050,7 @@ function simGame(away,home,ctx){
           // an outfielder out of position throws late: runners take the extra base more often
           const arm=DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0;
           if(bases[1]){if(rnd()<.58+.12*spd+(outs===2?.2:0)+send+arm){if(send>0&&rnd()<.08){outs++;s.cur.outs++;pb.outs++;cut=true}else score(bases[1],bb)}else bases[2]=bases[1];bases[1]=null}
-          if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5+arm)bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
+          if(bases[0]){if(!bases[2]&&rnd()<.27+.1*spd+send*.5+arm+(ctx.eng>=7&&outs===2?.15:0))bases[2]=bases[0];else bases[1]=bases[0];bases[0]=null}
           }
           bases[0]=h;
           if(flip==='cut') say(TR(`${fielder(dt,fpos)} 快速補位，把 ${B} 的長打攔成一壘安打。`,`${fielder(dt,fpos)} cuts it off and holds ${B} to a single.`),'defc',fielder(dt,fpos));
@@ -2048,7 +2058,7 @@ function simGame(away,home,ctx){
           else if(DIRZH[fpos]) say(pick(TR([`${B} 擊出${DIRZH[fpos]}方向的平飛球，一壘安打。`,`${B} 輕巧一推，${DIRZH[fpos]}前一壘安打。`],[`${B} lines a single to ${DIRZH[fpos]}.`,`${B} pokes a single into ${DIRZH[fpos]}.`])));
           else if(ifHit) say(pick(TR([`${B} 打成${POSZH[fpos]}前的內野高彈跳，跑出內野安打。`,`${B} 打成${POSZH[fpos]}方向的軟弱滾地球，全力衝刺跑出內野安打。`],[`${B} chops a high bouncer in front of the ${POSZH[fpos]} and beats it out.`,`${B} dribbles one toward the ${POSZH[fpos]} and legs out an infield hit.`])));
           else say(TR(`${B} 敲出穿越${fielder(dt,fpos)}身邊的滾地安打，球滾進外野。`,`${B} rips a grounder past ${fielder(dt,fpos)} into the outfield for a single.`));
-          if(cut){ev[ev.length-1].t+=TR(` 二壘跑者衝本壘，被傳殺出局！${outs}出局。`,` The runner from second is sent and thrown out at the plate! ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3}}
+          if(cut){ev[ev.length-1].t+=TR(` 二壘跑者衝本壘，被傳殺出局！${outs}出局。`,` The runner from second is sent and thrown out at the plate! ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3;ev[ev.length-1].c='ofa'}}
         else if(res==='s2'){bb.ab++;bb.hits++;bb.d2++;pb.h++;H[bt]++;
           if(bases[2]){score(bases[2],bb);bases[2]=null}
           if(bases[1]){score(bases[1],bb);bases[1]=null}
@@ -2101,8 +2111,9 @@ function simGame(away,home,ctx){
               const nc=!rob&&nice(dt,fpos,h);say((rob?TR(`${who} 飛撲攔下 ${B} 的強勁滾地球，刺殺出局！`,`${who} dives to stop ${B}'s hard grounder and throws him out!`):nc?TR(`${who} 漂亮處理 ${B} 的強勁滾地球，刺殺出局。`,`${who} handles ${B}'s hard grounder smoothly and throws him out.`):TR(`${B} 打成${who}方向滾地球出局。`,`${B} grounds out to ${who}.`))+(R[bt]>before?TR(' 三壘跑者回來得分。',' The runner from third scores.'):''),rob?'def':nc?'defn':undefined,rob||nc?who:undefined);}
           } else if(otype==='f'||otype==='l'){
             const liner=otype==='l'; outs++;s.cur.outs++;pb.outs++;
-            if(outs<3&&bases[2]&&rnd()<(liner?.1:.55+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;sfF=true;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
-            else{const nc=!rob&&nice(dt,fpos,h);say(rob?TR(`${who} 狂奔接殺 ${B} 的強勁平飛球！`,`${who} races over and robs ${B} with a running catch!`):(t=>nc?TR(`${who} 判斷精準，穩穩接殺 ${B} 的強勁飛球。`,`${who} reads ${B}'s drive perfectly and makes the catch.`):t)(liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`]))),rob?'def':nc?'defn':undefined,rob||nc?who:undefined)}
+            const held=outs<3&&!!bases[2];
+            if(outs<3&&bases[2]&&rnd()<(liner?.1:(ctx.eng>=7&&DIRZH[fpos]?.72:.55)+.15*spd+(DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0))){score(bases[2],bb);bases[2]=null;bb.ab--;sfF=true;say(TR(`${B} 擊出${POSZH[fpos]}方向高飛犧牲打，三壘跑者衝回本壘得分！`,`${B} lifts a sacrifice fly to the ${POSZH[fpos]}; the runner from third tags and scores!`));}
+            else{const nc=!rob&&nice(dt,fpos,h);say(rob?TR(`${who} 狂奔接殺 ${B} 的強勁平飛球！`,`${who} races over and robs ${B} with a running catch!`):(t=>nc?TR(`${who} 判斷精準，穩穩接殺 ${B} 的強勁飛球。`,`${who} reads ${B}'s drive perfectly and makes the catch.`):t)(liner?TR(`${B} 的強勁平飛球直接被${who}接殺。`,`${B}'s line drive is snagged by ${who}.`):(ctx.eng>=7&&held&&!liner?TR(`${B} 擊出外野淺飛球，被${who}接殺，三壘跑者不敢衝。`,`${B} lofts a shallow fly to ${who}; the runner on third has to hold.`):pick(TR([`${B} 擊出高飛球，被${who}接殺。`,`${B} 打得很遠，可惜在警戒區前被${who}接住。`],[`${B} flies out to ${who}.`,`${B} drives it deep, but ${who} hauls it in at the warning track.`])))),rob?'def':nc?'defn':undefined,rob||nc?who:undefined)}
             if(outs<3&&bases[1]&&!bases[2]&&!liner&&rnd()<.3){bases[2]=bases[1];bases[1]=null}
           } else {outs++;s.cur.outs++;pb.outs++;say(TR(`${B} 擊出內野小飛球，${who}輕鬆接殺。`,`${B} pops up; ${who} makes the easy catch.`))}
         }
@@ -2516,7 +2527,7 @@ function emit(){
   else if(e.k==='end'){d.className='note';d.textContent=e.t;$('#ls').innerHTML=lineTable(G.res,e)}
   else {d.className='pa'+(e.c?' '+e.c:'');d.textContent=e.t;
     if(e.who&&e.t.startsWith(e.who))d.innerHTML=`<b class="who">${esc(e.who)}</b>${esc(e.t.slice(e.who.length))}`;
-    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),def:TR('🧤 美技','🧤 WEB GEM'),defc:TR('🧤 補位','🧤 CUT OFF'),defn:TR('🧤 好守','🧤 NICE PLAY'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
+    const tag={sb:TR('盜壘成功','STOLEN BASE'),cs:TR('盜壘失敗','CAUGHT STEALING'),def:TR('🧤 美技','🧤 WEB GEM'),defc:TR('🧤 補位','🧤 CUT OFF'),defn:TR('🧤 好守','🧤 NICE PLAY'),ofa:TR('🎯 阻殺','🎯 ASSIST'),err:TR('失誤','ERROR'),wp:e.pbk?TR('捕逸','PASSED BALL'):TR('暴投','WILD PITCH')}[e.c];
     if(tag)d.insertAdjacentHTML('afterbegin',`<span class="pbtag">${tag}</span>`);
     if(e.bo)d.insertAdjacentHTML('afterbegin',`<span class="bo">${TR(e.bo+' 棒','#'+e.bo)}</span>`);
     if(e.sc){const s=document.createElement('span');s.className='sc';s.textContent=`${G.res.away.name} ${e.sc[0]} : ${e.sc[1]} ${G.res.home.name}`;d.appendChild(s)}}
@@ -3036,7 +3047,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='213fb2ee4b';
+const BUILD='70d8adcc9e';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -3062,14 +3073,29 @@ function addLegends(){
   for(let i=pick.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}
   pick.slice(0,n).forEach(p=>S.deck.splice(Math.floor(Math.random()*Math.min(40,S.deck.length+1)),0,p));
 }
-function newDeckOrder(){S.deck0=S.deck.map(p=>p.id);S.deckKey=Math.random().toString(36).slice(2,8);S.tail=[]}
+function newDeckOrder(){S.deck0=S.deck.map(p=>p.id);S.deckKey=Math.random().toString(36).slice(2,8);S.deck0k=S.deckKey;S.tail=[];S.deckMiss=null}
 // the remaining draw as a small diff against the order sent at draft start
-function deckDiff(){const cur=new Set(S.deck.map(p=>sid(p.id)));return {deckKey:S.deckKey,deckGone:(S.deck0||[]).filter(id=>!cur.has(sid(id))),deckTail:S.tail||[]}}
+// while this page hasn't got the draw order the state refers to, it passes the last state's deck on unchanged.
+// (It once wrote "nothing gone" instead, which put every dealt player back on top of the deck for the other
+// player: the same first lot, Tim Tawa, came up again and again, and both teams bought him.)
+function deckDiff(){const m=S.deckMiss;if(m)return {deckKey:m.deckKey,deckGone:m.deckGone||[],deckTail:m.deckTail||[]};
+  const cur=new Set(S.deck.map(p=>sid(p.id)));return {deckKey:S.deckKey,deckGone:(S.deck0||[]).filter(id=>!cur.has(sid(id))),deckTail:S.tail||[]}}
+// the draw order is missing: read the room from the server, then rebuild the deck from the state on screen and
+// deal the next lot if one was waiting on it
+function deckFetch(){if(!NET.ref||NET.deckFetching)return;NET.deckFetching=true;
+  NET.ref.getServer().then(x=>{if(!x.exists)return;const d=x.data();NET.doc={...(NET.doc||{}),...d};const m=S.deckMiss;if(!m)return;
+    S.deck=deckFrom({deckKey:m.deckKey,deckGone:m.deckGone,deckTail:m.deckTail});
+    if(!S.deckMiss&&S.screen==='draft'&&!S.lot&&NET.deckWait){NET.deckWait=false;nextLot();sync()}})
+  .catch(()=>{}).finally(()=>{NET.deckFetching=false})}
 function deckFrom(o){
   if(o.deck) return o.deck.map(id=>BYID.get(id));
-  const d0=NET.doc&&NET.doc.deck0;if(!d0||d0.k!==o.deckKey) return [];
+  // the draw order sits in the room (deck0); the last one seen is kept, so a copy of the room without it still works
+  const d0=NET.doc&&NET.doc.deck0;if(d0&&d0.k===o.deckKey&&Array.isArray(d0.ids)){S.deck0=d0.ids;S.deck0k=d0.k}
+  if(!o.deckKey){S.deckMiss=null;return []}   // no draft dealt yet
+  if(S.deck0k!==o.deckKey||!S.deck0){S.deckMiss={deckKey:o.deckKey,deckGone:o.deckGone,deckTail:o.deckTail};deckFetch();return []}
+  S.deckMiss=null;
   const gone=new Set((o.deckGone||[]).map(sid)),tail=o.deckTail||[],ts=new Set(tail.map(sid));
-  S.deck0=d0.ids;return d0.ids.filter(id=>!gone.has(sid(id))&&!ts.has(sid(id))).concat(tail).map(id=>BYID.get(id));
+  return S.deck0.filter(id=>!gone.has(sid(id))&&!ts.has(sid(id))).concat(tail).map(id=>BYID.get(id));
 }
 // writes go out at once (Firestore keeps one device's writes in order), rather than each waiting for the
 // last one's round trip; the badge shows "sending" and how long the last one took
@@ -3131,7 +3157,7 @@ let RESYNC=0;
 // This page's own move was the one refused, so it takes the server's state straight away (no "catch up" banner):
 // the same game keeps playing on screen, anything else redraws.
 function resync(){if(Date.now()-RESYNC<1500||!NET.ref)return;RESYNC=Date.now();
-  NET.ref.getServer().then(x=>{if(!x.exists)return;const d=x.data();
+  NET.ref.getServer().then(x=>{if(!x.exists)return;const d=x.data();NET.doc=d;   // the room first, so the deck order it holds is there
     if(d.state){const st=JSON.parse(d.state);NET.pending=null;const f=$('#follow');if(f)f.hidden=true;
       if(S.screen==='game'&&S.game&&S.game.res&&st.screen==='game'&&st.gnum===S.game.gnum){const keep=S.game;hydrate(st);S.game=keep;S.screen='game'}
       else{hydrate(st);render()}}
@@ -3334,9 +3360,23 @@ function saveHistory(champ,w,ff){
   const n=ff?(S.game?S.game.gnum+(S.game.finished?1:0):0):S.series.games.length;if(ff)w=winsThrough(n);
   const games=[...Array(n)].map((_,g)=>{const r=gameResult(g);return r.away.i===0?[r.R[0],r.R[1]]:[r.R[1],r.R[0]]});
   let mvpTxt='';if(n)try{mvpTxt=seriesMvp(seriesStats(n),champ)}catch(e){}
-  const me=S.ai?1-S.ai.seat:NET.on?NET.seat:null;
-  h.unshift({id,t:Date.now(),kind:gameKind(),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt,...(ff?{ff:true}:{})});
+  const me=S.ai?1-S.ai.seat:NET.on?NET.seat:null,kind=gameKind();
+  const opp=kind==='ranked'&&me!=null?String(((NET.doc||{}).seats||{})[1-me]||''):'';
+  h.unshift({id,t:Date.now(),kind,...(opp?{opp,room:NET.code||''}:{}),lg:S.league,mode:S.mode,names:S.teams.map(t=>t.name),w:[...w],champ,me,games,mvp:mvpTxt,...(ff?{ff:true}:{})});
   histPut(h.slice(0,HIST_MAX),true);
+  if(opp)try{farmAlert(h.slice(0,HIST_MAX),me)}catch(e){}
+}
+// the owner wants to hear about possible rating farming: five ranked series in a row against the same player with
+// the same result, or three ranked wins in a row by forfeit. Both sides' pages report (alerts/, read in the console),
+// so one edited page can't hide it. Older history entries without opp simply don't count.
+function farmAlert(h,me){
+  const a=acctUser();if(!a||a.anon||!NET.db)return;const x=h[0];
+  const send=(kind,run)=>NET.db.collection('alerts').doc(x.room+'_'+a.uid).set({kind,by:a.uid,byName:String((PROF.doc&&PROF.doc.name)||'').slice(0,20),
+    who:kind==='same5'?x.opp:'',whoName:String(x.names[1-me]||'').slice(0,20),room:x.room,won:x.champ===me,n:run.length,rooms:run.map(r=>r.room||'').slice(0,5),at:NET.now(),ver:BUILD}).catch(()=>{});
+  const same=[];for(const r of h){if(r.kind==='ranked'&&r.opp===x.opp&&(r.champ===r.me)===(x.champ===me))same.push(r);else break}
+  if(same.length>=5)return send('same5',same);
+  const ff=[];for(const r of h){if(r.kind==='ranked'&&r.ff&&r.champ===r.me)ff.push(r);else break}
+  if(ff.length>=3)send('ff3',ff);
 }
 const histForfeit=winner=>{try{saveHistory(winner,null,true)}catch(e){console.error(e)}};
 function histPanel(){
@@ -3457,6 +3497,9 @@ const PHRASES=()=>[TR('好球！','Nice one!'),TR('運氣真好','Lucky!'),TR('�
   // added later: always at the end, so an index means the same phrase on every page
   '👎',TR('笑你不敢','Bet you won\'t'),TR('別抬價了','Stop driving up the price'),TR('睡著了嗎？','Fall asleep?')];
 // a phrase that is a lone emoji is shown and offered with the emoji (it keeps its index past the phrases)
+// taken out (Dec 2026): 👎 and "fall asleep?" are no longer offered, and one sent from an older page isn't shown.
+// They keep their place in the list so every other index still means the same phrase.
+const EMO_GONE=new Set([EMOS.length+8,EMOS.length+11]);   // 👎 and "fall asleep?"
 // the player can turn off what the other player sends (someone spamming reactions); remembered on this device
 const emoMuted=()=>{try{return localStorage.getItem('mlbEmoMute')==='1'}catch(e){return false}};
 function setEmoMute(v){try{localStorage.setItem('mlbEmoMute',v?'1':'0')}catch(e){}
@@ -3472,21 +3515,21 @@ function emoUI(){
   if(b)return;
   b=document.createElement('button');b.id='emobtn';b.setAttribute('aria-label',TR('傳表情給對手','Send a reaction'));b.textContent='😀';b.classList.toggle('muted',emoMuted());document.body.appendChild(b);
   b.onclick=()=>{let p=$('#emopal');if(p)return p.remove();p=document.createElement('div');p.id='emopal';
-    const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]);
+    const all=[...EMOS,...PHRASES()].map((t,k)=>[t,k]).filter(([,k])=>!EMO_GONE.has(k));
     const m=emoMuted();
     p.innerHTML=`<button class="mute" data-mute="${m?0:1}">${m?TR('🔔 開啟對手訊息（目前已關閉）','🔔 Show their reactions (now hidden)'):TR('🔇 關閉對手訊息','🔇 Hide their reactions')}</button>`+all.filter(([t])=>loneEmo(t)).map(([e,k])=>`<button class="e" data-emo="${k}">${e}</button>`).join('')+all.filter(([t])=>!loneEmo(t)).map(([t,k])=>`<button data-emo="${k}">${esc(t)}</button>`).join('');
     document.body.appendChild(p);p.onclick=e=>{const mu=e.target.closest('[data-mute]');if(mu){setEmoMute(mu.dataset.mute==='1');p.remove();return}
       const x=e.target.closest('[data-emo]');if(x){sendEmo(+x.dataset.emo);p.remove()}}};
 }
 function sendEmo(k){
-  if(!NET.on||NET.seat==null||emoQuiet(NET.doc)||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
+  if(!NET.on||NET.seat==null||emoQuiet(NET.doc)||EMO_GONE.has(k)||Date.now()-(NET.emoLast||0)<1500)return;   // one every 1.5 s
   NET.emoLast=Date.now();const seat=NET.seat,n=Date.now();
   dbWrite(()=>NET.ref.update({emo:{[seat]:{k,n}}}));showEmo(seat,k);
 }
 function watchEmo(d){
   if(NET.seat==null)return;const o=1-NET.seat,e=(d.emo||{})[o];
   if(NET.emoSeen===undefined){NET.emoSeen=e?e.n:null;return}   // an old message from before this page opened stays quiet
-  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted()&&!emoQuiet(d))showEmo(o,e.k)}
+  if(e&&e.n!==NET.emoSeen){NET.emoSeen=e.n;if(!emoMuted()&&!emoQuiet(d)&&!EMO_GONE.has(e.k))showEmo(o,e.k)}
 }
 function showEmo(seat,k){
   // ranked, before the draft: the opponent is still anonymous, so no name here either
@@ -3784,9 +3827,11 @@ const ELO_K=100,ELO_SCALE=3000;   // Elo with bigger steps: an even game is wort
 const eloLoss=(me,opp)=>Math.round(ELO_K/(1+Math.pow(10,(opp-me)/ELO_SCALE)));
 // a loss costs three quarters of what Elo says (an even game: win +50, loss -38), and never takes a rating
 // below 1000; a win still earns the full Elo amount. Returns [points booked now, points a win adds on top]
-const RK_FLOOR=1000,LOSS_F=.75;
+// A win is worth at least RK_WIN_MIN and a loss costs at most RK_LOSS_MAX, so a Hall of Famer matched with a rookie
+// still gets 20 for the win (Elo alone gave about 17) and loses 50 at most (Elo alone took about 63)
+const RK_FLOOR=1000,LOSS_F=.75,RK_WIN_MIN=20,RK_LOSS_MAX=50;
 const floorLoss=(r,d)=>Math.max(0,Math.min(d,r-RK_FLOOR));
-const rankStakes=(me,opp)=>{const full=eloLoss(me,opp);return [floorLoss(me,Math.round(full*LOSS_F)),ELO_K-full]};
+const rankStakes=(me,opp)=>{const full=eloLoss(me,opp);return [floorLoss(me,Math.min(RK_LOSS_MAX,Math.round(full*LOSS_F))),Math.max(RK_WIN_MIN,ELO_K-full)]};
 const PROF={doc:null,loaded:false};
 // ranked seasons: S1 runs to 31 Jan 2027, then each season is three months (Feb–Apr, May–Jul, ...), Taiwan time.
 // firestore.rules works the season out the same way from the server's clock.
@@ -3836,7 +3881,7 @@ const profRef=()=>NET.db.doc('players/'+acctUser().uid);
 async function loadProfile(){
   const a=acctUser();PROF.loaded=true;
   if(!a||a.anon){PROF.doc=null;return null}
-  const x=await profRef().get();PROF.doc=x.exists?x.data():null;return PROF.doc;
+  const x=await profRef().get();PROF.doc=x.exists?x.data():null;try{titleNews(PROF.doc)}catch(e){}return PROF.doc;
 }
 /* ---------- titles: a tag beside the nickname ---------- */
 // Earned ones are worked out from the parts of the record only the rules can change (wins, the best streak, how
@@ -3849,11 +3894,12 @@ function titleFacts(p){
   const w=(p.wins||0)+past.reduce((a,h)=>a+((h&&h.w)||0),0),l=(p.losses||0)+past.reduce((a,h)=>a+((h&&h.l)||0),0);
   const t0=hs[0];
   return {w,l,g:w+l,sw:p.wins||0,sl:p.losses||0,streak:p.streak||0,best:Math.max(p.best||0,p.streak||0),
-    aiToday:p.aiDay===twDay()?(p.aiN||0):0,sweeps:p.sweeps||0,revs:p.revs||0,g7s:p.g7s||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
+    aiToday:p.aiDay===twDay()?(p.aiN||0):0,ck:p.ck||0,sweeps:p.sweeps||0,revs:p.revs||0,g7s:p.g7s||0,test:!!(t0&&(t0.w||0)+(t0.l||0)>0)||(seasonOf(p)===0&&(p.games||0)>0)};
 }
 // earned titles, best first; the everyday ones come last. how: [zh, en]
 const TITLE_DEFS=[
   {t:'🧟 0：3 死而復生',how:['排位七戰四勝 0：3 落後，連勝四場逆轉 4：3','Come back from 0-3 down to win a ranked series 4-3'],ok:x=>x.revs>=1},
+  {t:'🗡️ 創作者殺手',how:['在排位擊敗遊戲創作者 2 次','Beat the game\'s creator twice in ranked'],ok:x=>x.ck>=2},
   {t:'⚡ 十連勝',how:['最佳連勝 10 場','A best streak of 10'],ok:x=>x.best>=10},
   {t:'⚔️ 搶七之王',how:['排位七戰四勝打到第七戰並獲勝，累計 5 次','Win 5 ranked series in game 7 (4-3)'],ok:x=>x.g7s>=5},
   {t:'🏆 百勝',how:['排位累計 100 勝','100 ranked wins'],ok:x=>x.w>=100},
@@ -3873,6 +3919,19 @@ const TITLE_DEFS=[
   {t:'🏛️ 測試賽季元老',how:['測試賽季就來打過排位','Played ranked in the test season'],ok:x=>x.test},
   {t:'🌱 新秀報到',how:['打完第 1 場排位','Finish your first ranked game'],ok:x=>x.g>=1},
 ];
+// the site's creator: a credited ranked win over this account counts toward 創作者殺手 (ck on the record)
+const CREATOR_UID='VRBslSXFW3b6tsDHrTguTWOsyrJ3';
+// a title this player didn't have the last time this device looked pops up once. The first look on a device only
+// notes what they already have, so nobody gets a pile of old titles at once.
+function titleNews(p){
+  const a=acctUser();if(!p||!a||a.anon)return;const k='mlbTtlSeen:'+a.uid,now=ownedTitles(p).map(ttlText);
+  let seen=null;try{seen=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  try{localStorage.setItem(k,JSON.stringify(now))}catch(e){}
+  if(!Array.isArray(seen))return;const fresh=now.filter(t=>!seen.includes(t));if(!fresh.length)return;
+  let w=$('#ttlnews');if(w)w.remove();w=document.createElement('div');w.id='ttlnews';w.setAttribute('role','status');
+  w.innerHTML=`<b>🎉 ${TR('獲得新稱號','New title')}</b><span>${fresh.map(t=>`<span class="ttl">${esc(t)}</span>`).join(' ')}</span><span class="hint">${TR('到「我的帳號」可以換上它。','Wear it from your account page.')}</span><button class="ghost" aria-label="${TR('關閉','Close')}">✕</button>`;
+  document.body.appendChild(w);const off=()=>w.remove();w.querySelector('button').onclick=off;setTimeout(off,9000);
+}
 function ownedTitles(p){
   if(!p)return [];const t=[],hs=p.hist||{};
   (Array.isArray(p.ctitles)?p.ctitles:[]).forEach(x=>{if(typeof x!=='string'||!x.trim())return;x=x.trim();
@@ -4025,11 +4084,11 @@ async function creditSweep(code,d,me){
   if(!m.sw||!o.sw||!(d.created>(p.swAt||0)))return false;
   try{await profRef().update({sweeps:(p.sweeps||0)+1,swAt:d.created,swRoom:code});await loadProfile();return true}catch(e){return false}
 }
-// A win adds its points only when the series ran at least 10 minutes from the start of the draft, and only for the
+// A win adds its points only when the series ran at least 8 minutes from the start of the draft, and only for the
 // first 3 wins over the same opponent in a day (Taiwan time); otherwise the booked loss is given back and nothing
 // more (no points, the streak stays). firestore.rules decides with the server's clock: when it says no, the plain
 // version goes in. Returns {bonus, why}: why is 'quick' or 'cap' when the win added nothing.
-const RK_MIN_MS=10*60000,RK_VS_MAX=3;
+const RK_MIN_MS=8*60000,RK_VS_MAX=3;
 const vsToday=(p,opp)=>{const v=p&&p.vs;return v&&v.d===twDay()&&v.m?(v.m[opp]||0):0};
 // forfeits: the last three are kept on the record (quit1..quit3, oldest first); three within 24 hours pause ranked
 // against people for an hour after the third (firestore.rules); the computer stays open. A series counts as forfeited unless it was lost on the field (a
@@ -4085,6 +4144,8 @@ async function applyRanked(p,won){
   }
   // where the site still runs the older rules (no vs / pendT), the win goes in the old way
   if(!fr)tries.push(...(pw?[[{...full,best,pw},null]]:[]),[{...full,best},null],[full,null]);
+  // a credited win over the creator also counts toward 創作者殺手 (not a quick, capped or friendly one); where the rules don't take that yet, the win goes in without it
+  if(opp===CREATOR_UID&&uid!==CREATOR_UID)tries.splice(0,tries.length,...tries.flatMap(t=>t[1]?[t]:[[{...t[0],ck:(p.ck||0)+1},t[1]],t]));
   for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i][0]);const why=tries[i][1];return {bonus:why?0:bonus,why}}catch(e){if(i===tries.length-1)throw e}}
 }
 // a ranked series still pending on my record (I left before it was settled): read its room and settle it now.
@@ -4261,7 +4322,7 @@ async function claimForfeit(){
   await rankCheck();
 }
 // why a win added nothing (see applyRanked)
-const rkWhy=w=>w==='quick'?TR('這場在開打 10 分鐘內就結束了，勝方不加分（避免刷分）。','This series ended within 10 minutes of the start, so the win adds no points (to stop rating farming).')
+const rkWhy=w=>w==='quick'?TR('這場在開打 8 分鐘內就結束了，勝方不加分（避免刷分）。','This series ended within 8 minutes of the start, so the win adds no points (to stop rating farming).')
   :w==='cap'?TR('今天已經贏這位對手 3 場了，第 4 場起贏了不加分。','You have already beaten this opponent 3 times today; from the 4th win on, a win adds no points.')
   :w==='friendly'?TR('今天你們之間已經有一方贏滿 3 場，之後的對戰都是友誼賽：不加分、不扣分，不計戰績、不影響連勝。','One of you has already beaten the other 3 times today, so your games from now on are friendlies: no points either way, not on the record, and the streak stays.'):'';
 function rankText(){
@@ -4310,13 +4371,20 @@ function mmWhy(d,kind,now){
   if(kind==='ranked'&&!roomLgs(c).some(l=>RK_LG.includes(l)))return 'lg';
   return '';
 }
-async function mmScan(kind){
+// ranked looks for someone within one tier of this player first (three tiers in all). A room further off is taken
+// once either side has waited MM_WIDEN: the room's host since it opened, this player since the search began
+const MM_WIDEN=45000;
+const myTier=()=>tierIdx((PROF.doc&&PROF.doc.rating)||RK_FLOOR);
+const tierNear=c=>c.tier==null||Math.abs(c.tier-myTier())<=1;
+async function mmScan(kind,since){
   const now=Date.now(),q=await NET.db.collection('rooms').where('cfg.mm','==',kind).limit(60).get();
-  const all=q.docs.map(x=>({id:x.id,d:x.data()})).map(r=>({...r,why:mmWhy(r.d,kind,now)}));
+  const wide=since!=null&&now-since>=MM_WIDEN;
+  const all=q.docs.map(x=>({id:x.id,d:x.data()})).map(r=>({...r,why:mmWhy(r.d,kind,now)||(kind==='ranked'&&!wide&&!tierNear(r.d.cfg||{})&&now-(r.d.created||now)<MM_WIDEN?'far':'')}));
   const free=all.filter(r=>!r.why);
   for(let i=free.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
-  // someone new first; the last opponent only when nobody else is waiting
-  free.sort((x,y)=>(x.d.seats[0]===LAST_OPP)-(y.d.seats[0]===LAST_OPP));
+  // someone new first (the last opponent only when nobody else is waiting), then the nearest tier
+  const far=r=>kind==='ranked'&&!tierNear(r.d.cfg||{})?1:0;
+  free.sort((x,y)=>((x.d.seats[0]===LAST_OPP)-(y.d.seats[0]===LAST_OPP))||(far(x)-far(y)));
   const vr=all.filter(r=>r.why==='ver');
   return {free,ver:vr.length,verWho:vr.map(r=>({name:((r.d.setup||{})[0]||{}).name||'',since:r.d.created||0})),lg:[...new Set(all.filter(r=>r.why==='lg').flatMap(r=>roomLgs(r.d.cfg)))]};
 }
@@ -4450,7 +4518,7 @@ async function mmRescan(){
   if(NET.mmBusy||!NET.on||NET.seat!==0||!kind||(d.seats||{})[1])return;
   NET.mmBusy=true;
   try{
-    const r=await mmScan(kind);NET.mmMiss=r;
+    const r=await mmScan(kind,NET.mmStart);NET.mmMiss=r;
     const mine=d.created||0,code=NET.code;
     for(const {id,d:o} of r.free.filter(x=>(x.d.created||0)<mine||((x.d.created||0)===mine&&x.id<code)).slice(0,3)){
       if(NET.code!==code||(NET.doc.seats||{})[1]||!(NET.doc.cfg||{}).mm)break;
@@ -4587,7 +4655,7 @@ async function createRoom(mm){
   await maintGuard();
   if(mm==='ranked'){setLeague(pickLg());S.mode=RANKED.mode;S.slots={...RANKED.slots}}
   let code;for(let k=0;k<6;k++){code=genCode();const s=await NET.db.doc('rooms/'+code).get();if(!s.exists)break}
-  await roomDoc(code).set({v:1,seats:{0:NET.uid},setup:{0:{name:'',park:0},1:{name:'',park:1}},cfg:{budget:200,lotMax:50,league:S.league,mode:S.mode,slots:S.slots,...(mm?{mm,rnd:true}:{}),...(mm==='ranked'?{ranked:true,lgs:RK_LG.slice()}:{})},picks:{},state:'',rev:'',created:Date.now()});
+  await roomDoc(code).set({v:1,seats:{0:NET.uid},setup:{0:{name:'',park:0},1:{name:'',park:1}},cfg:{budget:200,lotMax:50,league:S.league,mode:S.mode,slots:S.slots,...(mm?{mm,rnd:true}:{}),...(mm==='ranked'?{ranked:true,lgs:RK_LG.slice(),tier:myTier()}:{})},picks:{},state:'',rev:'',created:Date.now()});
   enterRoom(code,0,mm);
 }
 async function joinRoom(raw){
@@ -4773,7 +4841,7 @@ let ANNS=[];
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳號已扣分、停權',until:'2026-12-22 23:59',
   link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
-  body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 10 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
+  body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 8 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
 // a second built-in announcement, shown above the first; both show until their own `until`
 const ANN_CUP={id:'cpbl-cup-2026-12',title:'中職盃賽報名',linkText:'前往報名',until:'2026-12-12 20:00',
   link:'https://docs.google.com/forms/d/1EiSSJ9fNNuBiOZWDn5q1Nu1RxKmie-OBhdIepDi2VS8/viewform'};
@@ -5192,7 +5260,7 @@ function renderRoomNow(){
    <div class="row" style="justify-content:space-between;margin-top:4px"><h2>${TR('房號','Room code')} <span class="mono ta" style="font-size:44px;letter-spacing:.08em">${NET.code}</span></h2><div class="row"><button class="solid" id="share">📤 ${TR('分享邀請','Share invite')}</button><button class="ghost" id="copy">${TR('複製房號','Copy code')}</button></div></div>
    <p class="hint">${TR('把這組房號傳給朋友。朋友打開同一個網頁，點「線上對戰」，輸入房號加入。','Send this code to your friend. They open the same page, choose "Online" and enter the code.')}${me==null?TR('這個房間已經滿了，你正在觀戰。',' This room is full; you are watching.'):''}</p></section>`}
   <div class="grid2">${seat(0)}${seat(1)}</div>
-  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽；24 小時內棄賽 3 次，暫停排位 1 小時。開打 10 分鐘內就結束的系列賽，勝方不加分（輸的一方照常扣分）；同一天裡有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽，不加分也不扣分。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit; 3 forfeits within 24 hours pause ranked for an hour. A series that ends within 10 minutes of the start adds no points for the winner (the loser still loses theirs); once one player has beaten the other 3 times in a day, the rest of their games that day are friendlies, with no points either way.')}</p>`
+  <section class="panel">${(d.cfg||{}).ranked?`<h2>🏆 ${TR('排位賽','Ranked game')}</h2><p class="hint" style="margin-top:6px">${lgPend?TR('美國職棒大聯盟或中華職棒（配到對手後，從雙方都有勾的聯盟決定）','MLB or CPBL (settled from the leagues both players ticked once an opponent is found)'):S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${TR('固定規則：七戰四勝 · 先發 4・中繼 4・終結者 2・板凳 2 · 每隊 $200 · 50 支籤。雙方都按「準備開始」後開始選秀。','Fixed rules: best of seven · SP 4 · RP 4 · CL 2 · bench 2 · $200 each · 50 lots. The draft starts as soon as both players are in.')}</p><p class="hint">${TR('開始選秀時會先預扣這場的積分，贏了再加回來。排位進行中離開超過 2 分鐘，或時間到沒有動作連續 3 次（整個系列賽累計 5 次），會被判棄賽；24 小時內棄賽 3 次，暫停排位 1 小時。開打 8 分鐘內就結束的系列賽，勝方不加分（輸的一方照常扣分）；同一天裡有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽，不加分也不扣分。','Starting the draft books the loss; a win gives it back. Leaving a ranked series for over 3 minutes, or letting the clock run out 3 turns in a row (5 in the whole series), counts as a forfeit; 3 forfeits within 24 hours pause ranked for an hour. A series that ends within 8 minutes of the start adds no points for the winner (the loser still loses theirs); once one player has beaten the other 3 times in a day, the rest of their games that day are friendlies, with no points either way.')}</p>`
     :me===0&&!(d.cfg||{}).cup?`<div><div><h2>${TR('規則設定','Settings')}</h2><p class="hint" style="margin-top:4px">${TR('由房主設定，對手會同步看到。','The host sets these; your opponent sees them live.')}</p><div class="row" style="margin-top:10px"><span class="eyebrow">${TR('聯盟','League')}</span>${leagueSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}</div><div class="row" style="margin-top:8px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}</div>${legSeg(d.cfg||{})}</div>
      <div class="row" style="align-items:flex-end;margin-top:12px"><label style="width:150px">${TR('每隊預算（$）','Budget per team ($)')}<input id="bud" type="number" min="30" max="1000" value="${cfg.budget}"></label><label style="width:150px">${TR(`總籤數（最少 ${lotsNeeded()}）`,`Total lots (min ${lotsNeeded()})`)}<input id="lots" type="number" min="${lotsNeeded()}" max="200" value="${Math.max(cfg.lotMax,lotsNeeded())}"></label></div></div>
      <div class="row" style="margin-top:14px"><button class="solid" id="go">${TR('開始選秀','Start draft')}</button><span class="hint" id="gowhy"></span></div>`
