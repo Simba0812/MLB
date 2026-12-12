@@ -1326,7 +1326,7 @@ function teamPanel(i){
   }).join('');
   const mr=minRemaining(t);
   return `<section class="panel teamcard ${i?'B':''}">
-   <div class="eyebrow ${i?'tb':'ta'}">${S.ai?(S.ai.seat===i?TR('電腦','Computer'):TR('你','You')):TR('玩家 ','Player ')+(i?'B':'A')}${NET.on&&NET.seat===i?TR('（你）',' (you)'):''} · ${esc(parkOf(t.park).n)}</div>
+   <div class="eyebrow ${i?'tb':'ta'}">${S.ai?(S.ai.seat===i?TR('電腦','Computer'):TR('你','You')):TR('玩家 ','Player ')+(i?'B':'A')}${NET.on&&NET.seat===i?TR('（你）',' (you)'):''} · ${parkHid(i)?PARK_HID():esc(parkOf(t.park).n)}</div>
    <h2 style="margin-top:4px">${esc(t.name)}<span data-ttl="${i}" data-row></span></h2>
    <div class="row" style="justify-content:space-between;margin-top:6px"><div class="money ${i?'tb':'ta'}">$${t.budget}</div>
    <div class="need">${TR(`還差 ${mr} 個必要位置`,`${mr} required spot${mr===1?'':'s'} left`)}${t.done?`<br><b>${TR('已宣布完成','Roster done')}</b>`:''}</div></div>
@@ -5353,6 +5353,10 @@ async function vsWarn(d){
 function closeReady(){clearInterval(NET.rdyTick);NET.rdyTick=null}
 // ranked: until the draft starts, the opponent stays anonymous, so nobody backs out after seeing who it is
 const oppMasked=(d,i)=>!!((d.cfg||{}).ranked&&NET.seat!=null&&i!==NET.seat&&!d.state);
+// ranked: the opponent's home park stays hidden in the room and through the draft (it says who they are, and lets
+// a player draft against it); it shows once the series starts, where the game screens name the park anyway
+const parkHid=i=>!!(NET.on&&NET.seat!=null&&i!==NET.seat&&!S.series&&((NET.doc&&NET.doc.cfg)||{}).ranked);
+const PARK_HID=()=>TR('🔒 開打後揭曉','🔒 revealed at the start');
 const MASK_NAME=()=>TR('神秘對手（開打後揭曉）','Mystery opponent (revealed at the start)');
 function readyPanel(d){
   const el=$('#rdy');if(!el)return;
@@ -5419,7 +5423,7 @@ function updateRoom(){
       el.querySelectorAll('[data-ckick]').forEach(b=>b.onclick=()=>cupKick(+b.dataset.ckick).catch(e=>alert(e.message||e)));
       el.querySelectorAll('[data-copen]').forEach(b=>b.onclick=()=>cupOpen(+b.dataset.copen).catch(e=>alert(e.message||e)));
       el.querySelectorAll('[data-cswap]').forEach(b=>b.onclick=()=>cupSwap(+b.dataset.cswap))}
-    el.querySelector('p').textContent=joined?TR('主場：','Home park: ')+(lgPending(d)?TR('（聯盟決定後抽選）','(drawn once the league is set)'):PARKS[Math.min(s.park??i,PARKS.length-1)].n):TR('把房號傳給朋友。','Send the code to your friend.')});
+    el.querySelector('p').textContent=joined?TR('主場：','Home park: ')+(parkHid(i)?PARK_HID():lgPending(d)?TR('（聯盟決定後抽選）','(drawn once the league is set)'):PARKS[Math.min(s.park??i,PARKS.length-1)].n):TR('把房號傳給朋友。','Send the code to your friend.')});
   mmWait(d);readyPanel(d);paintTitles();
   const n=roomNames();
   const why=!seats[1]?TR('等待玩家 B 加入。','Waiting for Player B to join.'):(!n[0]||!n[1])?TR('兩隊都要先取好隊名。','Both teams need a name.'):n[0]===n[1]?TR('兩隊隊名不能相同。','The two teams need different names.'):'';
