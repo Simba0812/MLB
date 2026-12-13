@@ -3052,7 +3052,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='5ed12e787d';
+const BUILD='864ac8be75';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4539,7 +4539,7 @@ function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=
 /* ---------- cup rooms ---------- */
 // An organizer (any signed-in player) opens a room for two named accounts: seat A and seat B are theirs only,
 // everyone else who comes in with the code watches, the organizer too. The settings are fixed (ranked's: four
-// starters, four relievers, two closers, two bench), and leaving, or three timeouts in a row, loses the series
+// starters, four relievers, two closers, two bench, legends dealt in), and leaving, or three timeouts in a row, loses the series
 // as in ranked (no rating moves). The organizer can move a seated player out to the stands or name a substitute.
 const isCup=()=>!!(NET.on&&NET.doc&&NET.doc.cfg&&NET.doc.cfg.cup);
 const CUPS_KEY='mlbCups';
@@ -4571,7 +4571,7 @@ function openCupMaker(){
   closeAcct();const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
   w.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${TR('開盃賽房','Open a cup room')}" style="gap:10px">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button><h2>🏆 ${TR('開盃賽房','Open a cup room')}</h2>
-   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200；離開或連續 3 次（累計 5 次）沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200; leaving, or three timeouts in a row (five in all), loses, with no rating change.')}</p>
+   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200、中職有傳奇球員；離開或連續 3 次（累計 5 次）沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200, CPBL legends dealt in; leaving, or three timeouts in a row (five in all), loses, with no rating change.')}</p>
    <label style="color:var(--chalk)">${TR('盃賽／場次名稱','Cup / round name')}<input id="cn" maxlength="30" placeholder="${TR('例：第一屆盲標盃 八強 第1場','e.g. Blind Cup QF game 1')}" style="width:100%"></label>
    <p class="hint" style="color:var(--dim)">${TR('選手可以先指定（選填）：填了暱稱，那一席只留給那個帳號。不填的話，先進房的兩個人自由入座。之後你都可以在房間裡把人移到選手席或觀眾席。','Naming the players is optional: a named seat is kept for that account; otherwise the first two people in take the seats. Either way you can move people between the seats and the stands in the room.')}</p>
    <label style="color:var(--chalk)">${TR('選手 A 的暱稱（選填）','Player A\'s nickname (optional)')}<input id="ca" maxlength="16" style="width:100%"></label>
@@ -5465,7 +5465,7 @@ function startOnlineDraft(){
   S.teams=[0,1].map(i=>({name:n[i],park:parks[i],budget:bud,roster:[],done:false}));
   S.deck=POOL.slice();
   for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
-  if(cf.ranked||(cf.leg&&!cf.cup))addLegends();   // ranked always; a custom room when its host turned legends on
+  if(cf.ranked||cf.cup||cf.leg)addLegends();   // ranked and cup rooms always (dealt when the draft starts); a custom room when its host turned them on
     newDeckOrder();
   S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
   S.bank=cf.ranked||cf.cup?[BANK_MS,BANK_MS]:null;   // the time bank: ranked and cup drafts
