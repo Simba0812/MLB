@@ -2054,9 +2054,9 @@ function simGame(away,home,ctx){
           else if(DIRZH[fpos]) say(pick(TR([`${B} 擊出${DIRZH[fpos]}方向的平飛球，一壘安打。`,`${B} 輕巧一推，${DIRZH[fpos]}前一壘安打。`],[`${B} lines a single to ${DIRZH[fpos]}.`,`${B} pokes a single into ${DIRZH[fpos]}.`])));
           else if(ifHit) say(pick(TR([`${B} 打成${POSZH[fpos]}前的內野高彈跳，跑出內野安打。`,`${B} 打成${POSZH[fpos]}方向的軟弱滾地球，全力衝刺跑出內野安打。`],[`${B} chops a high bouncer in front of the ${POSZH[fpos]} and beats it out.`,`${B} dribbles one toward the ${POSZH[fpos]} and legs out an infield hit.`])));
           else say(TR(`${B} 敲出穿越${fielder(dt,fpos)}身邊的滾地安打，球滾進外野。`,`${B} rips a grounder past ${fielder(dt,fpos)} into the outfield for a single.`));
-          if(cut){const fd=fielder(dt,DIRZH[fpos]?fpos:({'3B':'LF','SS':'CF','2B':'CF','1B':'RF'}[fpos]||'CF'));   // a grounder through the infield is thrown home by the outfielder behind it
-            ev[ev.length-1].t+=TR(`${cutR3?` 三壘跑者 ${nm(cutR3)} 跑回得分；`:' '}二壘跑者 ${nm(cutR2)} 衝本壘，被${fd}傳殺出局！${outs}出局。`,
-              `${cutR3?` ${nm(cutR3)} scores from third;`:''} ${nm(cutR2)} is sent from second and thrown out at the plate by ${fd}! ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3;ev[ev.length-1].c='ofa'}}
+          if(cut){const ofp=DIRZH[fpos]?fpos:({'3B':'LF','SS':'CF','2B':'CF','1B':'RF'}[fpos]||'CF'),fd=nm(st[dt].field[ofp]||{n:''});   // a grounder through the infield is thrown home by the outfielder behind it
+            ev[ev.length-1].t+=TR(` ${cutR3?`${nm(cutR3)} 得分，`:''}${nm(cutR2)} 被 ${fd} 傳殺於本壘，${outs}出局。`,
+              ` ${cutR3?`${nm(cutR3)} scores; `:''}${nm(cutR2)} is thrown out at home by ${fd}, ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3;ev[ev.length-1].c='ofa'}}
         else if(res==='s2'){bb.ab++;bb.hits++;bb.d2++;pb.h++;H[bt]++;
           if(bases[2]){score(bases[2],bb);bases[2]=null}
           if(bases[1]){score(bases[1],bb);bases[1]=null}
