@@ -3045,7 +3045,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='ee0868eb0a';
+const BUILD='ee7cd3c495';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -5189,6 +5189,7 @@ function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove();d
 /* ---------- cup leaderboard: each finished cup's top three, entered by hand (cup rooms expire after 3 days) ---------- */
 // newest first; top: [champion, runner-up, third] as account ids, so a later rename still shows
 const CUPS=[
+  {name:'第一屆中職盲標對決',date:'2026/12/13',lg:'CPBL',top:['JBIP7wGB38WjZehFD2eN5OBEy3H2','NIerIM67peVrDGCOghEua5asv273','8egs52zDIPUiuoXpLWnMiPaCjf83']},
   {name:'第一屆盲標盃',date:'2026/11/28',lg:'MLB',top:['zUdXbE86oUbhkX7aB34MmBm3yDC2','gtguLm7Rs6Yol1F5Gx7XzzIhgIq1','3g8ayHqcSvgYoUoaf8ERggHI0b33']}];
 async function lbCup(me){
   const ids=[...new Set(CUPS.flatMap(c=>c.top))],recs={};
