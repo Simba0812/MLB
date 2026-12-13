@@ -2041,7 +2041,7 @@ function simGame(away,home,ctx){
           if(bases[0]&&bases[1])bases[2]=bases[1]; if(bases[0])bases[1]=bases[0]; bases[0]=h;
           say(hbp?TR(`${P} 失投觸身，${B} 保送上一壘。`,`${P} hits ${B} with a pitch; he takes first.`):pick(TR([`${B} 選到四壞球保送。`,`${P} 控球不穩，保送 ${B}。`],[`${B} draws a walk.`,`${P} loses the zone and walks ${B}.`])));}
         else if(res==='s1'){bb.ab++;bb.hits++;pb.h++;H[bt]++;
-          const send=ta(to,'run','send');let cut=false;
+          const send=ta(to,'run','send');let cut=false,cutR3=null,cutR2=null;   // who scored from third / who was thrown out (text only)
           if(ifHit&&flip!=='boot'){
             // an infield single: everyone forced moves up one base; a runner on third who isn't forced
             // scores only sometimes (two outs, running on contact), a runner on second stops at third
@@ -2050,6 +2050,7 @@ function simGame(away,home,ctx){
             if(bases[1]&&(f2||!bases[2])){if(!bases[2]){bases[2]=bases[1];bases[1]=null}}
             if(bases[0]){bases[1]=bases[0];bases[0]=null}
           }else{
+          cutR3=bases[2];cutR2=bases[1];
           if(bases[2]){score(bases[2],bb);bases[2]=null}
           // an outfielder out of position throws late: runners take the extra base more often
           const arm=DIRZH[fpos]&&offK(dt,fpos)>1?OFF_ARM:0;
@@ -2062,7 +2063,9 @@ function simGame(away,home,ctx){
           else if(DIRZH[fpos]) say(pick(TR([`${B} 擊出${DIRZH[fpos]}方向的平飛球，一壘安打。`,`${B} 輕巧一推，${DIRZH[fpos]}前一壘安打。`],[`${B} lines a single to ${DIRZH[fpos]}.`,`${B} pokes a single into ${DIRZH[fpos]}.`])));
           else if(ifHit) say(pick(TR([`${B} 打成${POSZH[fpos]}前的內野高彈跳，跑出內野安打。`,`${B} 打成${POSZH[fpos]}方向的軟弱滾地球，全力衝刺跑出內野安打。`],[`${B} chops a high bouncer in front of the ${POSZH[fpos]} and beats it out.`,`${B} dribbles one toward the ${POSZH[fpos]} and legs out an infield hit.`])));
           else say(TR(`${B} 敲出穿越${fielder(dt,fpos)}身邊的滾地安打，球滾進外野。`,`${B} rips a grounder past ${fielder(dt,fpos)} into the outfield for a single.`));
-          if(cut){ev[ev.length-1].t+=TR(` 二壘跑者衝本壘，被傳殺出局！${outs}出局。`,` The runner from second is sent and thrown out at the plate! ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3;ev[ev.length-1].c='ofa'}}
+          if(cut){const fd=fielder(dt,DIRZH[fpos]?fpos:({'3B':'LF','SS':'CF','2B':'CF','1B':'RF'}[fpos]||'CF'));   // a grounder through the infield is thrown home by the outfielder behind it
+            ev[ev.length-1].t+=TR(`${cutR3?` 三壘跑者 ${nm(cutR3)} 跑回得分；`:' '}二壘跑者 ${nm(cutR2)} 衝本壘，被${fd}傳殺出局！${outs}出局。`,
+              `${cutR3?` ${nm(cutR3)} scores from third;`:''} ${nm(cutR2)} is sent from second and thrown out at the plate by ${fd}! ${outs} out${outs>1?'s':''}.`);ev[ev.length-1].t3=outs>=3;ev[ev.length-1].c='ofa'}}
         else if(res==='s2'){bb.ab++;bb.hits++;bb.d2++;pb.h++;H[bt]++;
           if(bases[2]){score(bases[2],bb);bases[2]=null}
           if(bases[1]){score(bases[1],bb);bases[1]=null}
@@ -3051,7 +3054,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='864ac8be75';
+const BUILD='ee7cd3c495';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -5195,6 +5198,7 @@ function closeAcct(){const w=document.querySelector('#pvwrap');if(w)w.remove();d
 /* ---------- cup leaderboard: each finished cup's top three, entered by hand (cup rooms expire after 3 days) ---------- */
 // newest first; top: [champion, runner-up, third] as account ids, so a later rename still shows
 const CUPS=[
+  {name:'第一屆中職盲標對決',date:'2026/12/13',lg:'CPBL',top:['JBIP7wGB38WjZehFD2eN5OBEy3H2','NIerIM67peVrDGCOghEua5asv273','8egs52zDIPUiuoXpLWnMiPaCjf83']},
   {name:'第一屆盲標盃',date:'2026/11/28',lg:'MLB',top:['zUdXbE86oUbhkX7aB34MmBm3yDC2','gtguLm7Rs6Yol1F5Gx7XzzIhgIq1','3g8ayHqcSvgYoUoaf8ERggHI0b33']}];
 async function lbCup(me){
   const ids=[...new Set(CUPS.flatMap(c=>c.top))],recs={};
