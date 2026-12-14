@@ -294,11 +294,18 @@ service cloud.firestore {
       }
       // since Dec 2026 a win is worth at least 20 and a loss costs at most 50 (pages from before still book the plain
       // stake until they reload, so both are taken)
+      // 聖誕排位特快車: a series started 19:00-22:00 Taiwan time, 15-28 Dec 2026, pays 1.2x for the win (the loss is unchanged)
+      function xmasRush() {
+        let t = request.time.toMillis();
+        let tod = (t + 28800000) % 86400000;
+        return t >= 1797264000000 && t < 1798473600000 && tod >= 68400000 && tod < 79200000;
+      }
       function stakeCapped(mine, theirs) {
         let full = lossFor(mine, theirs, 3000.0);
         let l = math.round(full * 0.75);
         let d = floored(mine, l > 50 ? 50 : l);
-        return nd().pendD == d && nd().get('pendW', 0) == (100 - full < 20 ? 20 : 100 - full) && nd().rating == mine - d;
+        let w = 100 - full < 20 ? 20 : 100 - full;
+        return nd().pendD == d && (nd().get('pendW', 0) == w || (xmasRush() && nd().get('pendW', 0) == math.round(w * 1.2))) && nd().rating == mine - d;
       }
       // what a loss may book: d, but never below 1000
       function floored(r, d) { return r - 1000 <= 0 ? 0 : (d < r - 1000 ? d : r - 1000); }
@@ -352,10 +359,10 @@ service cloud.firestore {
               ? (nd().pendD == 0 && nd().get('pendW', -1) == 0 && nd().rating == od().rating && nd().games == od().games && nd().losses == od().losses)
               : stakeBook(preRating(opp, r)));
       }
-      // the scale went from 1250 to 3000 (ratings predicted results far less than 1250 assumed); pages
-      // still open from before keep 1250 until they reload, so both are taken for now
+      // the capped stake (pages since 12/12), or the uncapped 3000-scale one an older page books (never worth more:
+      // its win is no bigger and its loss no smaller). The old 1250 scale is gone: it paid an underdog more.
       function stakeBook(theirs) {
-        return (stakeCapped(od().rating, theirs) || stakeOK(od().rating, theirs, 3000.0) || stakeOK(od().rating, theirs, 1250.0))
+        return (stakeCapped(od().rating, theirs) || stakeOK(od().rating, theirs, 3000.0))
           && nd().games == od().games + 1 && nd().losses == od().losses + 1;
       }
       // a booked friendly: nothing at stake (a real booking always has pendW above 0)
