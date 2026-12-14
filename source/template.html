@@ -1202,12 +1202,17 @@ function dexGameBlock(p){
   return head+(hit&&g.pa?`<div class="stats">${statBox(g.g,TR('出賽','G'))}${statBox(g.pa,TR('打席','PA'))}${statBox(f3n(g.avg),TR('打擊率','AVG'))}${statBox(f3n(g.ops),'OPS')}</div>${g.qb?'':few(TR(`未滿 ${PST_MIN.pa} 打席`,`under ${PST_MIN.pa} PA`))}`:'')
     +(pit&&g.o?`<div class="stats">${statBox(g.pg,TR('出賽','G'))}${statBox(ipTxt(g.o),TR('局數','IP'))}${statBox(g.era.toFixed(2),TR('防禦率','ERA'))}${statBox(g.whip.toFixed(2),'WHIP')}</div>${g.qp?'':few(TR(`未滿 ${PST_MIN.o/3} 局`,`under ${PST_MIN.o/3} IP`))}`:'');
 }
+// "103.2" innings is 103 and 2/3
+const ipNum=v=>{const [a,b]=String(v||0).split('.');return (+a||0)+(+b||0)/3};
+const DEX_PA=[0,50,100,200,300,400,500],DEX_IP=[0,10,20,30,50,100,150];
 function dexList(){
   const f=DEX.f,q=f.q.trim().toLowerCase();
   // a two-way player is listed with the hitters and, by his pitching, with the starters
   const asP=p=>f.k==='SP'&&p.twp?{...p.twp,id:p.id,n:p.n,t:p.t,type:'P',pos:'SP'}:p;
   let a=(f.k==='LG'?LEGENDS[S.league]||[]:POOL).filter(p=>(f.k==='all'||f.k==='LG'||(f.k==='H'?p.type==='H':f.k==='SP'&&p.twp||dexKind(p)===f.k))&&(f.pos==='all'||p.pos===f.pos||(p.alt||[]).includes(f.pos))&&(f.t==='all'||p.t===f.t)
-    &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q)));
+    &&(!q||p.n.toLowerCase().includes(q)||(p.zh||'').includes(q)||String(TEAMZH[p.t]||'').includes(q))
+    // the season's sample: plate appearances for a hitter, innings for a pitcher (each only filters its own kind)
+    &&(!f.pa||asP(p).type!=='H'||(+p.pa||0)>=f.pa)&&(!f.ip||asP(p).type!=='P'||ipNum(asP(p).ip)>=f.ip));
   // equal ratings (the many legends capped at 99): hitters, then starters, closers, relievers, each strongest first
   const tie=p=>{const q=asP(p),k=q.type==='H'?0:q.pos==='SP'?1:q.pos==='CL'?2:3;return [k,k?pitOvr(q):rawBat(q)]};
   const key=DEX_SORT[f.s][1];a=a.map(p=>[key(asP(p)),p,f.s==='ovr'?tie(p):[0,0]]).sort((x,y)=>x[0]-y[0]||x[2][0]-y[2][0]||y[2][1]-x[2][1]||(x[1].n<y[1].n?-1:1)).map(x=>x[1]);
@@ -1255,6 +1260,8 @@ function dexPaint(){
     <div class="row" style="gap:8px">
      ${pos.length?`<select id="dexpos" aria-label="${TR('守位','Position')}"><option value="all">${TR('所有守位','All positions')}</option>${pos.map(k=>`<option value="${k}" ${f.pos===k?'selected':''}>${k} ${POSZH[k]}</option>`).join('')}</select>`:''}
      <select id="dext" aria-label="${TR('球隊','Team')}"><option value="all">${TR('所有球隊','All teams')}</option>${teams.map(t=>`<option value="${esc(t)}" ${f.t===t?'selected':''}>${esc(TR(TEAMZH[t]||t,TEAM_EN[t]||t))}</option>`).join('')}</select>
+     ${f.k==='SP'||f.k==='RP'?'':`<select id="dexpa" aria-label="${TR('最少打席','Min PA')}">${DEX_PA.map(v=>`<option value="${v}" ${f.pa===v?'selected':''}>${v?TR(`打席 ${v}+`,`PA ${v}+`):TR('打席不限','Any PA')}</option>`).join('')}</select>`}
+     ${f.k==='H'?'':`<select id="dexip" aria-label="${TR('最少局數','Min IP')}">${DEX_IP.map(v=>`<option value="${v}" ${f.ip===v?'selected':''}>${v?TR(`局數 ${v}+`,`IP ${v}+`):TR('局數不限','Any IP')}</option>`).join('')}</select>`}
      <select id="dexs" aria-label="${TR('排序','Sort')}">${Object.entries(DEX_SORT).map(([k,v])=>`<option value="${k}" ${f.s===k?'selected':''}>${TR('排序：','Sort: ')}${v[0]}</option>`).join('')}</select>
     </div></div><div id="dexres" style="display:flex;flex-direction:column;gap:8px">${f.k==='HOT'?'':dexList()}</div>`;
   if(f.k==='HOT'){$('#dexq').closest('.dexctl').querySelectorAll('#dexq,.row').forEach(x=>x.hidden=true);$('#dexres').innerHTML=hotBoard()}
@@ -1266,11 +1273,13 @@ function dexPaint(){
   if($('#dexpos'))$('#dexpos').onchange=e=>{f.pos=e.target.value;again()};
   $('#dext').onchange=e=>{f.t=e.target.value;again()};
   $('#dexs').onchange=e=>{f.s=e.target.value;again()};
+  if($('#dexpa'))$('#dexpa').onchange=e=>{f.pa=+e.target.value;again()};
+  if($('#dexip'))$('#dexip').onchange=e=>{f.ip=+e.target.value;again()};
 }
 function openDex(){
   closeAcct();
   const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
-  DEX={lg:S.league,slots:{...S.slots},p:null,n:100,y:0,f:{q:'',k:'all',pos:'all',t:'all',s:'ovr'}};
+  DEX={lg:S.league,slots:{...S.slots},p:null,n:100,y:0,f:{q:'',k:'all',pos:'all',t:'all',s:'ovr',pa:0,ip:0}};
   const lgs=Object.keys(POOLS).filter(k=>POOLS[k].length);
   w.innerHTML=`<div class="card dexcard" role="dialog" aria-modal="true" aria-label="${TR('球員圖鑑','Player guide')}"><button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button>
    <h2>📖 ${TR('球員圖鑑','Player guide')}</h2>
@@ -4046,14 +4055,18 @@ async function rankStart(){
     if(!op){NET.rk={state:'err',msg:TR('找不到對手的排位紀錄。','The opponent has no ranked record.')};return}
     const opp=op.pend===code&&op.pendAt===at?op.rating+op.pendD:op.rating,[dd,dw]=rankStakes(p.rating,opp);
     const bk={rating:p.rating-dd,games:p.games+1,losses:p.losses+1,pend:code,pendAt:at,pendD:dd,pendW:dw};
+    // 聖誕排位特快車: the server's clock decides (firestore.rules xmasRush), so near the edges of the hour the other
+    // booking is tried when this phone's clock guesses wrong
+    const bkX={...bk,pendW:Math.round(dw*RUSH_X)},bks=rushNow()?[bkX,bk]:[bk,bkX];
     // a friendly once either of us has beaten the other 3 times today: nothing booked (the server's day decides,
     // so the other kind is tried if this one is refused)
     const ou=(d.seats||{})[1-me],uid=acctUser().uid,fb={pend:code,pendAt:at,pendD:0,pendW:0};
     const fr0=vsToday(p,ou)>=RK_VS_MAX||vsToday(op,uid)>=RK_VS_MAX;
-    const tries=[...(fr0?[[fb,1],[bk,0]]:[[bk,0],[fb,1]]).map(([w,f])=>[{...w,pendT:NET.now()},f]),[bk,0]];
+    const tries=[...(fr0?[[fb,1],...bks.map(b=>[b,0])]:[...bks.map(b=>[b,0]),[fb,1]]).map(([w,f])=>[{...w,pendT:NET.now()},f]),[bk,0]];
     let fr=0;
     for(let i=0;i<tries.length;i++){try{await profRef().update(tries[i][0]);fr=tries[i][1];break}catch(e){if(i===tries.length-1)throw e}}
     NET.rk={state:'on',d:fr?0:dd,before:p.rating,fr:!!fr};await loadProfile();
+    if(!fr&&PROF.doc&&PROF.doc.pendW>dw)NET.rk.rush=true;   // booked with the Christmas bonus
   }catch(e){NET.rk={state:'err',msg:String(e&&e.message||e)}}
   updateNetBadge();
 }
@@ -4840,14 +4853,21 @@ async function firebaseBackend(cfg){
    fields: id (change it to show the pop-up again), title, body, link (https only), linkText, until (when it stops showing:
    a timestamp, or text like "2026-12-01 23:59", Taiwan time), on (false hides it at once) */
 let ANNS=[];
+// 聖誕排位特快車: ranked series started 19:00-22:00 Taiwan time from 15 to 28 Dec 2026 pay 1.25x for a win
+// (firestore.rules xmasRush checks the same window by the server's clock)
+const RUSH_X=1.25,RUSH_FROM=1797264000000,RUSH_TO=1798473600000;
+const rushNow=(t=Date.now())=>{const tod=(t+28800000)%86400000;return t>=RUSH_FROM&&t<RUSH_TO&&tod>=68400000&&tod<79200000};
+// a line on the ranked panel while the event runs: lit during the hours, a reminder of them otherwise
+const rushLine=()=>{const t=Date.now();if(t>=RUSH_TO)return '';const on=rushNow(t);
+  return `<p class="${on?'offday':'hint'}" style="margin:10px 0 0">${on?TR('🎄 聖誕排位特快車進行中：現在開打，贏分 +25%（22:00 前開打都算）','🎄 Christmas rush is on: start now and a win pays +25% (any series started before 22:00)'):TR('🎄 聖誕排位特快車：12/15～12/28 每晚 7～10 點開打的排位，贏分 +25%','🎄 Christmas rush: 15-28 Dec, ranked series started 7-10 pm (Taiwan) pay +25% for a win')}</p>`};
 // the announcement built into the page, used while config/announce doesn't exist (or can't be read)
 const ANN_DEFAULT={id:'farming-2026-12-09',title:'刷分處理公告：部分帳號已扣分、停權',until:'2026-12-22 23:59',
   link:'https://line.me/ti/g2/ugXZG7mEZAP526k_C4FL11eLszg2B7tqd7L-IQ',linkText:'到 LINE 社群申訴',
   body:'⚠️ 近期發現有玩家建立小帳號，在排位中刻意秒輸送分，讓特定帳號衝高積分。\n・送分的小帳號已永久停權\n・靠這些對戰拿到的積分已經扣回，部分玩家的積分因此下降\n・如果你覺得自己被誤判，請到 LINE 社群，或首頁的「💬 意見回饋」申訴，附上你的暱稱，我們會逐一查證\n\n📏 排位新規則（防止刷分）\n・開打 8 分鐘內就結束的系列賽，贏的一方不加分（輸的一方照常扣分）\n・同一天裡，有一方贏同一位對手滿 3 場後，兩人之後的對戰都算友誼賽：不加分、不扣分、不計戰績、不影響連勝\n・配對到這種對手時會先跳出提示，可以選擇換個對手\n・24 小時內棄賽 3 次，暫停真人排位 1 小時\n・配對成功、等待準備時不能傳表情和訊息\n\n謝謝大家一起維護公平的排位環境！'};
 // a second built-in announcement, shown above the first; both show until their own `until`
-const ANN_CUP={id:'cpbl-cup-2026-12',title:'中職盃賽報名',linkText:'前往報名',until:'2026-12-12 20:00',
-  link:'https://docs.google.com/forms/d/1EiSSJ9fNNuBiOZWDn5q1Nu1RxKmie-OBhdIepDi2VS8/viewform'};
-const ANN_BUILTIN=[ANN_CUP,ANN_DEFAULT];
+const ANN_RUSH={id:'xmas-rush-2026',title:'🎄 聖誕排位特快車',until:'2026-12-28 22:00',
+  body:'12/15（二）～12/28（一），每天晚上 7:00～10:00（台灣時間）開打的排位賽，贏分 +25%！\n・輸分不變，連勝加分照算\n・以開打（選秀開始）的時間為準，10:00 前開打、打到 10:00 後也算\n・刷分規則照舊：8 分鐘內結束不加分、同一對手一天最多 3 場算分\n\n大家晚上一起來排位，比較容易配到人 ⚾'};
+const ANN_BUILTIN=[ANN_RUSH,ANN_DEFAULT];
 const annKey=a=>String(a.id||a.title);
 // "don't show again" is kept per announcement (the older single key still counts for the one it named)
 function annHidden(a){try{return localStorage.getItem('mlbAnnHide:'+annKey(a))==='1'||localStorage.getItem('mlbAnnHide')===annKey(a)}catch(e){return false}}
@@ -5040,6 +5060,7 @@ function renderRankBox(){
       <div class="rankline"><span>${TR('積分','Rating')} <b class="r">${p.rating}</b> · ${TR(`${p.wins} 勝 ${p.losses} 敗`,`${p.wins}-${p.losses}`)} · ${TR('勝率','win')} ${played?rate+'%':'—'}${p.streak>=2?` · 🔥 ${TR(`${p.streak} 連勝`,`${p.streak} straight`)}`:''}</span><span>${next?TR(`再 ${next[0]-p.rating} 分升上 ${next[1]} ${next[2]}`,`${next[0]-p.rating} to ${next[1]} ${next[3]}`):TR('已經是最高牌位！','Top tier!')}</span></div>
       ${past?`<div class="row" style="margin-top:12px;gap:6px"><span class="eyebrow">${TR('歷屆賽季','Past seasons')}</span>${past}</div>`:''}
       <div class="row" style="margin-top:auto;padding-top:18px;gap:12px 14px"><button class="solid rankgo" id="rkgo">${TR('開始排位','Play ranked')}</button>${leagues}<button id="lb">📊 ${TR('排行榜','Leaderboard')}</button><button id="dexrk">📖 ${TR('圖鑑','Guide')}</button><button id="ttlbtn">🎖️ ${TR('稱號','Titles')} <span class="mono" style="font-size:13px">${TITLE_DEFS.filter(d=>d.ok(titleFacts(p))).length}/${TITLE_DEFS.length}</span></button><button id="rkhome">🏟️ ${TR('主場','Home parks')}</button><button id="rkshare">📤 ${TR('分享段位','Share my tier')}</button><button id="acct">${TR('帳號','Account')}</button></div>
+      ${rushLine()}
       <p class="hint" style="margin-top:10px">${TR('勢均力敵贏一場 +50、輸一場 −38，連勝再加分，積分不會低於 1000；配不到人可以打電腦排位（±25','An even win is +50 and a loss −38, plus a streak bonus; your rating never drops below 1000. If nobody is around, play the computer (±25')}${p.rating<AI_RK.cap?TR(`，今天還剩 ${left} 場）。`,`, ${left} left today).`):TR('，大聯盟以上只能打真人）。',', people only from the major-league tier).')}</p>`;
   }
   if(banUntil(p))body=`<div class="livebar" role="alert"><p>${banText(p)}</p></div>`+body;
