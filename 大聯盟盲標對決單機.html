@@ -3063,7 +3063,7 @@ async function sweepRooms(){
 }
 // which build of the game this page is; build.py stamps it. Online play replays the same moves on both
 // phones, so both must run the same code: a player on an older page is told to reload.
-const BUILD='a7f8d376e9';
+const BUILD='bdc0b7f399';
 function verWarn(){
   const d=NET.doc;if(!d||NET.seat==null)return '';
   const o=1-NET.seat,seated=(d.seats||{})[o]!=null,ov=((d.setup||{})[o]||{}).ver;
@@ -4868,10 +4868,10 @@ const RUSH_X=1.25,RUSH_FROM=1797264000000,RUSH_TO=1798473600000;
 const rushNow=(t=Date.now())=>{const tod=(t+28800000)%86400000;return t>=RUSH_FROM&&t<RUSH_TO&&tod>=68400000&&tod<79200000};
 // a line on the ranked panel while the event runs: lit during the hours, a reminder of them otherwise
 const rushLine=()=>{const t=Date.now();if(t>=RUSH_TO)return '';const on=rushNow(t);
-  return `<p class="${on?'offday':'hint'}" style="margin:10px 0 0">${on?TR('🎄 聖誕排位特快車進行中：現在開打，贏分 +25%（22:00 前開打都算）','🎄 Christmas rush is on: start now and a win pays +25% (any series started before 22:00)'):TR('🎄 聖誕排位特快車：12/15～12/28 每晚 7～10 點開打的排位，贏分 +25%','🎄 Christmas rush: 15-28 Dec, ranked series started 7-10 pm (Taiwan) pay +25% for a win')}</p>`};
+  return `<p class="${on?'offday':'hint'}" style="margin:10px 0 0">${on?TR('🎄 聖誕排位特快車進行中：現在開打，贏分 +25%（22:00 前開打都算）','🎄 Christmas rush is on: start now and a win pays +25% (any series started before 22:00)'):TR('🎄 聖誕排位特快車：12/15～12/28 每晚 19:00-22:00 開打的排位，贏分 +25%','🎄 Christmas rush: 15-28 Dec, ranked series started 19:00-22:00 (Taiwan) pay +25% for a win')}</p>`};
 // the announcement built into the page, shown while config/announce doesn't exist (or can't be read) and until its `until`
-const ANN_RUSH={id:'xmas-rush-2026',title:'🎄 聖誕排位特快車：12/15～12/28 每晚 7～10 點開打的排位，贏分 +25%',until:'2026-12-28 22:00',
-  body:'12/15（二）～12/28（一），每天晚上 7:00～10:00（台灣時間）開打的排位賽，贏分 +25%！\n・輸分不變，連勝加分照算\n・以開打（選秀開始）的時間為準，10:00 前開打、打到 10:00 後也算\n・刷分規則照舊：8 分鐘內結束不加分、同一對手一天最多 3 場算分\n\n大家晚上一起來排位，比較容易配到人 ⚾'};
+const ANN_RUSH={id:'xmas-rush-2026',title:'🎄 聖誕排位特快車：12/15～12/28 每晚 19:00-22:00 開打的排位，贏分 +25%',until:'2026-12-28 22:00',
+  body:'12/15（二）～12/28（一），每天 19:00-22:00（台灣時間）開打的排位賽，贏分 +25%！\n・輸分不變，連勝加分照算\n・以開打（選秀開始）的時間為準，22:00 前開打、打到 22:00 後也算\n・刷分規則照舊：8 分鐘內結束不加分、同一對手一天最多 3 場算分\n\n大家晚上一起來排位，比較容易配到人 ⚾'};
 const ANN_BUILTIN=[ANN_RUSH];
 const annKey=a=>String(a.id||a.title);
 // "don't show again" is kept per announcement (the older single key still counts for the one it named)
