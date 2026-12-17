@@ -23,6 +23,9 @@ page = page.replace('/*LEGENDS_CPBL*/[]', open(legends, encoding='utf-8').read()
 # cards taken out of the legend list: still readable by id so a game that already holds one goes on
 retired = os.path.join(SRC, 'legends_cpbl_retired.json')
 page = page.replace('/*LEGENDS_RETIRED*/[]', open(retired, encoding='utf-8').read() if os.path.exists(retired) else '[]')
+for tag, name in (('LEGENDS_MLB', 'legends_mlb.json'), ('LEGENDS_MLB_RETIRED', 'legends_mlb_retired.json')):
+    f = os.path.join(SRC, name)
+    page = page.replace('/*' + tag + '*/[]', open(f, encoding='utf-8').read() if os.path.exists(f) else '[]')
 # stamp the build so two online players can tell they are running the same code
 page = page.replace("'dev'/*BUILD*/", repr(hashlib.sha1(page.encode()).hexdigest()[:10]), 1)
 open(os.path.join(SRC, 'claude-artifact.html'), 'w', encoding='utf-8').write(page)
