@@ -266,6 +266,15 @@ for e in LIST:
     # today's in 3%, so Ruth's 8.7% became 27%, 163 homers a season, and his 13% strikeouts became 46%.)
     p['r'] = {**r, **{k: round(max(.001, r[k] + now[side][k] - then[side][k]), 5) for k in KEYS}}
     p['rk'], p['rbb'] = round(r['k'], 4), round(r['bb'], 4)  # as played, for the card; r is on today's footing
+    # a card the list boosts ("boost": nera = the ERA it is rated on, hit = a factor on the hits and homers it allows),
+    # shown on the card as a bonus, never hidden: the season line on the card stays as played
+    if e.get('boost'):
+        bo = e['boost']
+        if 'nera' in bo:
+            p['nera'] = bo['nera']
+        for k in ('s1', 's2', 's3', 'hr'):
+            p['r'][k] = round(p['r'][k] * bo.get('hit', 1), 5)
+        p['bonus'] = 'tw'
     p.update(yr=e['y'], legend=True, pr=s['pr'])
     out.append(p)
     print(f"{p['n']:<18}{e['y']} {e['pos']:<3} " + (
@@ -274,7 +283,7 @@ for e in LIST:
 
 # a shipped id keeps its game data for good (see fetch_legends.py); a dropped card stays readable in the retired file
 OUT, RET = os.path.join(SRC, 'legends_mlb.json'), os.path.join(SRC, 'legends_mlb_retired.json')
-DISPLAY = {'t', 'zh', 'pr', 'rk', 'rbb'}
+DISPLAY = {'t', 'zh', 'pr', 'rk', 'rbb', 'bonus'}
 game = lambda p: {k: v for k, v in p.items() if k not in DISPLAY}
 shipped = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else []
 retired = json.load(open(RET, encoding='utf-8')) if os.path.exists(RET) else []
