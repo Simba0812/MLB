@@ -239,7 +239,7 @@ for e in LIST:
         r = dict(k=s['so'] / bf, bb=s['bb'] / bf, hr=s['hr'] / bf, **{k: nonhr * then['split'][k] / bf for k in ('s1', 's2', 's3')})
         raw = praw_line(s['era'], s['fip'])
         bfg = bf / max(1, s['g'])
-        p = dict(id=pid, n=name, zh=None, t=s['name'], pos=e['pos'], type='P', g=int(s['g']), gs=int(s['gs']),
+        p = dict(id=pid, n=name, zh=e.get('zh'), t=s['name'], pos=e['pos'], type='P', g=int(s['g']), gs=int(s['gs']),
                  ip=f"{int(s['outs']) // 3}.{int(s['outs']) % 3}", era='%.2f' % s['era'], whip='%.2f' % s['whip'],
                  w=int(s['w']), l=int(s['l']), sv=int(s['sv']), hld=None, so=int(s['so']),
                  bfg=bfg, np=round(min(bfg * now['ppa'], now['npmax'] if e['pos'] == 'SP' else 99), 2), ppa=round(now['ppa'], 4),
@@ -252,7 +252,7 @@ for e in LIST:
         r = dict(k=s['so'] / pa, bb=s['bb'] / pa, s1=s['s1'] / pa, s2=s['s2'] / pa, s3=s['s3'] / pa, hr=s['hr'] / pa,
                  gidp=s['gidp'] / pa if s['gidp'] else now['h']['gidp'], sbr=s['sb'] / pa)
         poss = s['poss'] if len(s['poss']) > 1 else {}
-        p = dict(id=pid, n=name, zh=None, t=s['name'], pos=e['pos'], type='H', pa=int(pa), avg=f3(s['avg']), obp=f3(s['obp']),
+        p = dict(id=pid, n=name, zh=e.get('zh'), t=s['name'], pos=e['pos'], type='H', pa=int(pa), avg=f3(s['avg']), obp=f3(s['obp']),
                  slg=f3(s['slg']), ops=f3(s['ops']), hr=int(s['hr']), rbi=int(s['rbi']), sb=int(s['sb']),
                  woba=None, xwoba=None, xba=None, xslg=None, brl=None, ev=None, oaa=None, frp=None, frm=None,
                  opsp=s['opsp'], iso=round(s['slg'] - s['avg'], 3),
