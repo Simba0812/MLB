@@ -828,6 +828,7 @@ function renderSetup(){
    <div class="row" style="margin-top:12px"><span class="eyebrow">${TR('賽制','Format')}</span>${modeSeg()}<span class="hint">${S.mode==='bo7'?TR('七戰四勝要選 4 位先發投手輪值。','Best of 7: draft at least 4 starters for the rotation.'):S.mode==='bo3'?TR('三戰兩勝用 3 人先發輪值。','Best of 3 uses a 3-man rotation.'):TR('只打一場。','One game.')}</span></div>
    <div class="row" style="margin-top:12px"><span class="eyebrow">${TR('名額','Roster spots')}</span>${slotPickers()}<span class="hint">${TR('每隊要選滿這麼多人。','Each team must fill exactly this many.')}</span></div>
    <div class="row" style="margin-top:12px"><span class="eyebrow">${TR('球員池','Player pool')}</span><div class="seg" role="group" aria-label="${TR('球員池','Player pool')}">${[[0,TR('一般','Everyone')],[1,TR('精英','Elite')]].map(([v,l])=>`<button data-elite="${v}" aria-pressed="${!!S.elite===!!v}">${l}</button>`).join('')}</div><span class="hint">${S.elite?(()=>{const d=eliteDeck(),lo=k=>Math.min(...d.filter(p=>(p.type==='H'?'H':p.pos)===k).map(ovr));return TR(`只抽高評分球員：打者 ${lo('H')}+、先發 ${lo('SP')}+、中繼 ${lo('RP')}+、終結者 ${lo('CL')}+（共 ${d.length} 人）。`,`Only highly rated players: hitters ${lo('H')}+, starters ${lo('SP')}+, relievers ${lo('RP')}+, closers ${lo('CL')}+ (${d.length} players).`)})():TR('所有球員都可能抽到。','Anyone can come up.')}</span></div>
+   ${(LEGENDS[S.league]||[]).length?`<div class="row" style="margin-top:12px"><span class="eyebrow">${TR('傳奇球員','Legends')}</span><div class="seg" role="group" aria-label="${TR('傳奇球員','Legends')}">${[[1,TR('開','On')],[0,TR('關','Off')]].map(([v,l])=>`<button data-sleg="${v}" aria-pressed="${(S.leg!==false)===!!v}">${l}</button>`).join('')}</div><span class="hint">${S.leg!==false?TR('每局隨機出現 1～3 位歷代傳奇。','1–3 legends from past seasons turn up each draft.'):TR('只抽 2026 球季的球員。','Only 2026 players come up.')}</span></div>`:''}
    ${S.ai?`<div class="row" style="margin-top:12px"><span class="eyebrow">${TR('電腦難度','Computer level')}</span><div class="seg" role="group" aria-label="${TR('電腦難度','Computer level')}">${Object.entries(AI_LV).filter(([k,v])=>!v.rank).map(([k,v])=>`<button data-lv="${k}" aria-pressed="${S.ai.level===k}">${v.label}</button>`).join('')}</div><span class="hint">${AI_LV[S.ai.level].hint}</span></div>`:''}</section>
   <div class="grid2">
    ${[0,1].map(i=>`<section class="panel teamcard ${i?'B':''}">
@@ -860,6 +861,7 @@ function renderSetup(){
   document.querySelectorAll('[data-slot]').forEach(el=>el.onchange=()=>{keepTyped();S.slots[el.dataset.slot]=+el.value;render()});
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{keepTyped();S.ai.level=b.dataset.lv;render()});
   document.querySelectorAll('[data-elite]').forEach(b=>b.onclick=()=>{keepTyped();S.elite=b.dataset.elite==='1';render()});
+  document.querySelectorAll('[data-sleg]').forEach(b=>b.onclick=()=>{keepTyped();S.leg=b.dataset.sleg==='1';render()});
   document.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rn,other=$('#tn'+(1-i)).value.trim();let n;do{n=randomName()}while(n===other);$('#tn'+i).value=n});
   $('#go').onclick=()=>{
     const a=$('#tn0').value.trim(),b=$('#tn1').value.trim();
@@ -870,6 +872,7 @@ function renderSetup(){
     S.teams.forEach((t,i)=>{t.name=i?b:a;t.park=+$('#pk'+i).value;t.budget=bud;t.roster=[];t.done=false});
     S.deck=S.elite?eliteDeck():POOL.slice();
     for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
+    if(S.leg!==false)addLegends();
     newDeckOrder();
     S.lotNo=0;S.log=[];S.screen='draft';nextLot();
   };
@@ -883,6 +886,7 @@ function srcLine(){return S.league==='CPBL'
   ?`<div class="src">${TR('數據：','Data: ')}<a href="https://www.cpbl.com.tw/stats/recordall" target="_blank" rel="noopener">${TR('中華職棒官網','CPBL.com.tw')}</a> ${TR('例行賽與守備位置','stats and positions')}<br><a href="https://www.rebas.tw" target="_blank" rel="noopener">${TR('野球革命','Rebas')}</a> wOBA · wRC+ · FIP · ERA+ · ${TR('揮空率','Whiff%')}</div>`
   :`<div class="src">${TR('數據：','Data: ')}<a href="https://www.mlb.com/stats" target="_blank" rel="noopener">MLB.com</a> ${TR('例行賽統計','season stats')}<br><a href="https://baseballsavant.mlb.com" target="_blank" rel="noopener">Baseball Savant</a> xwOBA · xERA · ${TR('擊球初速 · 衝刺速度','exit velo · sprint speed')}</div>`}
 // a custom room's host can deal the league's legends in, as ranked does (off unless turned on)
+const legOn=cf=>!!(cf&&(cf.ranked||(cf.cup?cf.leg!==false:cf.leg)));
 const legSeg=cf=>(LEGENDS[S.league]||[]).length?`<div class="row" style="margin-top:8px"><span class="eyebrow">${TR('傳奇球員','Legends')}</span><div class="seg" role="group" aria-label="${TR('傳奇球員','Legends')}">${[[0,TR('關','Off')],[1,TR('開','On')]].map(([k,l])=>`<button data-leg="${k}" aria-pressed="${!!cf.leg===!!k}">${l}</button>`).join('')}</div><span class="hint">${TR('開啟後每局隨機出現 1～3 位歷代傳奇','On: 1–3 legends from past seasons turn up each draft')}</span></div>`:'';
 const modeSeg=()=>`<div class="seg" role="group" aria-label="${TR('賽制','Format')}">${Object.entries(MODEZH).map(([k,l])=>`<button data-m="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div>`;
 const leagueSeg=dis=>`<div class="seg" role="group" aria-label="${TR('聯盟','League')}">${[['MLB',TR('美國職棒大聯盟','MLB')],['CPBL',TR('中華職棒','CPBL')]].map(([k,l])=>`<button data-lg="${k}" aria-pressed="${S.league===k}" ${dis||!POOLS[k].length?'disabled':''}>${l}</button>`).join('')}</div>`;
@@ -4567,7 +4571,7 @@ async function createCupRoom(o){
   const lg=o.league==='CPBL'?'CPBL':'MLB',mode=o.mode==='single'?'single':'bo7',title=String(o.name||'').trim().slice(0,30)||TR('盃賽','Cup');
   let code;for(let k=0;k<6;k++){code=genCode();const x=await NET.db.doc('rooms/'+code).get();if(!x.exists)break}
   await roomDoc(code).set({v:1,seats:{},setup:{0:{name:pa.name,park:0},1:{name:pb.name,park:1}},
-    cfg:{budget:RANKED.budget,lotMax:RANKED.lotMax,league:lg,mode,slots:{...RANKED.slots},cup:{by:a.uid,name:title,allow:[pa.uid,pb.uid],names:[pa.name,pb.name]}},
+    cfg:{budget:RANKED.budget,lotMax:RANKED.lotMax,league:lg,mode,slots:{...RANKED.slots},leg:o.leg!==false,cup:{by:a.uid,name:title,allow:[pa.uid,pb.uid],names:[pa.name,pb.name]}},
     picks:{},state:'',rev:'',created:Date.now()});
   cupSave([{code,name:title,names:[pa.name,pb.name],at:Date.now()},...cupList().filter(x=>x.code!==code)]);
   setLeague(lg);S.mode=mode;S.slots={...RANKED.slots};
@@ -4577,18 +4581,19 @@ function openCupMaker(){
   closeAcct();const w=document.createElement('div');w.id='pvwrap';w.className='acctwrap';
   w.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${TR('開盃賽房','Open a cup room')}" style="gap:10px">
    <button class="pvx" id="pvx">${TR('關閉 ✕','Close ✕')}</button><h2>🏆 ${TR('開盃賽房','Open a cup room')}</h2>
-   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200、會出現傳奇球員；離開或連續 3 次（累計 5 次）沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200, legends dealt in; leaving, or three timeouts in a row (five in all), loses, with no rating change.')}</p>
+   <p class="hint" style="color:var(--dim)">${TR('你是主辦，進房後在觀眾席管理座位。規則比照排位：七戰四勝（或一場決勝）、先發 4・中繼 4・終結者 2・板凳 2、預算 $200；離開或連續 3 次（累計 5 次）沒動作判輸，不影響積分。','Only the two players you name can take the seats; anyone else who comes in with the code watches, you included. Ranked rules: best of seven (or one game), SP 4 · RP 4 · CL 2 · bench 2, $200; leaving, or three timeouts in a row (five in all), loses, with no rating change.')}</p>
    <label style="color:var(--chalk)">${TR('盃賽／場次名稱','Cup / round name')}<input id="cn" maxlength="30" placeholder="${TR('例：第一屆盲標盃 八強 第1場','e.g. Blind Cup QF game 1')}" style="width:100%"></label>
    <p class="hint" style="color:var(--dim)">${TR('選手可以先指定（選填）：填了暱稱，那一席只留給那個帳號。不填的話，先進房的兩個人自由入座。之後你都可以在房間裡把人移到選手席或觀眾席。','Naming the players is optional: a named seat is kept for that account; otherwise the first two people in take the seats. Either way you can move people between the seats and the stands in the room.')}</p>
    <label style="color:var(--chalk)">${TR('選手 A 的暱稱（選填）','Player A\'s nickname (optional)')}<input id="ca" maxlength="16" style="width:100%"></label>
    <label style="color:var(--chalk)">${TR('選手 B 的暱稱（選填）','Player B\'s nickname (optional)')}<input id="cb" maxlength="16" style="width:100%"></label>
    <div class="row"><span class="eyebrow">${TR('聯盟','League')}</span><select id="clg"><option value="MLB">${TR('美國職棒大聯盟','MLB')}</option><option value="CPBL">${TR('中華職棒','CPBL')}</option></select>
-    <span class="eyebrow">${TR('賽制','Format')}</span><select id="cmd"><option value="bo7">${TR('七戰四勝','Best of seven')}</option><option value="single">${TR('一場決勝','One game')}</option></select></div>
+    <span class="eyebrow">${TR('賽制','Format')}</span><select id="cmd"><option value="bo7">${TR('七戰四勝','Best of seven')}</option><option value="single">${TR('一場決勝','One game')}</option></select>
+    <span class="eyebrow">${TR('傳奇球員','Legends')}</span><select id="cleg"><option value="1">${TR('開（每局 1～3 位）','On (1–3 a draft)')}</option><option value="0">${TR('關','Off')}</option></select></div>
    <div class="row"><button class="solid" id="cgo">${TR('建立房間','Create room')}</button></div>
    <p id="cmsg" role="alert" style="color:#a8441a;font-weight:700"></p></div>`;
   document.body.appendChild(w);w.onclick=e=>{if(e.target===w||e.target.id==='pvx')closeAcct()};
   $('#cgo').onclick=async()=>{const b=$('#cgo');b.disabled=true;$('#cmsg').textContent='';
-    try{await createCupRoom({name:$('#cn').value,a:$('#ca').value,b:$('#cb').value,league:$('#clg').value,mode:$('#cmd').value});closeAcct()}
+    try{await createCupRoom({name:$('#cn').value,a:$('#ca').value,b:$('#cb').value,league:$('#clg').value,mode:$('#cmd').value,leg:$('#cleg').value==='1'});closeAcct()}
     catch(e){$('#cmsg').textContent=e&&e.code==='invalid_argument'?TR('資料庫拒絕了建立盃賽房：網站的 Firestore 規則還不是最新版。請站長到 Firebase 主控台發布最新的 firestore.rules 後再試。','The database refused the cup room: the site\'s Firestore rules are out of date. The site owner needs to publish the latest firestore.rules in the Firebase console.'):(e&&e.message||String(e));b.disabled=false}};
 }
 // the organizer's rooms on this device, with how each stands
@@ -4863,7 +4868,9 @@ const rushLine=()=>{const t=Date.now();if(t>=RUSH_TO)return '';const on=rushNow(
 // the announcement built into the page, shown while config/announce doesn't exist (or can't be read) and until its `until`
 const ANN_RUSH={id:'xmas-rush-2026',title:'🎄 聖誕排位特快車：12/15～12/28 每晚 19:00-22:00 開打的排位，贏分 +25%',until:'2026-12-28 22:00',
   body:'12/15（二）～12/28（一），每天 19:00-22:00（台灣時間）開打的排位賽，贏分 +25%！\n・輸分不變，連勝加分照算\n・以開打（選秀開始）的時間為準，22:00 前開打、打到 22:00 後也算\n・刷分規則照舊：8 分鐘內結束不加分、同一對手一天最多 3 場算分\n\n大家晚上一起來排位，比較容易配到人 ⚾'};
-const ANN_BUILTIN=[ANN_RUSH];
+const ANN_LEG={id:'mlb-legends-2026',title:'🌟 大聯盟傳奇球員登場：一朗、基特、邦茲、王建民等 32 位',until:'2027-01-15 23:59',
+  body:'大聯盟也有傳奇球員了！2000～2016 年的 32 位球星，以他們的代表球季加入選秀。\n\n⚾ 打者：鈴木一朗、基特、邦茲、普侯斯、沃托、卡布雷拉、包提斯塔、唐納森、A-Rod、歐提茲、莫爾、波西、卡諾、坎普、漢米爾頓、安德魯瓊斯、老葛雷諾\n🔥 投手：佩卓馬丁尼茲、蘭迪強森、山塔納、哈勒戴、克蕭、韋蘭德、葛蘭基、王建民、陳偉殷、郭泓志、李維拉、加尼耶、帕佩本、貝坦西斯、米勒\n\n・卡片顯示當年原始成績，評價和比賽已換算成 2026 年的聯盟環境\n・🇹🇼 王建民、陳偉殷有「台灣之光加成」，卡片上會標示\n・排位賽每局隨機出現 1～3 位傳奇\n・單人、同一台輪流玩、自訂房、盃賽房都可以自己選要不要開傳奇\n・圖鑑的「🌟傳奇」分頁可以先看看每位的數據'};
+const ANN_BUILTIN=[ANN_LEG,ANN_RUSH];
 const annKey=a=>String(a.id||a.title);
 // "don't show again" is kept per announcement (the older single key still counts for the one it named)
 function annHidden(a){try{return localStorage.getItem('mlbAnnHide:'+annKey(a))==='1'||localStorage.getItem('mlbAnnHide')===annKey(a)}catch(e){return false}}
@@ -5463,7 +5470,7 @@ function updateRoom(){
   const n=roomNames();
   const why=!seats[1]?TR('等待玩家 B 加入。','Waiting for Player B to join.'):(!n[0]||!n[1])?TR('兩隊都要先取好隊名。','Both teams need a name.'):n[0]===n[1]?TR('兩隊隊名不能相同。','The two teams need different names.'):'';
   if($('#go')){$('#go').disabled=!!why;$('#gowhy').textContent=why}
-  if($('#cfgtxt'))$('#cfgtxt').textContent=`${S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${MODEZH[S.mode]} · ${TR(`先發 ${S.slots.SP}・中繼 ${S.slots.RP}・終結者 ${S.slots.CL}`,`SP ${S.slots.SP} · RP ${S.slots.RP} · CL ${S.slots.CL}`)} · ${TR('每隊預算','Budget')} $${cfg.budget} · ${TR('總籤數','Lots')} ${Math.max(cfg.lotMax,lotsNeeded())}${cfg.leg&&!cfg.ranked&&(LEGENDS[S.league]||[]).length?TR(' · 傳奇球員：開',' · Legends on'):''}. ${why||(cfg.cup?TR('🏆 盃賽規則已鎖定。兩位選手都按「準備開始」就開始選秀。','🏆 Cup settings are fixed. The draft starts once both players press "Ready".'):TR('等待房主開始選秀。','Waiting for the host to start the draft.'))}`;
+  if($('#cfgtxt'))$('#cfgtxt').textContent=`${S.league==='CPBL'?TR('中華職棒','CPBL'):TR('美國職棒大聯盟','MLB')} · ${MODEZH[S.mode]} · ${TR(`先發 ${S.slots.SP}・中繼 ${S.slots.RP}・終結者 ${S.slots.CL}`,`SP ${S.slots.SP} · RP ${S.slots.RP} · CL ${S.slots.CL}`)} · ${TR('每隊預算','Budget')} $${cfg.budget} · ${TR('總籤數','Lots')} ${Math.max(cfg.lotMax,lotsNeeded())}${legOn(cfg)&&!cfg.ranked&&(LEGENDS[S.league]||[]).length?TR(' · 傳奇球員：開',' · Legends on'):''}. ${why||(cfg.cup?TR('🏆 盃賽規則已鎖定。兩位選手都按「準備開始」就開始選秀。','🏆 Cup settings are fixed. The draft starts once both players press "Ready".'):TR('等待房主開始選秀。','Waiting for the host to start the draft.'))}`;
 }
 function startOnlineDraft(){
   const su=(NET.doc&&NET.doc.setup)||{},n=roomNames();
@@ -5476,7 +5483,7 @@ function startOnlineDraft(){
   S.teams=[0,1].map(i=>({name:n[i],park:parks[i],budget:bud,roster:[],done:false}));
   S.deck=POOL.slice();
   for(let i=S.deck.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[S.deck[i],S.deck[j]]=[S.deck[j],S.deck[i]]}
-  if(cf.ranked||cf.cup||cf.leg)addLegends();   // ranked and cup rooms always (dealt when the draft starts); a custom room when its host turned them on
+  if(legOn(cf))addLegends();   // ranked rooms always (dealt when the draft starts); a cup room unless its organizer turned them off; a custom room when its host turned them on
     newDeckOrder();
   S.lotNo=0;S.log=[];S.lot=null;S.trade=null;S.series=null;S.game=null;S.screen='draft';
   S.bank=cf.ranked||cf.cup?[BANK_MS,BANK_MS]:null;   // the time bank: ranked and cup drafts
