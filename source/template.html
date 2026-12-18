@@ -1111,7 +1111,11 @@ function rebasHit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.opsp),'OPS+',1,LPR(p
 function rebasPit(p){if(p.yr)return OFFICIAL()+statBox(rf(p.fip,2),'FIP',1,LPR(p,'fip'))+statBox(rf(p.erap),'ERA+',1,LPR(p,'erap'))+'</div>';return `<div class="statlabel">${TR('野球革命 進階數據','Rebas advanced')}${LEGEND}</div><div class="stats">${statBox('—',TR('直球均速：中職未公開','Fastball velo: not public in CPBL'),1,null,'wide')}
    ${statBox(rf(p.fip,2),'FIP',1,prP(p,'P','fip',p.fip,1))}${statBox(rf(p.erap),'ERA+',1,prP(p,'P','erap',p.erap))}${statBox(rf(p.opsp),TR('被 OPS+','opp OPS+'),1,prP(p,'P','opsp',p.opsp,1))}${statBox(p.whiff!=null?pct(p.whiff):'—',TR('揮空率','Whiff%'),1,prP(p,'P','whiff',p.whiff))}${statBox(p.gbp!=null?pct(p.gbp):'—',TR('滾地球率','GB%'),1)}</div>`}
 function defBlock(p){
-  if(p.yr)return `<div class="statlabel">${TR('守備','Defense')}</div><div class="stats">${statBox('—',TR('當年沒有守備數據，以平均守備計','No fielding data for that season: rated as average'),1,null,'wide')}</div>`;
+  if(p.yr&&p.frp==null&&p.frm==null&&p.pos!=='DH')return `<div class="statlabel">${TR('守備','Defense')}</div><div class="stats">${statBox('—',TR('當年沒有守備數據，以平均守備計','No fielding data for that season: rated as average'),1,null,'wide')}</div>`;
+  // an MLB legend: Baseball-Reference's fielding runs for his season, ranked against today's fielders (the same kind of number)
+  if(p.yr){const box=p.pos==='DH'?statBox('—',TR('指定打擊不守備','DH: no fielding'),1)
+      :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手守備跑分','Catcher runs'),1,prOf('H','frm',p.frm)):statBox(rf(p.frp),TR('守備跑分','Fielding runs'),1,prOf('H','frp',p.frp));
+    return `<div class="statlabel">${TR(`守備（Baseball-Reference ${p.yr} 年）`,`Defense (Baseball-Reference, ${p.yr})`)}${LEGEND}</div><div class="stats">${box}${statBox((p.def>0?'+':'')+(p.def||0).toFixed(1),TR('守備指數','Defense index'),1)}</div>`}
   const box=p.pos==='DH'?statBox('—',TR('指定打擊不守備','DH: no fielding'),1)
     :p.pos==='C'?statBox(rf(p.frm,1),TR('捕手框球（分）','Framing (runs)'),1,prP(p,'H','frm',p.frm))+(p.pb!=null?statBox(p.pb,TR(`捕逸（每 9 局 ${pb9(p).toFixed(2)}）`,`Passed balls (${pb9(p).toFixed(2)} per 9)`),1,prOf('H','pb9',pb9(p),1)):'')
     :S.league==='CPBL'?statBox(rf(p.uzr,1),'UZR',1,prP(p,'H','uzr',p.uzr))
