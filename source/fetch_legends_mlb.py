@@ -24,6 +24,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(SRC, 'legend_seasons_mlb')
 LIST = json.load(open(os.path.join(SRC, 'legends_mlb_list.json'), encoding='utf-8'))
 KEYS = ['k', 'bb', 's1', 's2', 's3', 'hr']
+EDGE = 1.05   # the legend edge (see below)
 LAHMAN = 'https://raw.githubusercontent.com/cbwinslow/baseballdatabank/master/core/'
 os.makedirs(CACHE, exist_ok=True)
 _tables = {}
@@ -299,6 +300,16 @@ for e in LIST:
     # today's in 3%, so Ruth's 8.7% became 27%, 163 homers a season, and his 13% strikeouts became 46%.)
     p['r'] = {**r, **{k: round(max(.001, r[k] + now[side][k] - then[side][k]), 5) for k in KEYS}}
     p['rk'], p['rbb'] = round(r['k'], 4), round(r['bb'], 4)  # as played, for the card; r is on today's footing
+    # every legend gets a small edge over his era-adjusted line, so a legend stands a step above today's best: a hitter's
+    # walks and hits x1.05 and strikeouts x0.95, a pitcher's the other way (without it they played level with today's top)
+    up = 1 / EDGE if side == 'p' else EDGE
+    for k in ('bb', 's1', 's2', 's3', 'hr'):
+        p['r'][k] = round(p['r'][k] * up, 5)
+    p['r']['k'] = round(p['r']['k'] / up, 5)
+    if side == 'p':
+        p['nera'] = round(p['nera'] / EDGE ** 1.5, 3)
+    else:
+        p['nwoba'] = round(p['nwoba'] * EDGE ** .6, 4)
     # a card the list boosts ("boost": nera = the ERA it is rated on, hit = a factor on the hits and homers it allows),
     # shown on the card as a bonus, never hidden: the season line on the card stays as played
     if e.get('boost'):
