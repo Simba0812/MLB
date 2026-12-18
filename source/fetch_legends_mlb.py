@@ -192,6 +192,33 @@ def season(y):
     return d
 
 
+# fielding runs (Baseball-Reference's Rfield, its WAR file) for the listed hitters: the same kind of number as the Savant
+# fielding runs today's cards rate on. Kept small in legend_fielding_mlb.json; the 35 MB file is read only for a player
+# not in it yet. A catcher's adds b-ref's catcher runs (throwing out runners, blocking), its nearest thing to framing.
+FIELD = os.path.join(SRC, 'legend_fielding_mlb.json')
+WAR = 'https://www.baseball-reference.com/data/war_daily_bat.txt'
+
+
+def fielding():
+    have = json.load(open(FIELD, encoding='utf-8')) if os.path.exists(FIELD) else {}
+    want = {f"{e['id']}-{e['y']}" for e in LIST if e['pos'] not in ('SP', 'RP', 'CL', 'DH')}
+    if want - set(have):
+        bb = {r['playerID']: r['bbrefID'] or r['playerID'] for r in table('People')}
+        look = {(bb.get(k.split('-')[0], k.split('-')[0]), k.split('-')[1]): k for k in want - set(have)}
+        path = os.path.join(tempfile.gettempdir(), 'bref-war-bat.txt')
+        if not os.path.exists(path):
+            print('downloading', WAR, flush=True)
+            urllib.request.urlretrieve(WAR, path)
+        for r in csv.DictReader(open(path, encoding='utf-8')):
+            k = look.get((r['player_ID'], r['year_ID']))
+            if k:
+                o = have.setdefault(k, dict(field=0.0, catcher=0.0))
+                o['field'] += n(r['runs_field'])
+                o['catcher'] += n(r['runs_catcher'])
+        json.dump(have, open(FIELD, 'w', encoding='utf-8'), indent=0, sort_keys=True)
+    return have
+
+
 def team_name(teams, t):
     return teams[t]['name'] if t in teams else t
 
@@ -215,6 +242,7 @@ def now_base(pool):
                 ppa=sum(p['ppa'] * bf(p) for p in P) / pw, npmax=max(p['np'] for p in sp))
 
 
+FLD = fielding()
 now = now_base(json.load(open(os.path.join(SRC, 'pool.json'), encoding='utf-8')))
 people = None
 out, missing = [], []
@@ -260,6 +288,11 @@ for e in LIST:
                  nwoba=round(hraw_line(s['obp'], s['slg']) * now['hb'] / then['hb'], 4))
         if poss:
             p['poss'] = poss
+        fr = FLD.get(f"{e['id']}-{e['y']}")
+        if fr and e['pos'] == 'C':
+            p['frm'] = round(fr['field'] + fr['catcher'], 1)
+        elif fr and e['pos'] != 'DH':
+            p['frp'] = round(fr['field'], 1)
         side = 'h'
     # each rate keeps the legend's gap over his league, added to today's league rate. (fetch_legends.py multiplies by
     # today / then; across a century that ratio runs away: the 1927 league hit a homer in 1% of its plate appearances,
